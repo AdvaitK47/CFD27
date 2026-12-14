@@ -897,10 +897,26 @@ export function simulateT20Match({
       Math.max(3.5, Math.min(9.9, p.form + (won ? 0.18 : -0.15) + perfBoost * 0.5)).toFixed(2)
     );
     const formDelta = Number((nextForm - p.form).toFixed(2));
-    const moraleDelta = (won ? 3 : -4) + Math.round(perfBoost * 4);
+    let nextMorale;
+    if (won) {
+      if (p.wantsToLeave) {
+        // Players demanding an exit do not reset to happy on team wins
+        nextMorale = p.morale;
+      } else if (p.morale < 81) {
+        // Winning resets morale into the 81-86% band rather than slowly creeping +3/+5 every match
+        const perfBonus = perfBoost > 0.2 ? 2 : perfBoost > 0 ? 1 : 0;
+        const winFloor = 81 + Math.min(5, Math.floor(rng() * 4) + perfBonus);
+        nextMorale = winFloor;
+      } else {
+        // Already 81%+: settle in the 80s instead of climbing relentlessly toward 100%
+        nextMorale = p.morale;
+      }
+    } else {
+      const lossDelta = -4 + Math.round(perfBoost * 3);
+      nextMorale = Math.max(0, Math.min(100, p.morale + lossDelta));
+    }
     const fanDelta = (won ? 2 : -2) + (p.player_id === mom.id ? 5 : Math.round(perfBoost * 3));
 
-    const nextMorale = Math.max(0, Math.min(100, p.morale + moraleDelta));
     const actualMoraleDelta = nextMorale - p.morale;
     const nextFan = Math.max(0, Math.min(100, p.fan_likeness + fanDelta));
 
