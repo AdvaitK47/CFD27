@@ -1,4 +1,11 @@
-import type { Coach, Player, Team } from '../types/game';
+import type {
+  CappedPromotionEntry,
+  Coach,
+  Player,
+  RetiredRegenEntry,
+  SeasonPlayerStat,
+  Team,
+} from '../types/game';
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -315,4 +322,307 @@ export function getScoutObservation(
       }
       return null;
   }
+}
+
+const INDIAN_FIRST_BY_LETTER: Record<string, string[]> = {
+  A: ['Aarav', 'Aditya', 'Arjun', 'Anshul', 'Ayush'],
+  B: ['Bhavesh', 'Bikram', 'Brijesh'],
+  C: ['Chirag', 'Chaitanya', 'Chetan'],
+  D: ['Devansh', 'Darshan', 'Dhruv'],
+  E: ['Eshan', 'Ekansh', 'Eklavya'],
+  F: ['Faizan', 'Farhan', 'Feroz'],
+  G: ['Gaurav', 'Gautam', 'Girish'],
+  H: ['Harsh', 'Hardik', 'Hrithik'],
+  I: ['Ishaan', 'Indrajit', 'Imran'],
+  J: ['Jatin', 'Jayesh', 'Jitesh'],
+  K: ['Kabir', 'Karthik', 'Kunal', 'Krish'],
+  L: ['Lakshya', 'Lalit', 'Lokesh'],
+  M: ['Manav', 'Mihir', 'Mayank', 'Madhav'],
+  N: ['Nikhil', 'Naman', 'Nitin', 'Neeraj'],
+  O: ['Omkar', 'Ojas', 'Onkar'],
+  P: ['Pranav', 'Parth', 'Prashant', 'Piyush'],
+  Q: ['Qasim', 'Qadir'],
+  R: ['Raghav', 'Reyansh', 'Rohan', 'Ritik'],
+  S: ['Shaurya', 'Siddharth', 'Shubham', 'Samar'],
+  T: ['Tanmay', 'Tarun', 'Tejas', 'Tushar'],
+  U: ['Uday', 'Utkarsh', 'Ujjwal'],
+  V: ['Varun', 'Vedant', 'Vivaan', 'Vikram'],
+  W: ['Waseem', 'Wazir'],
+  X: ['Xavier', 'Xander'],
+  Y: ['Yash', 'Yuvraj', 'Yogesh'],
+  Z: ['Zaid', 'Zeeshan', 'Zahir'],
+};
+
+const INDIAN_LAST_BY_LETTER: Record<string, string[]> = {
+  A: ['Agarwal', 'Ahuja', 'Arora', 'Anand'],
+  B: ['Bhatia', 'Bansal', 'Bhattacharya', 'Bisht'],
+  C: ['Chauhan', 'Choudhary', 'Chatterjee', 'Chopra'],
+  D: ['Deshmukh', 'Dubey', 'Dwivedi', 'Desai'],
+  E: ['Ekbote', 'Easwaran'],
+  F: ['Farooqui', 'Fernandes'],
+  G: ['Gill', 'Goyal', 'Gupta', 'Garg'],
+  H: ['Hegde', 'Hooda', 'Hussain'],
+  I: ['Iyer', 'Iyengar', 'Iqbal'],
+  J: ['Joshi', 'Jaiswal', 'Jadhav', 'Jain'],
+  K: ['Kulkarni', 'Khanna', 'Kashyap', 'Kapoor'],
+  L: ['Lohia', 'Lakra', 'Lamba'],
+  M: ['Malhotra', 'Mehta', 'Mishra', 'Mahajan'],
+  N: ['Nair', 'Naidu', 'Narang', 'Negi'],
+  O: ['Oberoi', 'Ojha'],
+  P: ['Patel', 'Pandey', 'Pawar', 'Prasad'],
+  Q: ['Qureshi', 'Qazi'],
+  R: ['Rathore', 'Rao', 'Rawat', 'Raina'],
+  S: ['Sharma', 'Singh', 'Saxena', 'Sethi', 'Sen'],
+  T: ['Tiwari', 'Thakur', 'Tripathi', 'Tandon'],
+  U: ['Upadhyay', 'Uppal'],
+  V: ['Verma', 'Vashisht', 'Vyas', 'Virk'],
+  W: ['Wadhwa', 'Walia', 'Wagle'],
+  X: ['Xavier', 'Xalxo'],
+  Y: ['Yadav', 'Yagnik'],
+  Z: ['Zaveri', 'Zaidi'],
+};
+
+const OVERSEAS_FIRST_BY_LETTER: Record<string, string[]> = {
+  A: ['Alex', 'Adam', 'Aaron', 'Aiden'],
+  B: ['Ben', 'Blake', 'Brandon', 'Callum'],
+  C: ['Callum', 'Cameron', 'Connor', 'Chris'],
+  D: ['Daniel', 'Dylan', 'David', 'Devon'],
+  E: ['Ethan', 'Evan', 'Eli'],
+  F: ['Finn', 'Felix', 'Fraser'],
+  G: ['George', 'Gareth', 'Grant'],
+  H: ['Harry', 'Henry', 'Hayden'],
+  I: ['Ian', 'Isaac', 'Ivan'],
+  J: ['Jack', 'Jake', 'Josh', 'James'],
+  K: ['Kane', 'Kyle', 'Kieran'],
+  L: ['Liam', 'Lucas', 'Luke', 'Logan'],
+  M: ['Matt', 'Marcus', 'Mason', 'Mitchell'],
+  N: ['Nathan', 'Noah', 'Nick'],
+  O: ['Oliver', 'Owen', 'Oscar'],
+  P: ['Peter', 'Paul', 'Patrick', 'Philip'],
+  Q: ['Quentin', 'Quinn'],
+  R: ['Ryan', 'Riley', 'Reece', 'Ross'],
+  S: ['Sam', 'Scott', 'Sean', 'Shane'],
+  T: ['Tom', 'Tyler', 'Travis', 'Tim'],
+  U: ['Ulrich', 'Umar'],
+  V: ['Victor', 'Vance', 'Vincent'],
+  W: ['Will', 'Wyatt', 'Wesley'],
+  X: ['Xavier', 'Xander'],
+  Y: ['Yusuf', 'Yannick'],
+  Z: ['Zac', 'Zander', 'Zane'],
+};
+
+const OVERSEAS_LAST_BY_LETTER: Record<string, string[]> = {
+  A: ['Abbott', 'Adams', 'Anderson', 'Allen'],
+  B: ['Brooks', 'Baker', 'Bennett', 'Baird'],
+  C: ['Carter', 'Clark', 'Cooper', 'Collins'],
+  D: ['Davies', 'Dawson', 'Dunn', 'Douglas'],
+  E: ['Evans', 'Edwards', 'Ellis'],
+  F: ['Fisher', 'Foster', 'Fleming'],
+  G: ['Green', 'Grant', 'Gibson', 'Graham'],
+  H: ['Harris', 'Hayes', 'Henderson', 'Hunter'],
+  I: ['Ingram', 'Irving'],
+  J: ['Jackson', 'James', 'Jenkins', 'Jones'],
+  K: ['Kelly', 'King', 'Knight', 'Kerr'],
+  L: ['Lewis', 'Lawson', 'Lambert', 'Lloyd'],
+  M: ['Miller', 'Morgan', 'Mitchell', 'Marshall'],
+  N: ['Nelson', 'Newton', 'Nichols'],
+  O: ['OConnor', 'Oliver', 'Owen'],
+  P: ['Parker', 'Phillips', 'Price', 'Perry'],
+  Q: ['Quinn', 'Quinton'],
+  R: ['Robinson', 'Reid', 'Reynolds', 'Ross'],
+  S: ['Smith', 'Scott', 'Stewart', 'Stevens'],
+  T: ['Taylor', 'Thomas', 'Thompson', 'Turner'],
+  U: ['Underwood', 'Upton'],
+  V: ['Vaughan', 'Vance', 'Vernon'],
+  W: ['Walker', 'Watson', 'White', 'Wilson'],
+  X: ['Xavier', 'Xenos'],
+  Y: ['Young', 'Yates'],
+  Z: ['Zampa', 'Zimmer'],
+};
+
+function normalizeInitial(ch: string | undefined): string {
+  const c = String(ch || 'A').toUpperCase();
+  return /^[A-Z]$/.test(c) ? c : 'A';
+}
+
+/**
+ * Generates an 18-20 year old regen for a retiring player:
+ * - Same first-name & last-name initials as the retired player
+ * - Mirrors primary role, sub-role, archetype, nationality & overseas status
+ * - Mirrors peak potential tier so stars regenerate into future top prospects
+ */
+export function generateRegenForRetiredPlayer(
+  retired: Player,
+  nextSeason: number,
+  existingNames: Set<string>,
+  rng: () => number = Math.random
+): { player: Player; summary: RetiredRegenEntry } {
+  const parts = String(retired.name || 'A Player').trim().split(/\s+/);
+  const firstInitial = normalizeInitial(parts[0]?.[0]);
+  const lastInitial = normalizeInitial(parts[parts.length - 1]?.[0] ?? firstInitial);
+
+  const firstPool = retired.is_overseas
+    ? OVERSEAS_FIRST_BY_LETTER[firstInitial] ?? ['Alex']
+    : INDIAN_FIRST_BY_LETTER[firstInitial] ?? ['Aarav'];
+  const lastPool = retired.is_overseas
+    ? OVERSEAS_LAST_BY_LETTER[lastInitial] ?? ['Anderson']
+    : INDIAN_LAST_BY_LETTER[lastInitial] ?? ['Agarwal'];
+
+  let regenName = `${firstPool[0]} ${lastPool[0]}`;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const f = firstPool[Math.floor(rng() * firstPool.length)];
+    const l = lastPool[Math.floor(rng() * lastPool.length)];
+    const candidate = `${f} ${l}`;
+    if (!existingNames.has(candidate.toLowerCase())) {
+      regenName = candidate;
+      break;
+    }
+    regenName = candidate;
+  }
+  existingNames.add(regenName.toLowerCase());
+
+  const age = 18 + Math.floor(rng() * 3); // 18-20
+  const peakTier = Math.max(
+    Number(retired.overall || 72),
+    Number(retired.potential ?? retired.overall ?? 75),
+    retired.hidden_note === 'Legend' ? 89 : 76
+  );
+  const startOvr =
+    peakTier >= 88
+      ? 72 + Math.floor(rng() * 4) // 72-75
+      : peakTier >= 82
+      ? 70 + Math.floor(rng() * 4) // 70-73
+      : 67 + Math.floor(rng() * 4); // 67-70
+  const potential = Math.max(
+    startOvr + 6,
+    Math.min(95, Math.round(peakTier + (rng() * 3 - 1)))
+  );
+
+  let bat = startOvr;
+  let bowl = 25;
+  if (retired.role === 'Batsman' || retired.role === 'Wicketkeeper') {
+    bat = clamp(startOvr + Math.floor(rng() * 5), 62, 82);
+    bowl = retired.role === 'Wicketkeeper' ? 12 + Math.floor(rng() * 10) : 18 + Math.floor(rng() * 18);
+  } else if (retired.role === 'Bowler') {
+    bat = 18 + Math.floor(rng() * 20);
+    bowl = clamp(startOvr + Math.floor(rng() * 5), 64, 82);
+  } else {
+    bat = clamp(startOvr - 2 + Math.floor(rng() * 5), 60, 80);
+    bowl = clamp(startOvr - 2 + Math.floor(rng() * 5), 60, 80);
+  }
+  const field = clamp(startOvr - 3 + Math.floor(rng() * 8), 60, 85);
+  const aggression = clamp(Number(retired.aggression || 75) + Math.floor(rng() * 11 - 5), 55, 95);
+  const rawJersey = 1 + Math.floor(rng() * 98);
+
+  const regenPlayer: Player = {
+    player_id: `REGEN-S${nextSeason}-${retired.player_id}`,
+    name: regenName,
+    role: retired.role,
+    sub_role: retired.sub_role,
+    archetype: retired.archetype,
+    nationality: retired.nationality,
+    is_overseas: retired.is_overseas,
+    age,
+    club: 'Auction Pool',
+    overall: startOvr,
+    bat,
+    bowl,
+    field,
+    aggression,
+    potential,
+    attribute: retired.attribute === 'Legend' ? 'Ambitious' : retired.attribute || 'Ambitious',
+    special_attribute: retired.special_attribute || 'Next-Gen Prodigy',
+    morale_status: 'High',
+    morale: 78,
+    form: 7.4,
+    fan_likeness: Math.min(72, Math.max(50, Math.round(startOvr * 0.8))),
+    current_salary_cr: 0,
+    base_price_cr: startOvr >= 73 ? 0.5 : 0.3,
+    contract_years: 0,
+    injury_status: 'Fit',
+    hidden_note: potential >= 87 ? 'Wonderkid' : '-',
+    aging_decay_multiplier: 0.9,
+    wantsToLeave: false,
+    transferRequestRejected: false,
+    isTransferListed: false,
+    isScouted: false,
+    inPlayingXI: false,
+    xiOrder: 99,
+    jersey_number: rawJersey === 69 ? 70 : rawJersey,
+    injuredMatchesLeft: 0,
+    recently_acquired: false,
+    acquired_season: 0,
+    is_retired: false,
+    retired_season: 0,
+    scouted_prospect: false,
+    is_capped: false,
+  };
+
+  return {
+    player: regenPlayer,
+    summary: {
+      player_id: regenPlayer.player_id,
+      name: regenName,
+      role: retired.role,
+      archetype: retired.archetype,
+      age,
+      overall: startOvr,
+      potential,
+      replacesName: retired.name,
+    },
+  };
+}
+
+/**
+ * End-of-season Uncapped -> Capped promotion:
+ * Promotes 15%-25% of high-performing / grown uncapped players (OVR >= 78 or standout season stats)
+ * to Capped status, reflecting international call-ups.
+ */
+export function selectUncappedPromotions(
+  players: Player[],
+  seasonStats: SeasonPlayerStat[],
+  finishedSeason: number,
+  rng: () => number = Math.random
+): CappedPromotionEntry[] {
+  const statsByPlayer = new Map<string, SeasonPlayerStat>();
+  for (const s of seasonStats) {
+    if (s.season_number === finishedSeason) {
+      statsByPlayer.set(s.player_id, s);
+    }
+  }
+
+  const allUncapped = players.filter((p) => !p.is_retired && !p.is_capped && !p.is_overseas);
+  if (allUncapped.length === 0) return [];
+
+  const eligible = allUncapped
+    .map((p) => {
+      const st = statsByPlayer.get(p.player_id);
+      const runs = st?.runs ?? 0;
+      const wickets = st?.wickets ?? 0;
+      const matches = st?.matches ?? 0;
+      const qualified =
+        Number(p.overall) >= 78 ||
+        (Number(p.overall) >= 75 && (runs >= 220 || wickets >= 11 || matches >= 9));
+      const score =
+        Number(p.overall) * 2.1 +
+        runs / 25 +
+        wickets * 1.6 +
+        (Number(p.age) <= 25 ? 6 : 0) +
+        rng() * 6;
+      return { player: p, qualified, score };
+    })
+    .filter((x) => x.qualified)
+    .sort((a, b) => b.score - a.score);
+
+  if (eligible.length === 0) return [];
+
+  const promoRate = 0.16 + rng() * 0.08; // 16%-24% (within 15%-25%)
+  const targetCount = Math.max(1, Math.min(eligible.length, Math.round(eligible.length * promoRate)));
+
+  return eligible.slice(0, targetCount).map(({ player }) => ({
+    player_id: player.player_id,
+    name: player.name,
+    club: player.club,
+    overall: player.overall,
+  }));
 }

@@ -25,7 +25,8 @@ export function roundCr(val) {
 
 export function isMegaAuctionSeason(seasonNumber) {
   const s = Number(seasonNumber || 1);
-  return s >= 3 && s % 3 === 0;
+  // First Mega Auction ahead of Season 2, then every 4 seasons (Season 2, 6, 10, ...)
+  return s >= 2 && (s - 2) % 4 === 0;
 }
 
 /**
@@ -121,7 +122,9 @@ export function buildInitialAuctionSets(allPlayers) {
   for (const p of marqueeCandidates) usedIds.add(p.player_id);
 
   const rest = pool.filter((p) => !usedIds.has(p.player_id));
-  const isCapped = (p) => Number(p.overall) >= 76 && !p.scouted_prospect;
+  const isCapped = (p) =>
+    (typeof p.is_capped === 'boolean' ? p.is_capped : Number(p.overall) >= 76) &&
+    !p.scouted_prospect;
 
   const buckets = {
     marquee: marqueeCandidates,

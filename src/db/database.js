@@ -305,7 +305,8 @@ function createSchema(db) {
       acquired_season INTEGER DEFAULT 0,
       is_retired INTEGER DEFAULT 0,
       retired_season INTEGER DEFAULT 0,
-      scouted_prospect INTEGER DEFAULT 0
+      scouted_prospect INTEGER DEFAULT 0,
+      is_capped INTEGER DEFAULT 1
     );
 
     CREATE INDEX IF NOT EXISTS idx_players_club ON players(club);
@@ -629,6 +630,12 @@ function migrateAndAcceptCandidate(candidate) {
   if (!colNames.has('scouted_prospect')) {
     candidate.run('ALTER TABLE players ADD COLUMN scouted_prospect INTEGER DEFAULT 0');
   }
+  if (!colNames.has('is_capped')) {
+    candidate.run('ALTER TABLE players ADD COLUMN is_capped INTEGER DEFAULT 1');
+    candidate.run(
+      "UPDATE players SET is_capped = CASE WHEN is_overseas = 1 OR hidden_note = 'Legend' OR overall >= 80 OR (age >= 30 AND base_price_cr >= 1.0) THEN 1 ELSE 0 END"
+    );
+  }
 
   const coachColsStmt = candidate.prepare('PRAGMA table_info(coaches)');
   const coachColNames = new Set();
@@ -892,7 +899,7 @@ export async function createNewCareerDatabase({
     insertTeam.free();
 
     const insertPlayer = dbInstance.prepare(`
-      INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     `);
     for (const p of clonedPlayers) {
       insertPlayer.run([
@@ -936,6 +943,7 @@ export async function createNewCareerDatabase({
         p.is_retired ? 1 : 0,
         p.retired_season ?? 0,
         p.scouted_prospect ? 1 : 0,
+        p.is_capped ? 1 : 0,
       ]);
     }
     insertPlayer.free();
@@ -1100,6 +1108,12 @@ export function mapPlayerRow(r) {
     is_retired: Boolean(r.is_retired),
     retired_season: Number(r.retired_season || 0),
     scouted_prospect: Boolean(r.scouted_prospect),
+    is_capped:
+      r.is_capped === undefined || r.is_capped === null
+        ? Boolean(r.is_overseas) ||
+          String(r.hidden_note || '') === 'Legend' ||
+          Number(r.overall) >= 80
+        : Boolean(Number(r.is_capped)),
   };
 }
 
@@ -1287,6 +1301,13 @@ export function recomputeAndSaveTeamCountsInDb(teamName) {
   const os = clubPlayers.filter((p) => p.is_overseas).length;
   const slots = Math.max(0, Number(team.max_squad_size) - total);
   const osSlots = Math.max(0, Number(team.max_overseas) - os);
+  const totalSalaries =
+    Math.round(
+      clubPlayers.reduce((sum, p) => sum + Number(p.current_salary_cr || 0), 0) * 100
+    ) / 100;
+  const salaryCap = Number(team.auction_salary_cap_cr || 130);
+  const exactRemainingPurse =
+    Math.round(Math.max(0, salaryCap - totalSalaries) * 100) / 100;
 
   let nextCaptainId = String(team.captain_player_id || '');
   if (nextCaptainId !== 'NONE') {
@@ -1297,8 +1318,8 @@ export function recomputeAndSaveTeamCountsInDb(teamName) {
   }
 
   executeSql(
-    `UPDATE teams SET current_squad_size = ?, overseas_players = ?, slots_available = ?, overseas_slots_available = ?, captain_player_id = ? WHERE team_name = ?`,
-    [total, os, slots, osSlots, nextCaptainId, teamName]
+    `UPDATE teams SET remaining_purse_cr = ?, current_squad_size = ?, overseas_players = ?, slots_available = ?, overseas_slots_available = ?, captain_player_id = ? WHERE team_name = ?`,
+    [exactRemainingPurse, total, os, slots, osSlots, nextCaptainId, teamName]
   );
 }
 

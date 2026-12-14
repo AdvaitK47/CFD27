@@ -356,15 +356,14 @@ export function pickSmartAiTradeProposalForUser({ day, userClubName, evaluateTra
   const offered = offerPool[0]?.p;
   if (!offered) return null;
 
-  const cashOffer = Number(
-    Math.max(0, Math.min(sender.remaining_purse_cr - 0.5, 2.5)).toFixed(1)
-  );
+  // IPL Salary Cap Rule: no external cash transfer fees — contracts swap at salary difference only
+  const cashOffer = 0;
   const evalCheck = evaluateTradeOffer({
     buyingTeam: sender,
     sellingTeam: userTeam,
     targetPlayer: target,
     offeredPlayers: [offered],
-    cashCr: cashOffer,
+    cashCr: 0,
     rivalryIntensity: getRivalryIntensity(sender.team_name, userTeam.team_name),
     buyingSquad: senderSquad,
     sellingSquad: userSquad,
@@ -444,21 +443,16 @@ export function resolveShopListingsForDay({ day, seasonNumber, userClubName, day
 
       if (listing.mode === 'cash_only') {
         if (!canAddWithoutSending) continue;
-        const feeOffer = Number(
-          Math.min(
-            Math.max(0, aiTeam.remaining_purse_cr - player.current_salary_cr - 0.5),
-            Math.max(0.5, playerWorth * 0.65)
-          ).toFixed(1)
-        );
-        if (aiTeam.remaining_purse_cr < player.current_salary_cr + feeOffer) continue;
+        // All-cash IPL trade: buyer absorbs player's exact contract salary from remaining purse
+        if (aiTeam.remaining_purse_cr < player.current_salary_cr) continue;
         bidders.push({
           aiTeam,
           needScore,
           offeredPlayer: null,
-          cashOffer: feeOffer,
+          cashOffer: 0,
         });
       } else {
-        // Prefer Swap or Cash: pick AI expendable/fringe matching overseas status
+        // Prefer Swap or All-Cash Salary Trade: pick AI expendable/fringe matching overseas status
         const swapCand = aiSquad
           .filter(
             (p) =>
@@ -474,38 +468,22 @@ export function resolveShopListingsForDay({ day, seasonNumber, userClubName, day
 
         if (!swapCand) {
           if (!canAddWithoutSending) continue;
-          const feeOffer = Number(
-            Math.min(
-              Math.max(0, aiTeam.remaining_purse_cr - player.current_salary_cr - 0.5),
-              Math.max(0.5, playerWorth * 0.6)
-            ).toFixed(1)
-          );
-          if (aiTeam.remaining_purse_cr < player.current_salary_cr + feeOffer) continue;
+          if (aiTeam.remaining_purse_cr < player.current_salary_cr) continue;
           bidders.push({
             aiTeam,
             needScore,
             offeredPlayer: null,
-            cashOffer: feeOffer,
+            cashOffer: 0,
           });
         } else {
-          const deltaVal = computeInternalFairnessScore(player) - computeInternalFairnessScore(swapCand);
-          const cashOffer = Number(
-            Math.max(
-              -Math.max(0, userTeam.remaining_purse_cr * 0.4),
-              Math.min(Math.max(0, aiTeam.remaining_purse_cr - 0.5), deltaVal * 0.65)
-            ).toFixed(1)
-          );
-          const aiPurseAfter =
-            aiTeam.remaining_purse_cr +
-            swapCand.current_salary_cr -
-            player.current_salary_cr -
-            cashOffer;
-          if (aiPurseAfter < 0) continue;
+          const aiPurseAfter = aiTeam.remaining_purse_cr + swapCand.current_salary_cr - player.current_salary_cr;
+          const userPurseAfter = userTeam.remaining_purse_cr + player.current_salary_cr - swapCand.current_salary_cr;
+          if (aiPurseAfter < 0 || userPurseAfter < 0) continue;
           bidders.push({
             aiTeam,
             needScore: needScore + 4,
             offeredPlayer: swapCand,
-            cashOffer,
+            cashOffer: 0,
           });
         }
       }
@@ -554,14 +532,8 @@ export function resolveShopListingsForDay({ day, seasonNumber, userClubName, day
       );
 
       const packageText = bid.offeredPlayer
-        ? `${bid.offeredPlayer.name} (${bid.offeredPlayer.role}, ${bid.offeredPlayer.overall} OVR)${
-            bid.cashOffer > 0
-              ? ` + ₹${bid.cashOffer.toFixed(1)} Cr cash`
-              : bid.cashOffer < 0
-              ? ` (asking ₹${Math.abs(bid.cashOffer).toFixed(1)} Cr from you)`
-              : ''
-          }`
-        : `₹${bid.cashOffer.toFixed(1)} Cr All-Cash`;
+        ? `${bid.offeredPlayer.name} (${bid.offeredPlayer.role}, ${bid.offeredPlayer.overall} OVR, ₹${bid.offeredPlayer.current_salary_cr.toFixed(1)}Cr)`
+        : `All-Cash IPL Trade (absorbs ₹${player.current_salary_cr.toFixed(2)} Cr salary)`;
 
       executeSql(
         'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, ?, ?, ?, ?, 0, ?)',
@@ -714,21 +686,14 @@ export function runDailyAiVsAiTrades({
       const buyerGaps = analyzeTeamGaps(buyer, buyerSquad);
       if (buyerGaps.scoreNeedForPlayer(sellPick) < 6) continue;
 
-      // Decide between All-Cash (only if buyer has squad & OS space) vs 1-for-1 Player Swap (+ Cash)
+      // Decide between All-Cash Salary Absorption (only if buyer has squad, OS & purse space) vs 1-for-1 Swap
       const tryAllCash =
         canAddWithoutSending && buyerGaps.isPurseRich && buyerSquad.length <= 23 && rng() < 0.45;
       let buyerReturnPlayer = null;
-      let cashFromBuyerToSeller = 0;
+      const cashFromBuyerToSeller = 0;
 
       if (tryAllCash) {
-        const fairCash = Number(
-          Math.min(
-            Math.max(0.5, buyer.remaining_purse_cr - sellPick.current_salary_cr - 0.5),
-            Math.max(0.5, computeInternalFairnessScore(sellPick) * 0.55)
-          ).toFixed(1)
-        );
-        if (buyer.remaining_purse_cr - sellPick.current_salary_cr - fairCash < 0.2) continue;
-        cashFromBuyerToSeller = fairCash;
+        if (buyer.remaining_purse_cr < sellPick.current_salary_cr) continue;
       } else {
         const swapCands = buyerSquad
           .filter(
@@ -755,37 +720,25 @@ export function runDailyAiVsAiTrades({
           seller.overseas_players - (sellPick.is_overseas ? 1 : 0) + (buyerReturnPlayer.is_overseas ? 1 : 0);
         if (nextBuyerOS > buyer.max_overseas || nextSellerOS > seller.max_overseas) continue;
 
-        const diff =
-          computeInternalFairnessScore(sellPick) -
-          computeInternalFairnessScore(buyerReturnPlayer);
-        cashFromBuyerToSeller = Number(
-          Math.max(
-            -Math.max(0, seller.remaining_purse_cr * 0.35),
-            Math.min(Math.max(0, buyer.remaining_purse_cr * 0.45), diff * 0.5)
-          ).toFixed(1)
-        );
-
         const buyerPurseAfter =
           buyer.remaining_purse_cr +
           buyerReturnPlayer.current_salary_cr -
-          sellPick.current_salary_cr -
-          cashFromBuyerToSeller;
+          sellPick.current_salary_cr;
         const sellerPurseAfter =
           seller.remaining_purse_cr +
           sellPick.current_salary_cr -
-          buyerReturnPlayer.current_salary_cr +
-          cashFromBuyerToSeller;
+          buyerReturnPlayer.current_salary_cr;
 
         if (buyerPurseAfter < 0 || sellerPurseAfter < 0) continue;
       }
 
-      // Execute AI-vs-AI deal cleanly in SQLite
+      // Execute AI-vs-AI deal cleanly in SQLite (contracts only, strict cap balance)
       executeMutualTradeInDb({
         clubA: seller.team_name,
         clubB: buyer.team_name,
         aPlayersOutIds: [sellPick.player_id],
         bPlayersOutIds: buyerReturnPlayer ? [buyerReturnPlayer.player_id] : [],
-        cashFromAToBCr: -cashFromBuyerToSeller,
+        cashFromAToBCr: 0,
       });
 
       const dealId = `ai-s${seasonNumber}-${day}-${seller.team_id}-${buyer.team_id}-${Date.now()}`;
@@ -798,26 +751,24 @@ export function runDailyAiVsAiTrades({
           seller.team_name,
           JSON.stringify(buyerReturnPlayer ? [buyerReturnPlayer.player_id] : []),
           sellPick.player_id,
-          cashFromBuyerToSeller,
+          0,
           buyerReturnPlayer
             ? `${buyer.short_code} acquired ${sellPick.name} for ${buyerReturnPlayer.name}`
-            : `${buyer.short_code} bought ${sellPick.name} for ₹${cashFromBuyerToSeller.toFixed(1)}Cr`,
+            : `${buyer.short_code} absorbed ${sellPick.name}'s ₹${sellPick.current_salary_cr.toFixed(1)}Cr contract`,
           day,
         ]
       );
 
       // Quiet non-interruptive Inbox/Ticker log (is_read = 1 so it NEVER stops Advance >>)
       const wireDesc = buyerReturnPlayer
-        ? `${buyer.team_name} signed ${sellPick.name} (${sellPick.overall} OVR) from ${seller.team_name} in exchange for ${buyerReturnPlayer.name}${
-            cashFromBuyerToSeller > 0
-              ? ` + ₹${cashFromBuyerToSeller.toFixed(1)} Cr`
-              : cashFromBuyerToSeller < 0
-              ? ` (plus ₹${Math.abs(cashFromBuyerToSeller).toFixed(1)} Cr to ${buyer.short_code})`
-              : ''
-          }.`
-        : `${buyer.team_name} acquired ${sellPick.name} (${sellPick.overall} OVR) from ${seller.team_name} in a ₹${cashFromBuyerToSeller.toFixed(
+        ? `${buyer.team_name} signed ${sellPick.name} (${sellPick.overall} OVR, ₹${sellPick.current_salary_cr.toFixed(
             1
-          )} Cr all-cash deal.`;
+          )} Cr) from ${seller.team_name} in exchange for ${buyerReturnPlayer.name} (₹${buyerReturnPlayer.current_salary_cr.toFixed(
+            1
+          )} Cr).`
+        : `${buyer.team_name} acquired ${sellPick.name} (${sellPick.overall} OVR) from ${seller.team_name} in an all-cash IPL trade (absorbing ₹${sellPick.current_salary_cr.toFixed(
+            1
+          )} Cr salary).`;
 
       executeSql(
         'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, ?, ?, ?, ?, 1, NULL)',

@@ -28,7 +28,6 @@ import { useGame } from '../store/GameContext';
 import type { TransferOffer } from '../types/game';
 import { CricketJerseySvg } from './CricketJerseySvg';
 import { NegotiateOfferModal } from './NegotiateOfferModal';
-import { CashAdjustmentInput } from './CashAdjustmentInput';
 import { TeamLogo } from './TeamLogo';
 
 type TransferSubTab = 'club_squad' | 'sent_offers' | 'received_offers';
@@ -103,7 +102,6 @@ export const TransfersScreen: React.FC = () => {
   const [targetPlayerId, setTargetPlayerId] = useState<string>('');
   const [showOfferBuilder, setShowOfferBuilder] = useState<boolean>(true);
   const [offeredPlayerIds, setOfferedPlayerIds] = useState<string[]>([]);
-  const [cashCr, setCashCr] = useState<number>(0);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [negotiationModal, setNegotiationModal] = useState<TradeRollOutcome | null>(null);
   const [negotiatingOffer, setNegotiatingOffer] = useState<TransferOffer | null>(null);
@@ -161,7 +159,7 @@ export const TransfersScreen: React.FC = () => {
       sellingTeam: selectedRival,
       targetPlayer,
       offeredPlayers,
-      cashCr,
+      cashCr: 0,
       rivalryIntensity,
       buyingSquad: userSquad,
       sellingSquad: rivalSquad,
@@ -171,7 +169,6 @@ export const TransfersScreen: React.FC = () => {
     selectedRival,
     targetPlayer,
     offeredPlayers,
-    cashCr,
     rivalryIntensity,
     userSquad,
     rivalSquad,
@@ -199,7 +196,7 @@ export const TransfersScreen: React.FC = () => {
       sellingClub: selectedRival.team_name,
       targetPlayerId: targetPlayer.player_id,
       offeredPlayerIds,
-      cashCr,
+      cashCr: 0,
     });
     if (outcome && !outcome.accepted) {
       setNegotiationModal(outcome);
@@ -211,7 +208,6 @@ export const TransfersScreen: React.FC = () => {
     }
     if (result.ok) {
       setOfferedPlayerIds([]);
-      setCashCr(0);
     }
   };
 
@@ -359,15 +355,7 @@ export const TransfersScreen: React.FC = () => {
                         <div>
                           <div className="font-extrabold text-white">
                           {off.from_club} offer{' '}
-                          {offeredNames
-                            ? `${offeredNames}${
-                                off.cash_cr > 0
-                                  ? ` + ₹${off.cash_cr.toFixed(1)} Cr`
-                                  : off.cash_cr < 0
-                                  ? ` (you pay ₹${Math.abs(off.cash_cr).toFixed(1)} Cr)`
-                                  : ''
-                              }`
-                            : `₹${off.cash_cr.toFixed(1)} Cr All-Cash`}{' '}
+                          {offeredNames || `All-Cash IPL Trade (absorbs ₹${(req?.current_salary_cr ?? 0).toFixed(2)} Cr salary)`}{' '}
                           for <span className="text-amber-300">{req?.name}</span>
                         </div>
                         <div className="mt-0.5 text-[11px] text-slate-400">
@@ -467,7 +455,6 @@ export const TransfersScreen: React.FC = () => {
                       setSelectedRivalName(t.team_name);
                       setTargetPlayerId('');
                       setOfferedPlayerIds([]);
-                      setCashCr(0);
                     }}
                     className="group flex flex-col justify-between overflow-hidden rounded-lg border border-slate-700 bg-[#1E293B] text-left shadow-sm transition hover:border-emerald-400 hover:bg-slate-800"
                   >
@@ -781,12 +768,9 @@ export const TransfersScreen: React.FC = () => {
                           {showOfferBuilder ? 'Hide Trade Package' : 'Make Trade Offer'}
                         </button>
                         <span className="font-mono-num text-[11px] text-slate-400">
-                          {offeredPlayerIds.length}/3 players •{' '}
-                          {cashCr > 0
-                            ? `Offer ₹${cashCr.toFixed(2)}Cr`
-                            : cashCr < 0
-                            ? `Ask ₹${Math.abs(cashCr).toFixed(2)}Cr`
-                            : 'Straight Swap'}
+                          {offeredPlayerIds.length > 0
+                            ? `${offeredPlayerIds.length}/3 player swap`
+                            : 'All-Cash Salary Trade'}
                         </span>
                       </div>
 
@@ -842,15 +826,33 @@ export const TransfersScreen: React.FC = () => {
                             })}
                           </div>
 
-                          <CashAdjustmentInput
-                            compact
-                            signedOfferToRival={cashCr}
-                            onChangeSignedOfferToRival={setCashCr}
-                            userShortCode={userTeam.short_code}
-                            userPurseCr={userTeam.remaining_purse_cr}
-                            rivalShortCode={selectedRival.short_code}
-                            rivalPurseCr={selectedRival.remaining_purse_cr}
-                          />
+                          {(() => {
+                            const outSalary = offeredPlayers.reduce((s, p) => s + p.current_salary_cr, 0);
+                            const inSalary = targetPlayer.current_salary_cr;
+                            const netUserDelta = Number((outSalary - inSalary).toFixed(2));
+                            return (
+                              <div className="rounded border border-slate-700 bg-slate-900/85 p-2.5 text-[11px]">
+                                <div className="mb-1 flex items-center justify-between font-extrabold text-slate-300 uppercase">
+                                  <span>IPL Salary Cap Balance</span>
+                                  <span
+                                    className={`font-mono-num ${
+                                      netUserDelta >= 0 ? 'text-emerald-400' : 'text-amber-300'
+                                    }`}
+                                  >
+                                    {netUserDelta >= 0
+                                      ? `+₹${netUserDelta.toFixed(2)} Cr Purse Freed`
+                                      : `-₹${Math.abs(netUserDelta).toFixed(2)} Cr Purse Spent`}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap justify-between gap-2 text-[10px] text-slate-400">
+                                  <span>
+                                    In: ₹{inSalary.toFixed(2)} Cr • Out: ₹{outSalary.toFixed(2)} Cr
+                                  </span>
+                                  <span>Contracts swap cleanly under the cap (no external fees)</span>
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </>
                       )}
 

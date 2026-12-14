@@ -157,6 +157,15 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                 <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-sky-300">
                   {player.archetype}
                 </span>
+                <span
+                  className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    player.is_capped !== false
+                      ? 'bg-indigo-500/25 text-indigo-200'
+                      : 'bg-teal-500/25 text-teal-200'
+                  }`}
+                >
+                  {player.is_capped !== false ? 'Capped' : 'Uncapped'}
+                </span>
               </div>
             </div>
           </div>

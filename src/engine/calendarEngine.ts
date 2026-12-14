@@ -24,7 +24,16 @@ import { getAnnualOperationsGrant } from './financeEngine';
 import { deriveMoraleStatus } from './moraleEngine';
 import { simulateT20Match, type PlayerMatchUpdate } from './matchSimulator';
 import { buildChampionsTabloidIssue } from './pressEngine';
-import { applySeasonProgression, evaluatePlayerRetirement } from './progressionEngine';
+import {
+  applySeasonProgression,
+  evaluatePlayerRetirement,
+  generateRegenForRetiredPlayer,
+  selectUncappedPromotions,
+} from './progressionEngine';
+import {
+  evaluateMegaRetentionPlan,
+  pickAiMegaRetentions,
+} from './retentionEngine';
 import {
   processCompletedScoutAssignmentsForDay,
   progressAcademyProspectsInDb,
@@ -306,21 +315,20 @@ export function releasePlayerInDb(
 
 /**
  * Settles a mutual transfer between clubA and clubB.
- * clubA gives aPlayersOutIds + cashFromAToBCr (positive = A pays B, negative = B pays A)
- * clubB gives bPlayersOutIds.
+ * IPL Salary Cap Invariant: Contracts move at their existing salary (no external club transfer fees),
+ * and recomputeAndSaveTeamCountsInDb ensures Total Squad Salaries + Remaining Purse === Season Salary Cap.
  */
 export function executeMutualTradeInDb({
   clubA,
   clubB,
   aPlayersOutIds,
   bPlayersOutIds,
-  cashFromAToBCr,
 }: {
   clubA: string;
   clubB: string;
   aPlayersOutIds: string[];
   bPlayersOutIds: string[];
-  cashFromAToBCr: number;
+  cashFromAToBCr?: number;
 }) {
   const teamA = queryOne<Team>('SELECT * FROM teams WHERE team_name = ?', [clubA]);
   const teamB = queryOne<Team>('SELECT * FROM teams WHERE team_name = ?', [clubB]);
@@ -330,14 +338,12 @@ export function executeMutualTradeInDb({
   const currentSeasonNum = Number(seasonRow?.season_number ?? 1);
   if (!teamA || !teamB) return;
 
-  let aSalaryOut = 0;
   for (const pid of aPlayersOutIds) {
     const p = queryOne<{ current_salary_cr: number; jersey_number: number }>(
       'SELECT current_salary_cr, jersey_number FROM players WHERE player_id = ?',
       [pid]
     );
     if (!p) continue;
-    aSalaryOut += Number(p.current_salary_cr);
     const nextJersey = resolveJerseyNumberForClubInDb(clubB, Number(p.jersey_number), pid);
     executeSql(
       'UPDATE players SET club = ?, jersey_number = ?, in_playing_xi = 0, xi_order = 99, wants_to_leave = 0, transfer_request_rejected = 0, is_transfer_listed = 0, recently_acquired = 1, acquired_season = ? WHERE player_id = ?',
@@ -345,42 +351,18 @@ export function executeMutualTradeInDb({
     );
   }
 
-  let bSalaryOut = 0;
   for (const pid of bPlayersOutIds) {
     const p = queryOne<{ current_salary_cr: number; jersey_number: number }>(
       'SELECT current_salary_cr, jersey_number FROM players WHERE player_id = ?',
       [pid]
     );
     if (!p) continue;
-    bSalaryOut += Number(p.current_salary_cr);
     const nextJersey = resolveJerseyNumberForClubInDb(clubA, Number(p.jersey_number), pid);
     executeSql(
       'UPDATE players SET club = ?, jersey_number = ?, in_playing_xi = 0, xi_order = 99, wants_to_leave = 0, transfer_request_rejected = 0, is_transfer_listed = 0, recently_acquired = 1, acquired_season = ? WHERE player_id = ?',
       [clubA, nextJersey, currentSeasonNum, pid]
     );
   }
-
-  const aNewPurse = Math.max(
-    0,
-    Math.min(
-      Number(teamA.auction_salary_cap_cr),
-      Number(
-        (Number(teamA.remaining_purse_cr) + aSalaryOut - bSalaryOut - cashFromAToBCr).toFixed(2)
-      )
-    )
-  );
-  const bNewPurse = Math.max(
-    0,
-    Math.min(
-      Number(teamB.auction_salary_cap_cr),
-      Number(
-        (Number(teamB.remaining_purse_cr) + bSalaryOut - aSalaryOut + cashFromAToBCr).toFixed(2)
-      )
-    )
-  );
-
-  executeSql('UPDATE teams SET remaining_purse_cr = ? WHERE team_name = ?', [aNewPurse, clubA]);
-  executeSql('UPDATE teams SET remaining_purse_cr = ? WHERE team_name = ?', [bNewPurse, clubB]);
 
   recomputeAndSaveTeamCountsInDb(clubA);
   recomputeAndSaveTeamCountsInDb(clubB);
@@ -413,7 +395,7 @@ export function executeTradeInDb({
 /**
  * Single-Day Retention Deadline Submission (Nov 17).
  * Releases user's unselected players AND runs simultaneous AI retention cuts.
- * Supports both Mini Auction (min 12 retained) and Mega Auction (Season 3, 6, ... max 6 retained + ₹130Cr cap reset).
+ * Supports both Mini Auction (min 12 retained) and Mega Auction (Season 2, 6, 10, ... max 6 retained: <=5 Capped, <=2 Uncapped + official slab salaries).
  */
 export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
   ok: boolean;
@@ -425,15 +407,26 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
   aiSummaryLines: string[];
   isMegaAuction: boolean;
 } {
-  const { teams, players, manager, season } = loadAllStateFromDb();
-  const isMegaAuction = isMegaAuctionSeason(Number(season.season_number));
+  const { teams, players, manager, season, seasonPlayerStats } = loadAllStateFromDb();
+  const seasonNum = Number(season.season_number);
+  const isMegaAuction = isMegaAuctionSeason(seasonNum);
+  const prevSeason = Math.max(1, seasonNum - 1);
+  const matchesPlayedById = new Map<string, number>();
+  for (const s of seasonPlayerStats) {
+    if (s.season_number === prevSeason) {
+      matchesPlayedById.set(s.player_id, (matchesPlayedById.get(s.player_id) ?? 0) + s.matches);
+    }
+  }
+
   const userTeam = teams.find((t) => t.team_id === manager.club_id) ?? teams[0];
   const userSquad = players.filter((p) => p.club === userTeam.team_name);
   const releaseSet = new Set(userReleasePlayerIds);
   const userReleased = userSquad.filter(
     (p) => releaseSet.has(p.player_id) && !p.recently_acquired
   );
-  const retainedPlayers = userSquad.filter((p) => !userReleased.some((r) => r.player_id === p.player_id));
+  const retainedPlayers = userSquad.filter(
+    (p) => !userReleased.some((r) => r.player_id === p.player_id)
+  );
   const retainedCount = retainedPlayers.length;
 
   if (!isMegaAuction && retainedCount < 12) {
@@ -449,10 +442,14 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
     };
   }
 
-  if (isMegaAuction && retainedCount > 6) {
+  const userMegaPlan = isMegaAuction
+    ? evaluateMegaRetentionPlan(retainedPlayers, matchesPlayedById)
+    : null;
+
+  if (isMegaAuction && userMegaPlan && !userMegaPlan.ok) {
     return {
       ok: false,
-      message: `Mega Auction rules allow maximum 6 retained players (currently retaining ${retainedCount}).`,
+      message: userMegaPlan.error || 'Mega Auction retention limits or player demands violated.',
       userReleased: [],
       headlinePlayer: null,
       headlineTeam: null,
@@ -470,6 +467,19 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
     }
   }
 
+  if (isMegaAuction && userMegaPlan) {
+    for (const p of retainedPlayers) {
+      const assign = userMegaPlan.assignments.get(p.player_id);
+      if (assign) {
+        executeSql('UPDATE players SET current_salary_cr = ? WHERE player_id = ?', [
+          assign.slabCr,
+          p.player_id,
+        ]);
+      }
+    }
+    recomputeAndSaveTeamCountsInDb(userTeam.team_name);
+  }
+
   // Simultaneous AI Retentions across all 9 AI clubs
   const aiSummaryLines: string[] = [];
   let topReleasedOverall: { player: Player; team: Team } | null = null;
@@ -477,15 +487,52 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
   for (const team of teams) {
     if (team.team_name === userTeam.team_name) continue;
     const squad = loadAllStateFromDb().players.filter((p) => p.club === team.team_name);
-    if (!isMegaAuction && squad.length <= 15) continue;
 
-    const candidates = pickAiRetentionCuts(team, squad, isMegaAuction, teams);
+    if (isMegaAuction) {
+      const aiPick = pickAiMegaRetentions(team, squad, matchesPlayedById);
+      let cutCount = 0;
+      let clubFreed = 0;
+      const cutNames: string[] = [];
+
+      for (const p of squad) {
+        if (!aiPick.retainedIds.has(p.player_id) && !p.recently_acquired) {
+          const res = releasePlayerInDb(p.player_id, 0);
+          if (res.ok) {
+            cutCount++;
+            clubFreed += p.current_salary_cr;
+            cutNames.push(p.name);
+            if (!topReleasedOverall || p.overall > topReleasedOverall.player.overall) {
+              topReleasedOverall = { player: p, team };
+            }
+          }
+        } else {
+          const assign = aiPick.plan.assignments.get(p.player_id);
+          if (assign) {
+            executeSql('UPDATE players SET current_salary_cr = ? WHERE player_id = ?', [
+              assign.slabCr,
+              p.player_id,
+            ]);
+          }
+        }
+      }
+      recomputeAndSaveTeamCountsInDb(team.team_name);
+      if (cutCount > 0) {
+        aiSummaryLines.push(
+          `${team.short_code} retained ${aiPick.retainedIds.size} (${aiPick.plan.cappedCount} Capped, ${aiPick.plan.uncappedCount} Uncapped) & released ${cutCount} players`
+        );
+      }
+      continue;
+    }
+
+    if (squad.length <= 15) continue;
+
+    const candidates = pickAiRetentionCuts(team, squad, false, teams);
     let cutCount = 0;
     let clubFreed = 0;
     const cutNames: string[] = [];
 
     for (const pick of candidates) {
-      const res = releasePlayerInDb(pick.player_id, isMegaAuction ? 0 : 15);
+      const res = releasePlayerInDb(pick.player_id, 15);
       if (res.ok) {
         cutCount++;
         clubFreed += pick.current_salary_cr;
@@ -505,20 +552,17 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
     }
   }
 
-  // On Mega Auction seasons, reset every club to the full ₹130 Cr salary cap (minus retained salaries)
+  // On Mega Auction seasons, strictly enforce Total Retained Salaries + Remaining Purse === Season Salary Cap
   if (isMegaAuction) {
     const refreshed = loadAllStateFromDb();
     for (const team of refreshed.teams) {
-      const kept = refreshed.players.filter((p) => p.club === team.team_name);
-      const keptSalary = kept.reduce((s, p) => s + Number(p.current_salary_cr || 0), 0);
-      const resetPurse = roundCr(Math.max(40, Number(team.auction_salary_cap_cr || 130) - keptSalary));
-      executeSql('UPDATE teams SET remaining_purse_cr = ? WHERE team_id = ?', [
-        resetPurse,
-        team.team_id,
-      ]);
-      if (team.team_id === userTeam.team_id) {
-        totalPurseFreed = roundCr(Math.max(0, resetPurse - Number(userTeam.remaining_purse_cr || 0)));
-      }
+      recomputeAndSaveTeamCountsInDb(team.team_name);
+    }
+    const updatedUser = loadAllStateFromDb().teams.find((t) => t.team_id === userTeam.team_id);
+    if (updatedUser) {
+      totalPurseFreed = roundCr(
+        Math.max(0, Number(updatedUser.remaining_purse_cr) - Number(userTeam.remaining_purse_cr || 0))
+      );
     }
   }
 
@@ -532,6 +576,7 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
     : topReleasedOverall?.team ?? userTeam;
 
   const day = Number(season.current_day);
+  const capDisplay = Number(userTeam.auction_salary_cap_cr || 130).toFixed(0);
   executeSql(
     'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, ?, ?, ?, ?, 0, NULL)',
     [
@@ -542,8 +587,10 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
         season.season_number
       )})`,
       `${userTeam.team_name} retained ${retainedCount} players${
-        isMegaAuction
-          ? ` under the ₹${userTeam.auction_salary_cap_cr.toFixed(0)} Cr Mega Auction cap reset`
+        isMegaAuction && userMegaPlan
+          ? ` (${userMegaPlan.cappedCount} Capped, ${userMegaPlan.uncappedCount} Uncapped • ₹${userMegaPlan.totalRetainedSalaryCr.toFixed(
+              1
+            )} Cr slabs under ₹${capDisplay} Cr Mega cap)`
           : ` and freed ₹${totalPurseFreed.toFixed(2)} Cr`
       } ahead of Auction Day.${
         aiSummaryLines.length > 0
@@ -557,7 +604,9 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
   return {
     ok: true,
     message: `Retained ${retainedCount} players${
-      isMegaAuction ? ' (Mega Auction ₹130 Cr cap reset applied).' : ` and freed ₹${totalPurseFreed.toFixed(2)} Cr.`
+      isMegaAuction
+        ? ` (Mega Auction ₹${capDisplay} Cr cap & slabs applied).`
+        : ` and freed ₹${totalPurseFreed.toFixed(2)} Cr.`
     }`,
     userReleased,
     headlinePlayer,
@@ -614,9 +663,11 @@ function maybeCreateAiTradeOfferForUser(
       `msg-${offerId}`,
       day,
       `Incoming Trade Proposal from ${sender.team_name}`,
-      `${sender.team_name} have offered ${offered.name} (${offered.role}, OVR ${offered.overall}) + ₹${cashOffer.toFixed(
-        1
-      )} Cr cash for your ${target.role} ${target.name} (OVR ${target.overall}).\nExpires on ${expiresDate} (4 days).`,
+      `${sender.team_name} have offered ${offered.name} (${offered.role}, OVR ${offered.overall}, ₹${offered.current_salary_cr.toFixed(
+        2
+      )} Cr) in exchange for your ${target.role} ${target.name} (OVR ${target.overall}, ₹${target.current_salary_cr.toFixed(
+        2
+      )} Cr).\nExpires on ${expiresDate} (4 days).`,
       'TRADE_OFFER',
       JSON.stringify({ offer_id: offerId }),
     ]
@@ -2551,7 +2602,8 @@ export async function startNextSeasonInDb(): Promise<{
   farewellPlayer: Player | null;
   farewellTeam: Team | null;
 }> {
-  const { teams, players, coaches, season, manager, scoutProspects } = loadAllStateFromDb();
+  const { teams, players, coaches, season, manager, scoutProspects, seasonPlayerStats } =
+    loadAllStateFromDb();
   const userTeam = teams.find((t) => t.team_id === manager.club_id) ?? teams[0];
   const currentSeasonNum = Number(season.season_number);
 
@@ -2614,6 +2666,21 @@ export async function startNextSeasonInDb(): Promise<{
   let growthCount = 0;
   let declineCount = 0;
 
+  // Generate 18-20yo matching-initial regens for every retired player
+  const existingNames = new Set(players.map((p) => p.name.toLowerCase()));
+  const regens = retiredEntries.map((r) =>
+    generateRegenForRetiredPlayer(r.rawPlayer, currentSeasonNum + 1, existingNames)
+  );
+  const regensCreated = regens.map((r) => r.summary);
+
+  // Promote 15%-25% of grown / standout uncapped players to Capped status
+  const cappedPromotions = selectUncappedPromotions(
+    progressed,
+    seasonPlayerStats,
+    currentSeasonNum
+  );
+  const promotedIdSet = new Set(cappedPromotions.map((cp) => cp.player_id));
+
   const userRetirements = retiredEntries
     .filter((r) => r.entry.club === userTeam.team_name)
     .map((r) => r.entry)
@@ -2652,9 +2719,10 @@ export async function startNextSeasonInDb(): Promise<{
       const oldP = remainingPlayers[i];
       if (nextP.overall > oldP.overall) growthCount++;
       if (nextP.overall < oldP.overall) declineCount++;
+      const nextIsCapped = nextP.is_capped || promotedIdSet.has(nextP.player_id) ? 1 : 0;
 
       executeSql(
-        `UPDATE players SET age = ?, overall = ?, bat = ?, bowl = ?, field = ?, injury_status = ?, form = 7.2, recently_acquired = 0 WHERE player_id = ?`,
+        `UPDATE players SET age = ?, overall = ?, bat = ?, bowl = ?, field = ?, injury_status = ?, form = 7.2, recently_acquired = 0, is_capped = ? WHERE player_id = ?`,
         [
           nextP.age,
           nextP.overall,
@@ -2662,7 +2730,58 @@ export async function startNextSeasonInDb(): Promise<{
           nextP.bowl,
           nextP.field,
           nextP.injury_status,
+          nextIsCapped,
           nextP.player_id,
+        ]
+      );
+    }
+
+    // Insert retired-player youth regens directly into upcoming Auction Pool
+    for (const { player: rp } of regens) {
+      executeSql(
+        'INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          rp.player_id,
+          rp.name,
+          rp.role,
+          rp.sub_role,
+          rp.archetype,
+          rp.nationality,
+          rp.is_overseas ? 1 : 0,
+          rp.age,
+          'Auction Pool',
+          rp.overall,
+          rp.bat,
+          rp.bowl,
+          rp.field,
+          rp.aggression,
+          rp.potential,
+          rp.attribute,
+          rp.special_attribute,
+          rp.morale_status,
+          rp.morale,
+          rp.form,
+          rp.fan_likeness,
+          0.0,
+          rp.base_price_cr,
+          0,
+          rp.injury_status,
+          rp.hidden_note,
+          rp.aging_decay_multiplier,
+          0,
+          0,
+          0,
+          0,
+          0,
+          99,
+          rp.jersey_number,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
         ]
       );
     }
@@ -2670,13 +2789,12 @@ export async function startNextSeasonInDb(): Promise<{
     const finalChampion =
       loadAllStateFromDb().fixtures.find((f) => f.match_id === 'PO-FIN')?.winner ?? '';
     let userOpsGrant = 20.0;
+    let newLeagueSalaryCap = roundCr(130 + currentSeasonNum * 5);
+    const CAP_INFLATION_CR = 5.0;
 
     for (const t of teams) {
-      const refund = salaryRefundByClub.get(t.team_name) ?? 0;
-      const nextPurse = Math.min(
-        Number(t.auction_salary_cap_cr),
-        Number((Number(t.remaining_purse_cr) + refund).toFixed(2))
-      );
+      const nextSalaryCap = roundCr(Number(t.auction_salary_cap_cr || 130) + CAP_INFLATION_CR);
+      newLeagueSalaryCap = nextSalaryCap;
       const grant = getAnnualOperationsGrant(t, t.team_name === finalChampion);
       if (t.team_id === userTeam.team_id) userOpsGrant = grant;
       const nextWealth = Number((Number(t.club_wealth_cr) + grant).toFixed(2));
@@ -2686,9 +2804,10 @@ export async function startNextSeasonInDb(): Promise<{
       const nextStaffCap = Number((clubPayroll + 6.0).toFixed(2));
 
       executeSql(
-        'UPDATE teams SET remaining_purse_cr = ?, club_wealth_cr = ?, staff_facilities_budget_cr = ?, wins = 0, losses = 0, points = 0, runs_for = 0, overs_for = 0.0, runs_against = 0, overs_against = 0.0 WHERE team_id = ?',
-        [nextPurse, nextWealth, nextStaffCap, t.team_id]
+        'UPDATE teams SET auction_salary_cap_cr = ?, club_wealth_cr = ?, staff_facilities_budget_cr = ?, wins = 0, losses = 0, points = 0, runs_for = 0, overs_for = 0.0, runs_against = 0, overs_against = 0.0 WHERE team_id = ?',
+        [nextSalaryCap, nextWealth, nextStaffCap, t.team_id]
       );
+      // Strictly enforces Total Squad Salaries + Remaining Purse === nextSalaryCap (+₹5 Cr cap inflation + retired salaries)
       recomputeAndSaveTeamCountsInDb(t.team_name);
       const squad = loadAllStateFromDb().players.filter((p) => p.club === t.team_name);
       const orderedXI = pickBestPlayingXI(squad);
@@ -2710,7 +2829,8 @@ export async function startNextSeasonInDb(): Promise<{
       [nextSeason, nextDate]
     );
 
-    executeSql('DELETE FROM season_player_stats');
+    // Preserve just-completed season stats for Mega Auction game-time willingness checks while pruning older seasons
+    executeSql('DELETE FROM season_player_stats WHERE season_number < ?', [currentSeasonNum]);
     // Clear all previous-season inbox messages (and expire any stale open trade offers) at every season rollover
     executeSql('DELETE FROM inbox_messages');
     executeSql(
@@ -2790,9 +2910,20 @@ export async function startNextSeasonInDb(): Promise<{
       [
         `new-season-${nextSeason}-${Date.now()}`,
         `Welcome to Season ${nextSeason} (Nov 1, ${2025 + nextSeason})`,
-        `Annual Operations Grant Credited: +₹${userOpsGrant.toFixed(
+        `Annual Purse Inflation: League Salary Cap rose +₹5.00 Cr to ₹${newLeagueSalaryCap.toFixed(
+          0
+        )} Cr${
+          isMegaAuctionSeason(nextSeason) ? ' (MEGA AUCTION SEASON!)' : ''
+        }.\nAnnual Operations Grant Credited: +₹${userOpsGrant.toFixed(
           2
-        )} Cr added for facility upgrades, scouting & staff contracts.\n\nAnnual Player Development, Aging & Retirements complete:\n• ${growthCount} players improved toward their potential.\n• ${declineCount} veterans declined.\n• ${retiredEntries.length} players retired cleanly (${userRetirements.length} from your club).${
+        )} Cr added for facility upgrades, scouting & staff contracts.\n\nAnnual Player Development, Aging & Retirements complete:\n• ${growthCount} players improved toward their potential.\n• ${declineCount} veterans declined.\n• ${retiredEntries.length} players retired (${userRetirements.length} from your club) — ${regensCreated.length} next-gen youth regens entered the Auction Pool.${
+          cappedPromotions.length > 0
+            ? `\n• International Call-Ups (${cappedPromotions.length} Uncapped → Capped): ${cappedPromotions
+                .slice(0, 5)
+                .map((cp) => `${cp.name} (${cp.club})`)
+                .join(', ')}.`
+            : ''
+        }${
           academyProg.grownCount > 0
             ? `\n• Youth Academy Net Practisers developed (${academyProg.grownCount} grew): ${academyProg.names
                 .slice(0, 4)
@@ -2819,9 +2950,13 @@ export async function startNextSeasonInDb(): Promise<{
     growthCount,
     declineCount,
     opsGrantCr: opsGrantCredited || getAnnualOperationsGrant(userTeam, false),
+    newSalaryCapCr: finalUserTeam?.auction_salary_cap_cr ?? roundCr(130 + currentSeasonNum * 5),
+    capInflationCr: 5.0,
     userRetirements,
     notableLeagueRetirements,
     totalRetirements: retiredEntries.length,
+    regensCreated,
+    cappedPromotions,
   };
 
   return {

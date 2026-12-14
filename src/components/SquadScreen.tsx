@@ -326,6 +326,15 @@ export const SquadScreen: React.FC = () => {
                   OS
                 </span>
               )}
+              <span
+                className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                  player.is_capped !== false
+                    ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/30'
+                    : 'bg-teal-500/25 text-teal-200 border border-teal-400/30'
+                }`}
+              >
+                {player.is_capped !== false ? 'Capped' : 'Uncapped'}
+              </span>
               {isInXI && (
                 <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                   XI

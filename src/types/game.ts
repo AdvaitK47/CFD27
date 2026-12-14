@@ -128,6 +128,7 @@ export interface Player {
   is_retired?: boolean;
   retired_season?: number;
   scouted_prospect?: boolean;
+  is_capped?: boolean;
 }
 
 export interface Coach {
@@ -409,14 +410,36 @@ export interface RetiredPlayerEntry {
   salary_freed_cr: number;
 }
 
+export interface RetiredRegenEntry {
+  player_id: string;
+  name: string;
+  role: PlayerRole;
+  archetype: string;
+  age: number;
+  overall: number;
+  potential: number;
+  replacesName: string;
+}
+
+export interface CappedPromotionEntry {
+  player_id: string;
+  name: string;
+  club: string;
+  overall: number;
+}
+
 export interface SeasonRolloverSummary {
   newSeason: number;
   growthCount: number;
   declineCount: number;
   opsGrantCr?: number;
+  newSalaryCapCr?: number;
+  capInflationCr?: number;
   userRetirements: RetiredPlayerEntry[];
   notableLeagueRetirements: RetiredPlayerEntry[];
   totalRetirements: number;
+  regensCreated?: RetiredRegenEntry[];
+  cappedPromotions?: CappedPromotionEntry[];
 }
 
 export interface PlayerListing {

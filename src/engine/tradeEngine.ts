@@ -214,14 +214,13 @@ export interface CounterOfferEvaluation {
 
 /**
  * Evaluates a user's Counter-Offer against an incoming AI Trade Proposal.
- * cashFromAiCr > 0 means AI club pays User; < 0 means User pays AI club.
+ * IPL Salary Cap Rule: No external club-to-club transfer fees — only player contracts (salaries) swap.
  */
 export function evaluateCounterOfferForAi({
   aiTeam,
   userTeam,
   aiPlayersOut,
   userPlayersOut,
-  cashFromAiCr,
   rivalryIntensity,
   aiSquad,
   userSquad,
@@ -230,7 +229,7 @@ export function evaluateCounterOfferForAi({
   userTeam: Team;
   aiPlayersOut: Player[];
   userPlayersOut: Player[];
-  cashFromAiCr: number;
+  cashFromAiCr?: number;
   rivalryIntensity: number;
   aiSquad: Player[];
   userSquad: Player[];
@@ -239,12 +238,12 @@ export function evaluateCounterOfferForAi({
   let legalityOk = true;
   let legalityError: string | null = null;
 
-  if (aiPlayersOut.length === 0 && cashFromAiCr <= 0) {
+  if (aiPlayersOut.length === 0 && userPlayersOut.length === 0) {
     legalityOk = false;
-    legalityError = 'Counter must request at least one player or cash from the rival club.';
-  } else if (userPlayersOut.length === 0 && cashFromAiCr >= 0) {
+    legalityError = 'Select at least one player to trade.';
+  } else if (aiPlayersOut.length === 0) {
     legalityOk = false;
-    legalityError = 'Counter must send at least one player or cash to the rival club.';
+    legalityError = `Counter must include at least one player from ${aiTeam.short_code}.`;
   }
 
   const aiAfterCount = aiSquad.length - aiPlayersOut.length + userPlayersOut.length;
@@ -256,14 +255,12 @@ export function evaluateCounterOfferForAi({
   const aiAfterOS = aiTeam.overseas_players + aiOSDelta;
   const userAfterOS = userTeam.overseas_players - aiOSDelta;
 
-  const aiOutSalary = aiPlayersOut.reduce((s, p) => s + p.current_salary_cr, 0);
-  const userOutSalary = userPlayersOut.reduce((s, p) => s + p.current_salary_cr, 0);
+  const aiOutSalary = Number(aiPlayersOut.reduce((s, p) => s + p.current_salary_cr, 0).toFixed(2));
+  const userOutSalary = Number(userPlayersOut.reduce((s, p) => s + p.current_salary_cr, 0).toFixed(2));
 
-  // Positive cashFromAiCr reduces AI purse and increases User purse
-  const aiPurseAfter =
-    aiTeam.remaining_purse_cr + aiOutSalary - userOutSalary - cashFromAiCr;
-  const userPurseAfter =
-    userTeam.remaining_purse_cr + userOutSalary - aiOutSalary + cashFromAiCr;
+  // Strict IPL cap invariant: Total Squad Salaries + Remaining Purse === Season Salary Cap
+  const aiPurseAfter = Number((aiTeam.remaining_purse_cr + aiOutSalary - userOutSalary).toFixed(2));
+  const userPurseAfter = Number((userTeam.remaining_purse_cr + userOutSalary - aiOutSalary).toFixed(2));
 
   if (legalityOk) {
     if (aiAfterCount > aiTeam.max_squad_size || aiAfterCount < 15) {
@@ -280,10 +277,10 @@ export function evaluateCounterOfferForAi({
       legalityError = `Exceeds ${userTeam.short_code} max overseas limit (${userTeam.max_overseas}).`;
     } else if (aiPurseAfter < 0) {
       legalityOk = false;
-      legalityError = `${aiTeam.short_code} lack purse to cover this cash/salary demand (short by ₹${Math.abs(aiPurseAfter).toFixed(2)} Cr).`;
+      legalityError = `${aiTeam.short_code} lack purse to absorb the ₹${(userOutSalary - aiOutSalary).toFixed(2)} Cr salary difference (short by ₹${Math.abs(aiPurseAfter).toFixed(2)} Cr).`;
     } else if (userPurseAfter < 0) {
       legalityOk = false;
-      legalityError = `Insufficient ${userTeam.short_code} purse (short by ₹${Math.abs(userPurseAfter).toFixed(2)} Cr).`;
+      legalityError = `Insufficient ${userTeam.short_code} purse to absorb the ₹${(aiOutSalary - userOutSalary).toFixed(2)} Cr salary difference (short by ₹${Math.abs(userPurseAfter).toFixed(2)} Cr).`;
     } else if (aiPlayersOut.some((p) => p.recently_acquired)) {
       const locked = aiPlayersOut.find((p) => p.recently_acquired)!;
       legalityOk = false;
@@ -295,34 +292,31 @@ export function evaluateCounterOfferForAi({
     }
   }
 
-  const aiCashMultiplier = aiTeam.remaining_purse_cr < 15 || aiSquad.length >= 20 ? 1.2 : 1.1;
-  const aiGivesVal =
-    aiPlayersOut.reduce((s, p) => s + getFairIPLValueCr(p), 0) +
-    Math.max(0, cashFromAiCr) * aiCashMultiplier;
+  const aiGivesVal = aiPlayersOut.reduce((s, p) => s + getFairIPLValueCr(p), 0);
+  const aiCapReliefWorth =
+    userPlayersOut.length === 0
+      ? aiOutSalary * (aiTeam.remaining_purse_cr < 15 || aiSquad.length >= 21 ? 1.25 : 0.95)
+      : 0;
   const aiGetsVal =
-    userPlayersOut.reduce((s, p) => s + getFairIPLValueCr(p), 0) +
-    Math.max(0, -cashFromAiCr) * aiCashMultiplier;
+    userPlayersOut.reduce((s, p) => s + getFairIPLValueCr(p), 0) + aiCapReliefWorth;
 
   const ratio = aiGivesVal > 0 ? aiGetsVal / aiGivesVal : 1;
   let aiScore = 50;
-  if (ratio >= 1.65) {
-    aiScore = 105;
-    reasons.push(`Refuse-to-turn-down offer makes ${aiTeam.short_code} eager to sign off.`);
-  } else if (ratio >= 1.4) {
-    aiScore = 92;
-    reasons.push(`Blockbuster overpay strongly tempts ${aiTeam.short_code}.`);
+  if (ratio >= 1.5) {
+    aiScore = 96;
+    reasons.push(`Strong return package makes ${aiTeam.short_code} eager to sign off.`);
   } else if (ratio >= 1.2) {
-    aiScore = 78 + ((ratio - 1.2) / 0.2) * 14;
+    aiScore = 76 + ((ratio - 1.2) / 0.3) * 18;
     reasons.push(`Generous return package above market worth.`);
-  } else if (ratio >= 1.0) {
-    aiScore = 60 + ((ratio - 1.0) / 0.2) * 18;
-    reasons.push('Fair package matching market expectations.');
-  } else if (ratio >= 0.8) {
-    aiScore = 34 + ((ratio - 0.8) / 0.2) * 26;
-    reasons.push(`${aiTeam.short_code} may counter back to trim your demand.`);
+  } else if (ratio >= 0.98) {
+    aiScore = 58 + ((ratio - 0.98) / 0.22) * 18;
+    reasons.push('Balanced swap matching player valuations.');
+  } else if (ratio >= 0.78) {
+    aiScore = 34 + ((ratio - 0.78) / 0.2) * 24;
+    reasons.push(`${aiTeam.short_code} view this swap as slightly light on value.`);
   } else {
     aiScore = Math.max(8, ratio * 38);
-    reasons.push(`Counter asks far too much — risk of ${aiTeam.short_code} walking away.`);
+    reasons.push(`Counter asks too much — risk of ${aiTeam.short_code} walking away.`);
   }
 
   if (rivalryIntensity >= 70) {
@@ -399,14 +393,18 @@ export function evaluateTradeOffer({
   const buyingAfterOS = buyingTeam.overseas_players + buyingOSDelta;
   const sellingAfterOS = sellingTeam.overseas_players + sellingOSDelta;
 
-  const offeredSalary = offeredPlayers.reduce((s, p) => s + p.current_salary_cr, 0);
-  const netPurseRequired = targetPlayer.current_salary_cr + cashCr - offeredSalary;
-  const buyingPurseAfter = buyingTeam.remaining_purse_cr - netPurseRequired;
-  const sellingPurseAfter = sellingTeam.remaining_purse_cr + netPurseRequired;
+  const offeredSalary = Number(offeredPlayers.reduce((s, p) => s + p.current_salary_cr, 0).toFixed(2));
+  const salaryDiff = Number((targetPlayer.current_salary_cr - offeredSalary).toFixed(2));
+  // Strict IPL Salary Cap Rule: buying club absorbs salary difference; selling club frees exact salary difference
+  const buyingPurseAfter = Number((buyingTeam.remaining_purse_cr - salaryDiff).toFixed(2));
+  const sellingPurseAfter = Number((sellingTeam.remaining_purse_cr + salaryDiff).toFixed(2));
 
   if (buyingAfterCount > buyingTeam.max_squad_size) {
     legalityOk = false;
     legalityError = `Exceeds ${buyingTeam.short_code} max squad size (${buyingTeam.max_squad_size}). Include a player in exchange.`;
+  } else if (buyingAfterCount < 15) {
+    legalityOk = false;
+    legalityError = `${buyingTeam.short_code} cannot drop below 15 contracted players.`;
   } else if (sellingAfterCount > sellingTeam.max_squad_size) {
     legalityOk = false;
     legalityError = `Exceeds ${sellingTeam.short_code} max squad size (${sellingTeam.max_squad_size}).`;
@@ -421,53 +419,72 @@ export function evaluateTradeOffer({
     legalityError = `Exceeds ${sellingTeam.short_code} max overseas limit (${sellingTeam.max_overseas} OS).`;
   } else if (buyingPurseAfter < 0) {
     legalityOk = false;
-    legalityError = `Insufficient ${buyingTeam.short_code} purse to cover salary + cash (short by ₹${Math.abs(buyingPurseAfter).toFixed(2)} Cr).`;
+    legalityError = `Insufficient ${buyingTeam.short_code} purse to absorb ₹${salaryDiff.toFixed(2)} Cr salary difference (short by ₹${Math.abs(buyingPurseAfter).toFixed(2)} Cr).`;
   } else if (sellingPurseAfter < 0) {
     legalityOk = false;
-    legalityError = `Exceeds ${sellingTeam.short_code} salary cap.`;
+    legalityError = `Insufficient ${sellingTeam.short_code} purse to absorb ₹${(-salaryDiff).toFixed(2)} Cr incoming salary difference (short by ₹${Math.abs(sellingPurseAfter).toFixed(2)} Cr).`;
   } else if (offeredPlayers.some((p) => p.recently_acquired)) {
     const locked = offeredPlayers.find((p) => p.recently_acquired)!;
     legalityOk = false;
     legalityError = `${locked.name} is a New Signing — locked until next season.`;
   }
 
-  // --- 2. Realistic IPL Package Fairness & First-Class All-Cash Weighting ---
-  // cashCr > 0 means buyingTeam pays sellingTeam; cashCr < 0 means sellingTeam pays buyingTeam
+  // --- 2. Realistic IPL Package Evaluation (Player Swap vs All-Cash Cap Absorption) ---
   const targetFairValueCr = getFairIPLValueCr(targetPlayer);
-  const cashMultiplier =
-    sellingTeam.remaining_purse_cr < 15 || sellingSquad.length >= 20 ? 1.2 : 1.1;
+  const isAllCashTrade = offeredPlayers.length === 0;
+  const targetProfile = computePlayerRosterProfile(targetPlayer);
 
-  const totalOfferCr =
-    offeredPlayers.reduce((sum, p) => sum + getFairIPLValueCr(p), 0) +
-    Math.max(0, cashCr) * cashMultiplier;
-  const sellingGivesCr = targetFairValueCr + Math.max(0, -cashCr) * cashMultiplier;
-  const fairnessRatio = sellingGivesCr > 0 ? totalOfferCr / sellingGivesCr : 1;
-
+  let fairnessRatio = 1;
   let clubScore = 0;
-  if (fairnessRatio >= 1.65) {
-    clubScore = 105;
-    clubReasons.push('Refuse-to-turn-down money — even reluctant boards will cash in.');
-  } else if (fairnessRatio >= 1.4) {
-    clubScore = 92;
-    clubReasons.push('Blockbuster cash/asset overpay — board strongly tempted.');
-  } else if (fairnessRatio >= 1.2) {
-    clubScore = 78 + ((fairnessRatio - 1.2) / 0.2) * 14;
-    clubReasons.push('Generous offer above market worth.');
-  } else if (fairnessRatio >= 1.0) {
-    clubScore = 60 + ((fairnessRatio - 1.0) / 0.2) * 18;
-    clubReasons.push('Competitive package matching player worth.');
-  } else if (fairnessRatio >= 0.8) {
-    clubScore = 32 + ((fairnessRatio - 0.8) / 0.2) * 28;
-    clubReasons.push('Package is slightly below club expectations.');
-  } else {
-    clubScore = Math.max(4, fairnessRatio * 36);
-    clubReasons.push('Offer is heavily below the target’s fair IPL value.');
-  }
 
-  if (offeredPlayers.length === 0 && cashCr > 0 && cashMultiplier >= 1.2) {
-    clubReasons.push(
-      `Pure cash injection (${cashMultiplier.toFixed(2)}× value) boosts ${sellingTeam.short_code} auction purse.`
-    );
+  if (isAllCashTrade) {
+    // All-cash IPL trade: selling club evaluates freed salary cap relief + roster space vs keeping the player
+    const tightPurseBonus =
+      sellingTeam.remaining_purse_cr < 12 || sellingSquad.length >= 21 ? 1.25 : 0.95;
+    const capReliefWorth = targetPlayer.current_salary_cr * tightPurseBonus;
+    fairnessRatio = targetFairValueCr > 0 ? capReliefWorth / targetFairValueCr : 1;
+
+    if (targetProfile.isProtectedCore && !targetPlayer.wantsToLeave) {
+      clubScore = 16;
+      clubReasons.push(
+        `All-cash cap relief (₹${targetPlayer.current_salary_cr.toFixed(2)} Cr) is far from enough to give up a protected franchise core player without a replacement.`
+      );
+    } else if (fairnessRatio >= 1.15 || (targetProfile.isExpendable && targetPlayer.current_salary_cr >= 4)) {
+      clubScore = 76;
+      clubReasons.push(
+        `All-cash IPL salary dump frees ₹${targetPlayer.current_salary_cr.toFixed(2)} Cr in ${sellingTeam.short_code}'s auction purse.`
+      );
+    } else if (fairnessRatio >= 0.85) {
+      clubScore = 58;
+      clubReasons.push(
+        `Absorbing ₹${targetPlayer.current_salary_cr.toFixed(2)} Cr salary gives ${sellingTeam.short_code} reasonable cap relief.`
+      );
+    } else {
+      clubScore = Math.max(12, Math.round(fairnessRatio * 48));
+      clubReasons.push(
+        `${targetPlayer.name} is on a high-value ₹${targetPlayer.current_salary_cr.toFixed(2)} Cr contract — ${sellingTeam.short_code} want a player in return.`
+      );
+    }
+  } else {
+    const totalOfferCr = offeredPlayers.reduce((sum, p) => sum + getFairIPLValueCr(p), 0);
+    fairnessRatio = targetFairValueCr > 0 ? totalOfferCr / targetFairValueCr : 1;
+
+    if (fairnessRatio >= 1.45) {
+      clubScore = 96;
+      clubReasons.push('Strong player package above market worth tempts the board.');
+    } else if (fairnessRatio >= 1.15) {
+      clubScore = 78 + ((fairnessRatio - 1.15) / 0.3) * 14;
+      clubReasons.push('Generous swap package above market worth.');
+    } else if (fairnessRatio >= 0.95) {
+      clubScore = 60 + ((fairnessRatio - 0.95) / 0.2) * 18;
+      clubReasons.push('Competitive swap matching player worth.');
+    } else if (fairnessRatio >= 0.78) {
+      clubScore = 34 + ((fairnessRatio - 0.78) / 0.17) * 26;
+      clubReasons.push('Swap package is slightly below club expectations.');
+    } else {
+      clubScore = Math.max(6, fairnessRatio * 38);
+      clubReasons.push('Offered player(s) fall well short of the target’s fair IPL value.');
+    }
   }
 
   const rivalryPenalty = rivalryIntensity * 0.45;
@@ -477,10 +494,9 @@ export function evaluateTradeOffer({
       `Fierce Rivalry (${rivalryIntensity}/100): ${sellingTeam.team_name} strongly oppose strengthening ${buyingTeam.team_name}.`
     );
   } else if (rivalryIntensity >= 55) {
-    clubReasons.push(`Rivalry Tension (${rivalryIntensity}/100) raises asking price.`);
+    clubReasons.push(`Rivalry Tension (${rivalryIntensity}/100) raises trade resistance.`);
   }
 
-  const targetProfile = computePlayerRosterProfile(targetPlayer);
   clubScore += targetProfile.netWillingness;
   for (const r of targetProfile.protectionReasons) {
     clubReasons.push(r);
@@ -533,12 +549,13 @@ export function evaluateTradeOffer({
     playerReasons.push('Would face stiff competition for Playing XI spots.');
   }
 
-  // Big marquee transfer fee signals strong commitment to the player
-  if (fairnessRatio >= 1.5 && cashCr > 0) {
-    playerScore += 16;
-    playerReasons.push(`Marquee ₹${cashCr.toFixed(1)} Cr transfer bid signals top franchise priority.`);
-  } else if (fairnessRatio >= 1.25 && cashCr > 0) {
-    playerScore += 9;
+  if (isAllCashTrade && targetPlayer.current_salary_cr >= 8) {
+    playerScore += 6;
+    playerReasons.push(
+      `Direct ₹${targetPlayer.current_salary_cr.toFixed(1)} Cr contract absorption shows clear priority.`
+    );
+  } else if (cashCr > 0 && fairnessRatio >= 1.2) {
+    playerScore += 5;
   }
 
   if (targetPlayer.wantsToLeave) {

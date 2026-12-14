@@ -13,7 +13,6 @@ import {
 } from '../engine/tradeEngine';
 import { useGame } from '../store/GameContext';
 import type { TransferOffer } from '../types/game';
-import { CashAdjustmentInput } from './CashAdjustmentInput';
 import { TeamLogo } from './TeamLogo';
 
 interface NegotiateOfferModalProps {
@@ -58,8 +57,6 @@ export const NegotiateOfferModal: React.FC<NegotiateOfferModalProps> = ({
 
   const [aiPlayersOutIds, setAiPlayersOutIds] = useState<string[]>(initialAiIds);
   const [userPlayersOutIds, setUserPlayersOutIds] = useState<string[]>(initialUserIds);
-  // cashFromAiCr > 0 means AI pays User; < 0 means User pays AI
-  const [cashFromAiCr, setCashFromAiCr] = useState<number>(offer.cash_cr);
   const [sending, setSending] = useState(false);
 
   const aiSquad = useMemo(
@@ -94,12 +91,12 @@ export const NegotiateOfferModal: React.FC<NegotiateOfferModalProps> = ({
       userTeam,
       aiPlayersOut: aiOutPlayers,
       userPlayersOut: userOutPlayers,
-      cashFromAiCr,
+      cashFromAiCr: 0,
       rivalryIntensity: getRivalryIntensity(aiTeam.team_name, userTeam.team_name),
       aiSquad,
       userSquad,
     });
-  }, [aiTeam, userTeam, aiOutPlayers, userOutPlayers, cashFromAiCr, aiSquad, userSquad]);
+  }, [aiTeam, userTeam, aiOutPlayers, userOutPlayers, aiSquad, userSquad]);
 
   if (!aiTeam || !userTeam || !evaluation) return null;
 
@@ -131,7 +128,7 @@ export const NegotiateOfferModal: React.FC<NegotiateOfferModalProps> = ({
         offerId: offer.offer_id,
         aiPlayersOutIds,
         userPlayersOutIds,
-        cashFromAiCr,
+        cashFromAiCr: 0,
       });
       if (res.ok) {
         onSubmitted(res.message ?? 'Counter-offer sent.');
@@ -321,15 +318,33 @@ export const NegotiateOfferModal: React.FC<NegotiateOfferModalProps> = ({
             </div>
           </div>
 
-          {/* Offer / Straight Swap / Ask Cash Adjustment */}
-          <CashAdjustmentInput
-            signedOfferToRival={-cashFromAiCr}
-            onChangeSignedOfferToRival={(next) => setCashFromAiCr(-next)}
-            userShortCode={userTeam.short_code}
-            userPurseCr={userTeam.remaining_purse_cr}
-            rivalShortCode={aiTeam.short_code}
-            rivalPurseCr={aiTeam.remaining_purse_cr}
-          />
+          {/* IPL Salary Cap Impact Summary */}
+          {(() => {
+            const inSal = aiOutPlayers.reduce((s, p) => s + p.current_salary_cr, 0);
+            const outSal = userOutPlayers.reduce((s, p) => s + p.current_salary_cr, 0);
+            const netUserDelta = Number((outSal - inSal).toFixed(2));
+            return (
+              <div className="rounded-md border border-slate-700 bg-slate-900/85 p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold text-slate-300 uppercase">
+                    IPL Salary Cap Impact
+                  </span>
+                  <span
+                    className={`font-mono-num font-black ${
+                      netUserDelta >= 0 ? 'text-emerald-400' : 'text-amber-300'
+                    }`}
+                  >
+                    {netUserDelta >= 0
+                      ? `${userTeam.short_code} +₹${netUserDelta.toFixed(2)} Cr Purse`
+                      : `${userTeam.short_code} -₹${Math.abs(netUserDelta).toFixed(2)} Cr Purse`}
+                  </span>
+                </div>
+                <div className="mt-1 text-[11px] text-slate-400">
+                  Incoming salary: ₹{inSal.toFixed(2)} Cr • Outgoing salary: ₹{outSal.toFixed(2)} Cr — contracts transfer cleanly without external club fees.
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Live AI Likelihood & Legality */}
           <div className="rounded-md border border-slate-700 bg-[#1E293B] p-3.5 text-xs">

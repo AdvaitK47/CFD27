@@ -163,6 +163,18 @@ export async function loadInitialGameData(): Promise<{
       const wantsToLeave = morale < 25 && fanLikeness < 25;
 
       const rawJersey = toInt(row.jersey_number, 0);
+      const isOverseas = toStr(row.is_overseas).toLowerCase() === 'yes';
+      const age = toInt(row.age, 25);
+      const overall = toInt(row.overall, 70);
+      const basePrice = toNum(row.base_price_cr, 0.5);
+      const hiddenNote = toStr(row.hidden_note) || '-';
+      const explicitCapped = toStr((row as Record<string, string>).is_capped).toLowerCase();
+      const isCapped =
+        explicitCapped === 'yes' || explicitCapped === 'true' || explicitCapped === '1'
+          ? true
+          : explicitCapped === 'no' || explicitCapped === 'false' || explicitCapped === '0'
+          ? false
+          : isOverseas || hiddenNote === 'Legend' || overall >= 80 || (age >= 30 && basePrice >= 1.0);
 
       return {
         player_id: toStr(row.player_id),
@@ -171,10 +183,10 @@ export async function loadInitialGameData(): Promise<{
         sub_role: toStr(row.sub_role),
         archetype: toStr(row.archetype) || 'Anchor',
         nationality: toStr(row.nationality),
-        is_overseas: toStr(row.is_overseas).toLowerCase() === 'yes',
-        age: toInt(row.age, 25),
+        is_overseas: isOverseas,
+        age,
         club: toStr(row.club),
-        overall: toInt(row.overall, 70),
+        overall,
         bat: toInt(row.bat, 50),
         bowl: toInt(row.bowl, 50),
         field: toInt(row.field, 60),
@@ -187,10 +199,10 @@ export async function loadInitialGameData(): Promise<{
         form: toNum(row.form, 6.5),
         fan_likeness: fanLikeness,
         current_salary_cr: toNum(row.current_salary_cr, 0),
-        base_price_cr: toNum(row.base_price_cr, 0.5),
+        base_price_cr: basePrice,
         contract_years: toInt(row.contract_years, 1),
         injury_status: toStr(row.injury_status) || 'Fit',
-        hidden_note: toStr(row.hidden_note) || '-',
+        hidden_note: hiddenNote,
         aging_decay_multiplier: toNum(row.aging_decay_multiplier, 1.0),
         wantsToLeave,
         transferRequestRejected: false,
@@ -205,6 +217,7 @@ export async function loadInitialGameData(): Promise<{
         is_retired: false,
         retired_season: 0,
         scouted_prospect: false,
+        is_capped: isCapped,
       };
     });
 
