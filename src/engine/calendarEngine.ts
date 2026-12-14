@@ -2711,6 +2711,11 @@ export async function startNextSeasonInDb(): Promise<{
     );
 
     executeSql('DELETE FROM season_player_stats');
+    // Clear all previous-season inbox messages (and expire any stale open trade offers) at every season rollover
+    executeSql('DELETE FROM inbox_messages');
+    executeSql(
+      "UPDATE transfer_offers SET status = 'expired', snoozed = 0 WHERE status IN ('pending', 'countered')"
+    );
 
     executeSql('DELETE FROM fixtures');
     const newFixtures = buildSeasonFixtures(teams, nextSeason);
