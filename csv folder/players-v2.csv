@@ -1,0 +1,501 @@
+player_id,name,role,sub_role,nationality,is_overseas,age,club,overall,bat,bowl,field,aggression,potential,attribute,special_attribute,morale_status,morale,form,fan_likeness,current_salary_cr,base_price_cr,contract_years,injury_status,hidden_note,aging_decay_multiplier
+P001,Jaspreet Bumra,Bowler,Express Pace,India,No,33,Mumbai Paltan,92,32,96,80,78,-,Leader,Yorker Machine,High,92,6.32,98,18.0,2.0,1,Fit,Legend,0.35
+P002,Suryakant Yadhav,Batsman,360 Middle Order,India,No,36,Mumbai Paltan,88,92,24,84,94,-,Team Player,360 Degree Shotmaker,High,91,6.57,98,16.35,2.0,3,Fit,Legend,0.35
+P003,Arshdeep Singha,Bowler,Left-Arm Pace,India,No,27,Mumbai Paltan,87,28,90,76,76,90,Team Player,Powerplay & Death Swing,High,92,7.47,91,18.0,2.0,1,Fit,-,1.0
+P004,Tejas Verma,Batsman,Middle Order,India,No,24,Mumbai Paltan,83,86,46,84,84,90,Team Player,Technical Power Hitter,High,86,8.1,85,8.0,2.0,1,Fit,-,1.0
+P005,Rohan Sharma,Batsman,Opener,India,No,39,Mumbai Paltan,87,91,30,80,92,-,Leader,Technical Power Hitter,High,88,7.6,96,15.0,2.0,2,Fit,Legend,0.35
+P006,Quinton de Kocke,Wicketkeeper,Opener WK,South Africa,Yes,34,Mumbai Paltan,84,86,14,86,89,-,Calm,Powerplay Enforcer,Good,75,6.3,91,5.5,2.0,1,Fit,Legend,0.35
+P007,Ryan Rickeltone,Wicketkeeper,Opener WK,South Africa,Yes,30,Mumbai Paltan,81,85,12,84,71,84,Team Player,Clean Striker,Neutral,59,6.62,86,2.0,1.5,1,Fit,-,1.0
+P008,William Jackes,All-Rounder,Batting AR,England,Yes,28,Mumbai Paltan,82,86,78,76,68,86,Big Ego,Explosive Spin Hitter,High,86,7.11,79,5.25,2.0,2,Fit,-,1.0
+P009,Mitchell Santnar,All-Rounder,Bowling AR,New Zealand,Yes,34,Mumbai Paltan,83,77,85,83,76,-,Team Player,Economical Left-Arm Spin,High,83,8.1,74,2.0,2.0,2,Fit,Fitness Freak,0.45
+P010,Sherfane Rutherfurd,Batsman,Finisher,West Indies,Yes,28,Mumbai Paltan,79,84,20,79,72,82,Mercenary,Death Overs Finisher,Good,62,8.46,85,2.6,1.5,1,Fit,-,1.0
+P011,Corbin Bosche,All-Rounder,Bowling AR,South Africa,Yes,32,Mumbai Paltan,77,72,78,73,92,-,Workhorse,Hit-the-Deck Seam,Good,71,7.47,84,1.5,1.0,3,Fit,-,1.0
+P012,Naman Dheera,All-Rounder,Batting AR,India,No,27,Mumbai Paltan,79,81,69,75,80,85,Team Player,Versatile Floater,Good,72,6.63,81,5.25,1.5,3,Fit,-,1.0
+P013,Shardul Thakoor,All-Rounder,Bowling AR,India,No,35,Mumbai Paltan,78,71,81,74,87,-,Clutch,Partnership Breaker,Neutral,59,8.49,85,2.0,1.0,1,Fit,-,1.0
+P014,Robin Minza,Wicketkeeper,Finisher WK,India,No,24,Mumbai Paltan,73,74,20,75,78,84,Ambitious,Fearless Finisher,Good,79,6.24,63,0.65,0.75,1,Fit,Wonderkid,1.0
+P015,Mayank Markandey,Bowler,Leg Spin,India,No,29,Mumbai Paltan,75,39,77,71,55,78,Team Player,Googly Specialist,Good,71,7.73,77,0.75,0.75,2,Fit,-,1.0
+P016,Ashwani Kumara,Bowler,Left-Arm Pace,India,No,25,Mumbai Paltan,74,31,76,69,73,83,Team Player,Skiddy Left-Armer,High,80,7.77,71,0.55,0.75,2,Fit,-,1.0
+P017,Vikram Koli,Batsman,Opener,India,No,38,Bengaluru Royals,92,95,28,90,86,-,Leader,Chase Master,Good,70,6.45,98,21.0,2.0,2,Fit,Legend,0.35
+P018,Josh Hazlewode,Bowler,Right-Arm Pace,Australia,Yes,35,Bengaluru Royals,88,26,92,78,74,-,Professional,Metronomic Accuracy,High,88,7.65,98,12.5,2.0,1,Fit,Legend,0.35
+P019,Philip Salte,Wicketkeeper,Opener WK,England,Yes,30,Bengaluru Royals,87,90,11,92,77,89,Big Ego,Powerplay Destroyer,High,88,8.34,79,11.5,2.0,1,Fit,-,1.0
+P020,Rajat Patidaar,Batsman,Middle Order,India,No,33,Bengaluru Royals,85,87,19,83,67,-,Leader,Spin Destroyer,High,87,8.38,91,11.0,2.0,2,Fit,Late Bloomer,0.7
+P021,Timothy Davids,All-Rounder,Finisher AR,Australia,Yes,30,Bengaluru Royals,84,84,81,79,77,86,Big Ego,Power Finisher,High,90,8.44,84,3.0,2.0,3,Fit,-,1.0
+P022,Bhuvaneshwar Kumra,Bowler,Swing Pace,India,No,36,Bengaluru Royals,82,39,87,73,60,-,Calm,Swing Maestro,High,87,8.29,79,10.75,2.0,3,Fit,Legend,0.35
+P023,Krunal Pandiya,All-Rounder,Bowling AR,India,No,35,Bengaluru Royals,81,75,84,81,70,-,Leader,Defensive Finger Spin,Good,65,8.14,90,5.75,1.5,3,Fit,-,1.0
+P024,Jitesh Sharmma,Wicketkeeper,Finisher WK,India,No,33,Bengaluru Royals,81,85,10,87,78,-,Team Player,Lower-Order Aggressor,Good,76,7.94,70,11.0,1.5,1,Fit,-,1.0
+P025,Venkatesh Iyyer,All-Rounder,Batting AR,India,No,32,Bengaluru Royals,82,86,74,77,82,84,Team Player,Clutch Left-Hander,Good,76,8.59,75,7.0,2.0,2,Fit,-,1.0
+P026,Romario Shephard,All-Rounder,Pace AR,West Indies,Yes,32,Bengaluru Royals,80,77,80,77,79,-,Mercenary,Heavy Ball & Sixes,Good,71,6.7,78,1.5,1.5,1,Fit,-,1.0
+P027,Devdutt Padikall,Batsman,Top Order,India,No,26,Bengaluru Royals,79,82,28,73,80,84,Team Player,Elegant Left-Hander,Good,73,7.66,76,2.0,1.5,2,Fit,-,1.0
+P028,Yash Dayall,Bowler,Left-Arm Pace,India,No,29,Bengaluru Royals,80,48,82,71,60,84,Workhorse,Death Over Variations,Good,68,6.71,76,5.0,1.5,2,Fit,-,1.0
+P029,Nuwan Thusharra,Bowler,Slingy Pace,Sri Lanka,Yes,32,Bengaluru Royals,80,38,82,70,84,-,Team Player,Slingy Yorkers,Good,71,6.33,69,1.6,1.5,2,Fit,-,1.0
+P030,Jacob Duffey,Bowler,Right-Arm Pace,New Zealand,Yes,32,Bengaluru Royals,79,41,84,70,58,-,Workhorse,Hard-Length Seam,Good,64,7.34,75,2.0,1.5,2,Fit,-,1.0
+P031,Jordan Coxe,Wicketkeeper,Middle WK,England,Yes,26,Bengaluru Royals,77,80,21,81,73,84,Ambitious,Innovative Keeper-Bat,Neutral,58,7.5,85,1.25,1.0,1,Fit,-,1.0
+P032,Suyash Sharmma,Bowler,Mystery Spin,India,No,23,Bengaluru Royals,77,44,80,71,55,86,Ambitious,Quick Leg-Breaks,Good,75,6.06,78,2.6,1.0,1,Fit,Wonderkid,1.0
+P033,Rasikh Dara,Bowler,Death Pace,India,No,26,Bengaluru Royals,76,36,78,72,86,83,Team Player,Slower Ball Specialist,High,80,7.22,73,6.0,1.0,2,Fit,-,1.0
+P034,Vicky Ostwall,All-Rounder,Spin AR,India,No,24,Bengaluru Royals,73,70,70,70,75,82,Team Player,Tidy Left-Arm Ortho,Good,72,6.2,78,0.4,0.75,1,Fit,-,1.0
+P035,Abhinandan Singha,Bowler,Right-Arm Pace,India,No,26,Bengaluru Royals,71,41,74,68,72,79,Workhorse,Deck Hitter,High,82,6.75,72,0.3,0.5,3,Fit,-,1.0
+P036,Kanishk Chouhaan,All-Rounder,Batting AR,India,No,21,Bengaluru Royals,70,73,60,70,77,82,Team Player,U19 Prospect,High,81,8.14,67,0.3,0.5,3,Fit,Wonderkid,1.0
+P037,Ruturaj Gaikwaad,Batsman,Opener,India,No,29,Chennai Lions,87,92,22,80,85,89,Leader,Classical Timer,High,83,6.73,86,18.0,2.0,3,Fit,-,1.0
+P038,Sanju Samsone,Wicketkeeper,Top Order WK,India,No,32,Chennai Lions,87,90,17,90,76,-,Leader,Effortless Six Hitter,High,90,7.4,82,18.0,2.0,1,Fit,-,1.0
+P039,Noor Ahmadd,Bowler,Left-Arm Wrist Spin,Afghanistan,Yes,21,Chennai Lions,86,46,91,84,75,92,Team Player,Unreadable Chinaman,High,91,7.77,89,10.0,2.0,2,Fit,Wonderkid,1.0
+P040,Shivam Dubey,All-Rounder,Batting AR,India,No,33,Chennai Lions,84,88,75,78,88,-,Calm,Spin Basher,Good,72,8.5,87,12.0,2.0,1,Fit,-,1.0
+P041,Liam Livingstome,All-Rounder,Batting AR,England,Yes,33,Chennai Lions,83,86,73,83,82,-,Big Ego,Monster Six Hitter,Good,71,8.35,87,6.0,2.0,1,Fit,-,1.0
+P042,Dewald Brevise,Batsman,Middle Order,South Africa,Yes,23,Chennai Lions,82,85,31,80,60,90,Ambitious,Baby 360 Striker,High,83,6.75,78,2.2,2.0,3,Fit,Wonderkid,1.0
+P043,Akeal Hoseine,Bowler,Powerplay Spin,West Indies,Yes,33,Chennai Lions,81,34,83,74,79,-,Professional,Arm Ball Specialist,Good,68,7.81,89,2.0,1.5,2,Fit,-,1.0
+P044,Jamie Overtone,All-Rounder,Pace AR,England,Yes,32,Chennai Lions,79,79,79,78,88,-,Workhorse,Express Pace & Power,Good,79,8.59,76,1.5,1.5,3,Fit,-,1.0
+P045,Jack Edwardes,All-Rounder,Pace AR,Australia,Yes,26,Chennai Lions,78,78,75,78,92,84,Team Player,Tall Seam All-Rounder,Good,78,8.24,88,3.0,1.0,2,Fit,-,1.0
+P046,Rahul Chahaar,Bowler,Leg Spin,India,No,27,Chennai Lions,80,27,84,78,57,84,Team Player,Sharp Leg Spinner,Good,68,6.62,69,5.2,1.5,2,Fit,-,1.0
+P047,Ayush Mhatrey,Batsman,Opener,India,No,19,Chennai Lions,76,81,22,73,84,89,Team Player,Fearless Prodigy,Good,71,7.71,82,0.5,1.0,1,Fit,Wonderkid,1.0
+P048,Anshul Kamboja,All-Rounder,Pace AR,India,No,26,Chennai Lions,77,76,76,77,87,84,Workhorse,New-Ball Seam,High,85,7.54,77,3.4,1.0,1,Fit,-,1.0
+P049,Kartik Sharmma,Wicketkeeper,Finisher WK,India,No,21,Chennai Lions,75,78,19,77,77,86,Ambitious,Big-Hitting Keeper,Good,72,6.51,83,14.2,0.75,2,Fit,Wonderkid,1.0
+P050,Urvil Patell,Wicketkeeper,Opener WK,India,No,28,Chennai Lions,76,76,22,80,79,81,Team Player,Rapid T20 Opener,Good,79,6.24,81,0.5,1.0,2,Fit,-,1.0
+P051,Sarfaraz Khaun,Batsman,Middle Order,India,No,29,Chennai Lions,77,81,36,73,78,81,Big Ego,Sweep & Scoop Specialist,Good,71,6.5,87,0.75,1.0,2,Fit,-,1.0
+P052,Mukesh Choudhry,Bowler,Left-Arm Pace,India,No,30,Chennai Lions,76,28,81,67,61,79,Team Player,Powerplay Inswinger,Good,65,7.4,76,0.5,1.0,3,Fit,Injury Prone,1.35
+P053,Shreyas Gopall,Bowler,Leg Spin,India,No,33,Chennai Lions,75,31,79,73,80,-,Professional,Tactical Leggie,Good,66,7.38,63,0.5,0.75,3,Fit,-,1.0
+P054,Gurjapneet Singha,Bowler,Left-Arm Pace,India,No,28,Chennai Lions,74,46,76,65,73,80,Workhorse,Bounce Extractor,High,82,7.5,69,2.2,0.75,2,Fit,-,1.0
+P055,Ramakrishna Ghoshe,All-Rounder,Pace AR,India,No,29,Chennai Lions,71,70,70,67,76,76,Team Player,Domestic Utility,Good,79,7.71,80,0.3,0.5,1,Fit,-,1.0
+P056,Shubham Gil,Batsman,Opener,India,No,27,Gujarat Giants,92,94,22,86,84,95,Leader,Classical Anchor & Accelerater,High,88,8.33,83,16.5,2.0,3,Fit,-,1.0
+P057,Rashid Khaun,Bowler,Leg Spin,Afghanistan,Yes,28,Gujarat Giants,89,64,93,88,86,91,Leader,Wrist-Spin Wizard,Good,69,8.01,94,18.0,2.0,1,Fit,Legend,0.35
+P058,Jos Butlere,Wicketkeeper,Opener WK,England,Yes,36,Gujarat Giants,88,92,15,94,74,-,Calm,Big Match Destroyer,Good,70,6.71,93,15.75,2.0,2,Fit,Legend,0.35
+P059,Sai Sudharshaan,Batsman,Top Order,India,No,25,Gujarat Giants,86,89,24,84,75,91,Team Player,Consistency Machine,Good,79,7.21,90,8.5,2.0,2,Fit,-,1.0
+P060,Kagiso Rabadda,Bowler,Express Pace,South Africa,Yes,31,Gujarat Giants,86,48,89,80,85,-,Professional,Steep Bounce & Pace,Good,77,8.05,84,10.75,2.0,2,Fit,-,1.0
+P061,Mohammed Siraaj,Bowler,Right-Arm Pace,India,No,32,Gujarat Giants,85,24,88,80,80,-,Passionate,New Ball Aggressor,High,85,6.05,84,12.25,2.0,2,Fit,-,1.0
+P062,Prasidh Krishnna,Bowler,Hit-the-Deck Pace,India,No,30,Gujarat Giants,83,22,87,73,62,86,Team Player,Hard-Length Enforcer,High,82,7.68,82,9.5,2.0,3,Fit,Injury Prone,1.35
+P063,Washington Sundaar,All-Rounder,Spin AR,India,No,27,Gujarat Giants,82,80,79,76,88,86,Calm,Powerplay Off-Spin,Good,79,7.69,73,3.2,2.0,2,Fit,-,1.0
+P064,Harshal Patell,Bowler,Death Pace,India,No,36,Gujarat Giants,81,22,85,76,59,-,Professional,Dipping Slower Ball,Good,78,8.35,83,4.0,1.5,2,Fit,-,1.0
+P065,Sai Kishoore,Bowler,Left-Arm Spin,India,No,30,Gujarat Giants,80,42,85,77,63,84,Leader,Flight & Drift Specialist,Neutral,59,6.65,69,2.0,1.5,2,Fit,-,1.0
+P066,Rahul Tewatiya,All-Rounder,Finisher AR,India,No,33,Gujarat Giants,80,80,80,79,85,-,Clutch,Ice-Cold Finisher,Good,62,7.07,80,4.0,1.5,3,Fit,-,1.0
+P067,Glenn Phillipps,All-Rounder,Batting AR,New Zealand,Yes,30,Gujarat Giants,82,86,74,77,91,85,Workhorse,Electric Fielder & Hitter,Good,72,7.63,83,2.0,2.0,2,Fit,Fitness Freak,0.45
+P068,Jason Holdere,All-Rounder,Pace AR,West Indies,Yes,35,Gujarat Giants,79,76,77,79,90,-,Leader,Tall Bounce Bowler,Good,69,7.04,73,2.0,1.5,1,Fit,-,1.0
+P069,Luke Woode,Bowler,Left-Arm Pace,England,Yes,31,Gujarat Giants,77,33,79,70,77,-,Team Player,Left-Arm Angle,Neutral,59,6.57,77,1.5,1.0,1,Fit,-,1.0
+P070,Shahrukh Khaun,Batsman,Finisher,India,No,31,Gujarat Giants,78,83,20,75,88,-,Team Player,Lower-Order Power,Good,78,8.52,85,4.0,1.0,1,Fit,-,1.0
+P071,Mohd Arshad Khaun,All-Rounder,Pace AR,India,No,29,Gujarat Giants,76,74,75,75,86,81,Workhorse,Left-Arm Swing & Bat,Good,64,8.12,66,1.3,1.0,3,Fit,-,1.0
+P072,Manav Suthaar,Bowler,Left-Arm Spin,India,No,24,Gujarat Giants,75,28,78,70,76,83,Team Player,Red-Ball Control,High,82,8.01,67,0.5,0.75,3,Fit,-,1.0
+P073,Nishant Sindhoo,All-Rounder,Spin AR,India,No,22,Gujarat Giants,74,74,72,68,72,84,Team Player,Left-Arm Utility,Good,62,6.5,79,0.5,0.75,1,Fit,Wonderkid,1.0
+P074,Kumar Kushaggra,Wicketkeeper,Middle WK,India,No,22,Gujarat Giants,73,73,20,74,74,83,Ambitious,Clean Striker,Neutral,58,8.01,72,0.65,0.75,1,Fit,-,1.0
+P075,Anuj Rawatt,Wicketkeeper,Opener WK,India,No,27,Gujarat Giants,74,78,15,75,75,79,Team Player,Aggressive Left-Hander,Good,66,6.15,63,0.5,0.75,2,Fit,-,1.0
+P076,Ishant Sharmma,Bowler,Right-Arm Pace,India,No,38,Gujarat Giants,76,38,78,73,85,-,Leader,Veteran Knuckleball,Good,72,7.24,83,0.75,1.0,1,Fit,Legend,0.35
+P077,Jayant Yadhav,All-Rounder,Spin AR,India,No,36,Gujarat Giants,74,71,73,70,69,-,Calm,Tight Off-Spinner,High,81,7.26,83,0.75,0.75,2,Fit,-,1.0
+P078,Shreyash Iyyer,Batsman,Middle Order,India,No,32,Punjab Sardars,90,92,22,86,86,91,Leader,Tactical Captain & Spin Hitter,High,88,5.97,78,26.75,2.0,2,Fit,-,1.0
+P079,Hardik Pandiya,All-Rounder,Pace AR,India,No,33,Punjab Sardars,88,86,84,88,92,-,Big Ego,Clutch Finisher & Heavy Ball,High,80,7.72,97,18.0,2.0,2,Fit,Legend,0.35
+P080,Yuzvendra Chahaal,Bowler,Leg Spin,India,No,36,Punjab Sardars,86,44,91,83,60,-,Calm,Wicket-Taking Flight,Good,78,6.22,98,18.0,2.0,1,Fit,Legend,0.35
+P081,Marcus Stoinise,All-Rounder,Pace AR,Australia,Yes,37,Punjab Sardars,83,81,81,80,87,-,Big Ego,Powerhouse All-Rounder,High,84,7.07,80,11.0,2.0,3,Fit,Fitness Freak,0.45
+P082,Lockie Fergusone,Bowler,Express Pace,New Zealand,Yes,35,Punjab Sardars,82,35,84,79,68,-,Workhorse,150 kmph Rockets,High,81,8.29,84,2.0,2.0,2,Fit,Injury Prone,1.35
+P083,Xavier Bartlette,Bowler,Swing Pace,Australia,Yes,28,Punjab Sardars,81,32,86,73,81,86,Team Player,Powerplay Swing Specialist,High,81,6.68,72,1.5,1.5,2,Fit,-,1.0
+P084,Azmatullah Omarzaie,All-Rounder,Pace AR,Afghanistan,Yes,26,Punjab Sardars,81,79,79,80,89,86,Team Player,Balanced Seam AR,Good,73,6.06,71,2.4,1.5,1,Fit,-,1.0
+P085,Mitch Owene,All-Rounder,Opener AR,Australia,Yes,25,Punjab Sardars,80,80,77,80,91,86,Ambitious,Explosive BBL Striker,High,81,8.07,79,2.0,1.5,3,Fit,-,1.0
+P086,Cooper Connollye,All-Rounder,Spin AR,Australia,Yes,23,Punjab Sardars,78,78,76,73,71,86,Team Player,Clutch Left-Handed Talent,Good,71,8.25,77,1.5,1.0,2,Fit,Wonderkid,1.0
+P087,Prabhsimran Singha,Wicketkeeper,Opener WK,India,No,26,Punjab Sardars,81,81,14,86,79,86,Team Player,Powerplay Blaster,Good,69,7.42,72,4.0,1.5,1,Fit,-,1.0
+P088,Shashank Singha,Batsman,Finisher,India,No,35,Punjab Sardars,81,84,33,78,95,-,Calm,Cool-Headed Finisher,Good,61,8.17,80,5.5,1.5,2,Fit,Late Bloomer,0.7
+P089,Nehal Wadheraa,Batsman,Middle Order,India,No,26,Punjab Sardars,79,81,26,76,71,85,Team Player,Clean Left-Hander,High,85,8.53,84,4.2,1.5,3,Fit,-,1.0
+P090,Priyansh Aryaa,Batsman,Opener,India,No,25,Punjab Sardars,79,81,37,75,68,86,Ambitious,Six-Hitting Opener,Good,63,7.77,75,3.8,1.5,2,Fit,-,1.0
+P091,Harpreet Braar,All-Rounder,Spin AR,India,No,31,Punjab Sardars,78,76,76,78,73,-,Team Player,Economical Dart Bowler,High,85,7.39,70,1.5,1.0,2,Fit,-,1.0
+P092,Vyshak Vijaykumra,Bowler,Right-Arm Pace,India,No,29,Punjab Sardars,77,24,80,75,60,81,Workhorse,Wide-Yorker Specialist,High,81,6.4,81,1.8,1.0,2,Fit,-,1.0
+P093,Yash Thakoor,Bowler,Death Pace,India,No,27,Punjab Sardars,76,36,80,72,78,81,Team Player,Death Overs Seamer,Good,67,7.98,74,1.6,1.0,3,Fit,-,1.0
+P094,Suryansh Shedgey,All-Rounder,Pace AR,India,No,24,Punjab Sardars,75,75,75,74,73,84,Ambitious,Lower-Order Striker,High,82,5.94,82,0.5,0.75,1,Fit,Wonderkid,1.0
+P095,Musheer Khaun,All-Rounder,Batting AR,India,No,21,Punjab Sardars,74,77,67,69,81,85,Team Player,Red-Ball Temperament,Good,73,7.04,81,0.5,0.75,2,Fit,Wonderkid,1.0
+P096,Vishnu Vinodd,Wicketkeeper,Middle WK,India,No,33,Punjab Sardars,74,75,22,79,73,-,Team Player,Domestic Power Hitter,Good,69,6.11,75,0.95,0.75,3,Fit,-,1.0
+P097,Varun Chakravarthie,Bowler,Mystery Spin,India,No,35,Kolkata Knights,89,43,94,79,74,-,Calm,Mystery Spin Maestro,Good,69,6.91,84,12.0,2.0,3,Fit,Late Bloomer,0.7
+P098,Cameron Greene,All-Rounder,Pace AR,Australia,Yes,27,Kolkata Knights,88,88,88,87,77,92,Team Player,Complete 3-Skill Giant,Good,74,7.94,80,25.2,2.0,2,Fit,-,1.0
+P099,Sunil Naraine,All-Rounder,Mystery Spin AR,West Indies,Yes,38,Kolkata Knights,87,85,87,87,83,-,Calm,Pinch-Hitter & Mystery Spin,High,91,6.29,96,12.0,2.0,2,Fit,Legend,0.35
+P100,Rinku Singha,Batsman,Finisher,India,No,29,Kolkata Knights,85,88,34,77,94,88,Team Player,Last-Over Miracle Finisher,High,89,6.0,84,13.0,2.0,3,Fit,-,1.0
+P101,Harshit Ranna,Bowler,Express Pace,India,No,25,Kolkata Knights,84,23,89,82,84,89,Big Ego,Aggressive Hit-the-Deck,Good,70,7.41,82,4.0,2.0,3,Fit,-,1.0
+P102,Finn Allene,Wicketkeeper,Opener WK,New Zealand,Yes,27,Kolkata Knights,82,85,21,88,83,86,Big Ego,All-Out Powerplay Attack,Good,77,6.93,73,3.5,2.0,2,Fit,-,1.0
+P103,Rachin Ravindrra,All-Rounder,Batting AR,New Zealand,Yes,27,Kolkata Knights,83,85,73,79,82,88,Team Player,Elegant All-Format Bat,High,90,6.05,82,4.0,2.0,1,Fit,-,1.0
+P104,Rovman Powelle,Batsman,Finisher,West Indies,Yes,33,Kolkata Knights,80,83,31,74,84,-,Leader,Brute Force Finisher,Good,60,8.24,80,1.5,1.5,3,Fit,-,1.0
+P105,Angkrish Raghuvanshie,Batsman,Top Order,India,No,22,Kolkata Knights,79,83,25,74,82,88,Team Player,Classical Young Gun,Good,63,7.23,69,3.0,1.5,1,Fit,Wonderkid,1.0
+P106,Ramandeep Singha,All-Rounder,Finisher AR,India,No,29,Kolkata Knights,80,79,78,78,91,83,Workhorse,Athletic Finisher & Fielder,High,84,8.08,88,4.0,1.5,1,Fit,-,1.0
+P107,Vaibhav Arorra,Bowler,Swing Pace,India,No,29,Kolkata Knights,79,25,82,73,67,82,Team Player,New Ball Outswinger,Good,63,6.23,86,1.8,1.5,3,Fit,-,1.0
+P108,Akash Deepe,Bowler,Right-Arm Pace,India,No,30,Kolkata Knights,79,24,82,70,84,82,Workhorse,Skiddy Seam Bowler,High,82,7.93,85,2.0,1.5,2,Fit,-,1.0
+P109,Umran Malikk,Bowler,Express Pace,India,No,27,Kolkata Knights,77,43,81,70,64,83,Ambitious,155 kmph Speedster,Good,72,7.11,67,0.75,1.0,3,Fit,Injury Prone,1.35
+P110,Anukul Roye,All-Rounder,Spin AR,India,No,28,Kolkata Knights,75,73,73,71,69,79,Team Player,Gun Fielder & Left-Arm Spin,Good,69,6.01,79,0.5,0.75,2,Fit,-,1.0
+P111,Kartik Tyagie,Bowler,Express Pace,India,No,26,Kolkata Knights,75,36,77,73,78,82,Ambitious,Death Yorker Pace,High,84,6.01,72,0.5,0.75,1,Fit,Injury Prone,1.35
+P112,Tejasvi Dahiyaa,Wicketkeeper,Middle WK,India,No,23,Kolkata Knights,72,76,19,77,82,81,Team Player,Domestic Keeper,Good,72,7.35,78,0.4,0.5,3,Fit,-,1.0
+P113,Prashant Solankie,Bowler,Leg Spin,India,No,26,Kolkata Knights,73,23,78,68,75,79,Team Player,Flighted Leggie,Good,77,7.2,76,0.3,0.75,1,Fit,-,1.0
+P114,Rishabh Pante,Wicketkeeper,Middle Order WK,India,No,29,Delhi Dukes,88,91,11,91,92,91,Leader,Unorthodox Game Changer,Good,70,7.61,92,15.0,2.0,1,Fit,-,1.0
+P115,KL Rahule,Wicketkeeper,Top Order WK,India,No,34,Delhi Dukes,87,88,21,91,84,-,Calm,Silky Anchor & Keeper,High,84,7.51,98,14.0,2.0,2,Fit,Legend,0.35
+P116,Axar Patell,All-Rounder,Spin AR,India,No,32,Delhi Dukes,87,85,85,84,81,-,Leader,Clutch Three-Dimensional AR,High,92,7.7,85,16.5,2.0,1,Fit,-,1.0
+P117,Tristan Stubbse,Wicketkeeper,Finisher,South Africa,Yes,26,Delhi Dukes,85,87,11,88,73,90,Team Player,360 Death Overs Assassin,High,85,6.88,94,10.0,2.0,2,Fit,-,1.0
+P118,David Millere,Batsman,Finisher,South Africa,Yes,37,Delhi Dukes,84,87,28,83,86,-,Calm,Ice-Cold Left-Hand Finisher,High,89,8.37,84,6.5,2.0,2,Fit,Legend,0.35
+P119,Lungi Ngidie,Bowler,Right-Arm Pace,South Africa,Yes,30,Delhi Dukes,81,42,86,77,60,-,Team Player,Deceptive Slower Ball,Good,67,6.85,86,2.0,1.5,2,Fit,Injury Prone,1.35
+P120,Kyle Jamiesone,Bowler,Bounce Pace,New Zealand,Yes,31,Delhi Dukes,80,48,83,70,60,-,Professional,"6'8"" Steep Bounce",Good,78,6.99,89,2.0,1.5,2,Fit,Injury Prone,1.35
+P121,Mukesh Kumra,Bowler,Death Pace,India,No,33,Delhi Dukes,80,22,84,74,66,-,Workhorse,Pinpoint Yorkers,Good,64,8.45,78,8.0,1.5,2,Fit,-,1.0
+P122,Ashutosh Sharmma,Batsman,Finisher,India,No,28,Delhi Dukes,80,83,25,78,72,85,Clutch,Fearless Sweep & Scoop,Good,60,8.16,77,3.8,1.5,1,Fit,-,1.0
+P123,Sameer Rizvie,Batsman,Middle Order,India,No,23,Delhi Dukes,76,78,28,74,77,85,Ambitious,Spin Power Hitter,Good,70,6.25,68,1.5,1.0,3,Fit,Wonderkid,1.0
+P124,Vipraj Nigaam,All-Rounder,Spin AR,India,No,22,Delhi Dukes,77,76,74,77,81,86,Team Player,Leg-Spin & Lower Order Hits,Good,69,7.81,86,0.5,1.0,2,Fit,Wonderkid,1.0
+P125,Prithvi Shawe,Batsman,Opener,India,No,27,Delhi Dukes,77,81,32,74,85,83,Big Ego,Explosive Hand-Eye Bat,Good,65,8.5,74,1.0,1.0,2,Fit,-,1.0
+P126,Zeeshan Ansarie,Bowler,Leg Spin,India,No,26,Delhi Dukes,75,48,78,68,83,82,Team Player,Aggressive Wrist Spinner,Good,72,7.98,72,0.4,0.75,3,Fit,-,1.0
+P127,Auqib Dara,Bowler,Right-Arm Pace,India,No,29,Delhi Dukes,74,38,79,70,67,79,Workhorse,Domestic Swing Seamer,High,83,6.19,81,0.5,0.75,2,Fit,-,1.0
+P128,Madhav Tiwarie,All-Rounder,Pace AR,India,No,23,Delhi Dukes,72,72,69,66,79,80,Team Player,Seam Utility,Good,75,7.79,63,0.4,0.5,3,Fit,-,1.0
+P129,Tripurana Vijaya,All-Rounder,Spin AR,India,No,25,Delhi Dukes,72,72,70,72,92,79,Team Player,Tidy Off-Spin,Good,63,7.06,68,0.3,0.5,3,Fit,-,1.0
+P130,Nicholas Poorane,Wicketkeeper,Middle Order WK,West Indies,Yes,31,Lucknow Nawabs,89,90,16,90,77,90,Leader,Six-Hitting Monster,High,82,8.41,88,21.0,2.0,2,Fit,-,1.0
+P131,Kuldeep Yadhav,Bowler,Left-Arm Wrist Spin,India,No,32,Lucknow Nawabs,88,23,93,78,78,-,Calm,Wicket-Taking Chinaman,Good,75,8.58,88,13.25,2.0,2,Fit,-,1.0
+P132,Mitchell Marshe,All-Rounder,Batting AR,Australia,Yes,35,Lucknow Nawabs,84,86,80,82,71,-,Leader,Brutal Pace Hitter,High,90,6.74,92,3.4,2.0,1,Fit,Injury Prone,1.35
+P133,Aiden Markrame,All-Rounder,Top Order AR,South Africa,Yes,32,Lucknow Nawabs,84,83,84,82,83,-,Leader,Stylish Anchor & Off-Spin,High,90,7.92,76,2.0,2.0,2,Fit,-,1.0
+P134,Samuel Currane,All-Rounder,Pace AR,England,Yes,28,Lucknow Nawabs,82,79,82,82,68,85,Workhorse,Death Bowler & Pinch Floater,Good,76,8.14,76,2.4,2.0,3,Fit,-,1.0
+P135,Shamar Josephe,Bowler,Express Pace,West Indies,Yes,27,Lucknow Nawabs,80,45,85,77,73,86,Passionate,150 kmph Skiddy Pace,Good,65,6.14,77,1.0,1.5,1,Fit,-,1.0
+P136,Mayank Yadhav,Bowler,Express Pace,India,No,24,Lucknow Nawabs,82,35,87,79,62,91,Ambitious,155+ kmph Express Gun,High,83,7.3,89,11.0,2.0,3,Fit,Injury Prone,1.35
+P137,Ayush Badonie,Batsman,Middle Order,India,No,27,Lucknow Nawabs,80,83,22,76,71,85,Team Player,Versatile Crisis Batter,Neutral,58,6.79,87,4.0,1.5,3,Fit,-,1.0
+P138,Mohsin Khaun,Bowler,Left-Arm Pace,India,No,28,Lucknow Nawabs,79,35,82,76,78,84,Team Player,Tall Left-Arm Bounce,Good,60,7.32,83,4.0,1.5,3,Fit,Injury Prone,1.35
+P139,Abdul Samaad,Batsman,Finisher,India,No,25,Lucknow Nawabs,78,80,30,71,69,84,Ambitious,Long Lever Power Hitter,Good,78,8.55,78,4.2,1.0,2,Fit,-,1.0
+P140,Shahbaz Ahmadd,All-Rounder,Spin AR,India,No,32,Lucknow Nawabs,78,78,76,72,70,-,Workhorse,Matchup Left-Arm Spin,Good,69,7.85,73,2.4,1.0,3,Fit,-,1.0
+P141,Digvesh Singha,Bowler,Mystery Spin,India,No,27,Lucknow Nawabs,78,25,82,74,57,84,Big Ego,Fiery Mystery Spinner,Good,69,6.75,83,0.5,1.0,3,Fit,-,1.0
+P142,Akash Singha,Bowler,Left-Arm Pace,India,No,24,Lucknow Nawabs,75,27,80,66,66,82,Team Player,Powerplay Swing,High,83,5.98,67,0.5,0.75,2,Fit,-,1.0
+P143,Prince Yadhav,Bowler,Right-Arm Pace,India,No,25,Lucknow Nawabs,75,23,79,70,57,82,Workhorse,Yorker Merchant,High,83,8.28,69,0.5,0.75,2,Fit,-,1.0
+P144,Arjun Tendulkaar,All-Rounder,Pace AR,India,No,27,Lucknow Nawabs,73,71,70,67,85,78,Team Player,Left-Arm Swing,Good,73,5.9,69,0.3,0.75,3,Fit,-,1.0
+P145,Yuvraj Choudhry,All-Rounder,Spin AR,India,No,25,Lucknow Nawabs,72,71,70,70,92,79,Team Player,Domestic All-Rounder,Neutral,59,6.73,80,0.3,0.5,1,Fit,-,1.0
+P146,Aryan Juyall,Wicketkeeper,Opener WK,India,No,25,Lucknow Nawabs,74,76,16,78,93,81,Team Player,Composed Keeper-Bat,Good,72,6.75,74,0.3,0.75,1,Fit,-,1.0
+P147,Rajvardhan Hangargekaar,All-Rounder,Pace AR,India,No,24,Lucknow Nawabs,74,71,71,72,84,82,Ambitious,Heavy Pace & Lower Hits,Good,66,7.84,64,0.5,0.75,1,Fit,-,1.0
+P148,Patrick Cumming,Bowler,Right-Arm Pace,Australia,Yes,33,Sporting Hyderabad,92,58,94,86,80,-,Leader,Master Tactician & Hard Length,High,81,8.59,98,18.0,2.0,1,Fit,Legend,0.35
+P149,Abhinav Sharma,Batsman,Opener,India,No,26,Sporting Hyderabad,90,93,56,84,96,94,Ambitious,Spin & Pace Destroyer,High,85,6.7,87,14.0,2.0,1,Fit,-,1.0
+P150,Heinrich Klaasene,Wicketkeeper,Middle Order WK,South Africa,Yes,35,Sporting Hyderabad,89,91,20,92,79,-,Calm,Best Spin Hitter in World,High,82,7.81,98,23.0,2.0,1,Fit,Legend,0.35
+P151,Ishan Kishaun,Wicketkeeper,Opener WK,India,No,28,Sporting Hyderabad,84,87,15,88,71,87,Big Ego,Explosive Left-Hand Opener,High,91,7.52,83,11.25,2.0,2,Fit,-,1.0
+P152,Nitish Kumar Reddie,All-Rounder,Pace AR,India,No,23,Sporting Hyderabad,83,81,83,83,89,91,Team Player,Fearless Seam All-Rounder,High,88,6.82,83,6.0,2.0,3,Fit,Wonderkid,1.0
+P153,Nathan Ellise,Bowler,Death Pace,Australia,Yes,32,Sporting Hyderabad,83,43,86,81,64,-,Calm,Death Overs Specialist,High,87,7.99,92,2.0,2.0,1,Fit,-,1.0
+P154,Eshan Malingaa,Bowler,Slingy Pace,Sri Lanka,Yes,25,Sporting Hyderabad,79,26,81,74,78,86,Team Player,Yorker & Slower Ball,Good,69,8.46,79,1.2,1.5,1,Fit,-,1.0
+P155,Brydon Carsee,All-Rounder,Pace AR,England,Yes,31,Sporting Hyderabad,80,79,77,78,79,-,Workhorse,145 kmph Hit-the-Deck,Good,72,7.41,70,1.5,1.5,3,Fit,-,1.0
+P156,T Natarajaun,Bowler,Left-Arm Pace,India,No,35,Sporting Hyderabad,81,33,86,74,72,-,Calm,Yorker Machine,Good,65,5.87,72,5.0,1.5,1,Fit,Injury Prone,1.35
+P157,Khaleel Ahmadd,Bowler,Left-Arm Pace,India,No,29,Sporting Hyderabad,81,37,86,71,62,84,Team Player,Powerplay Wicket-Taker,Good,66,7.77,77,4.8,1.5,1,Fit,-,1.0
+P158,Aniket Vermaa,Batsman,Middle Order,India,No,24,Sporting Hyderabad,78,82,33,75,61,86,Ambitious,Clean Spin Striker,Good,62,7.07,68,0.5,1.0,3,Fit,Wonderkid,1.0
+P159,Abhinav Manohaar,Batsman,Finisher,India,No,32,Sporting Hyderabad,77,82,20,72,89,-,Team Player,Big-Hitting Finisher,Good,69,5.98,87,3.2,1.0,3,Fit,-,1.0
+P160,Harsh Dubey,All-Rounder,Spin AR,India,No,24,Sporting Hyderabad,76,74,74,70,73,84,Team Player,Domestic Wicket-Taker,High,80,8.4,86,0.5,1.0,3,Fit,-,1.0
+P161,Smaran Ravichandraan,Batsman,Middle Order,India,No,23,Sporting Hyderabad,75,78,29,67,65,84,Team Player,Fluent Left-Hander,Good,61,8.02,69,0.4,0.75,1,Fit,Wonderkid,1.0
+P162,Salil Arorra,Wicketkeeper,Middle WK,India,No,24,Sporting Hyderabad,73,76,10,76,87,81,Team Player,Agile Keeper-Bat,Good,76,7.11,72,0.3,0.75,3,Fit,-,1.0
+P163,Simarjeet Singha,Bowler,Right-Arm Pace,India,No,28,Sporting Hyderabad,75,26,77,72,74,79,Workhorse,Skiddy High Pace,Good,70,7.81,85,1.5,0.75,3,Fit,-,1.0
+P164,Shivang Kumra,All-Rounder,Spin AR,India,No,24,Sporting Hyderabad,72,69,69,66,86,79,Team Player,Utility Spinner,Good,60,8.52,64,0.3,0.5,3,Fit,-,1.0
+P165,Atharva Taidey,Batsman,Top Order,India,No,26,Sporting Hyderabad,75,77,32,68,79,81,Team Player,Compact Left-Hander,Good,74,6.16,74,0.4,0.75,3,Fit,-,1.0
+P166,Yashasvi Jaiswaal,Batsman,Opener,India,No,25,Royal Rajasthan,89,92,22,83,84,94,Ambitious,Fearless Powerplay Launcher,Good,69,7.25,80,18.0,2.0,2,Fit,-,1.0
+P167,Jofra Archere,Bowler,Express Pace,England,Yes,31,Royal Rajasthan,87,27,90,80,69,-,Big Ego,Lethal 150 kmph Bounce,Good,79,8.31,91,12.5,2.0,1,Fit,Injury Prone,1.35
+P168,Ravindra Jadejaa,All-Rounder,Spin AR,India,No,38,Royal Rajasthan,86,84,85,81,85,-,Leader,3D Legend & Gun Fielder,Good,76,7.55,86,14.0,2.0,3,Fit,Legend,0.35
+P169,Riyan Paraag,All-Rounder,Batting AR,India,No,25,Royal Rajasthan,84,85,76,79,73,89,Big Ego,Dynamic Middle-Order Captain,High,86,6.23,90,14.0,2.0,3,Fit,-,1.0
+P170,Dhruv Jurell,Wicketkeeper,Finisher WK,India,No,25,Royal Rajasthan,83,87,21,88,80,89,Calm,Ice-Cool Under Pressure,High,86,8.11,72,14.0,2.0,1,Fit,-,1.0
+P171,Mohammed Shamie,Bowler,Seam Pace,India,No,36,Royal Rajasthan,84,24,86,78,68,-,Professional,Golden Seam Presentation,High,92,6.97,98,8.0,2.0,3,Fit,Legend,0.35
+P172,Ravi Bishnoie,Bowler,Leg Spin,India,No,26,Royal Rajasthan,83,22,88,73,73,88,Workhorse,Rapid Googly Specialist,High,88,7.15,80,6.0,2.0,3,Fit,-,1.0
+P173,Nandre Burgere,Bowler,Left-Arm Pace,South Africa,Yes,31,Royal Rajasthan,81,34,85,72,59,-,Workhorse,Left-Arm Express,High,80,6.24,70,3.5,1.5,2,Fit,-,1.0
+P174,Donovan Ferreiraa,Wicketkeeper,Finisher WK,South Africa,Yes,28,Royal Rajasthan,80,83,17,82,80,84,Team Player,Multi-Skill Power Finisher,Good,77,6.68,72,1.5,1.5,3,Fit,-,1.0
+P175,Lhuan-dre Pretoriuse,Wicketkeeper,Opener WK,South Africa,Yes,20,Royal Rajasthan,79,81,21,82,82,90,Ambitious,Explosive Teenage Phenom,Good,62,7.24,78,1.0,1.5,1,Fit,Wonderkid,1.0
+P176,Dasun Shanakaa,All-Rounder,Pace AR,Sri Lanka,Yes,35,Royal Rajasthan,78,76,77,75,71,-,Leader,Experienced Finisher,Good,66,6.49,80,1.0,1.0,1,Fit,-,1.0
+P177,Vaibhav Suryavanshie,Batsman,Opener,India,No,15,Royal Rajasthan,77,79,27,71,95,93,Ambitious,Generational Prodigy,Good,77,6.5,78,1.1,1.0,1,Fit,Wonderkid,1.0
+P178,Sandeep Sharmma,Bowler,Swing & Death Pace,India,No,33,Royal Rajasthan,81,48,85,74,67,-,Calm,Master of Yorkers & Swing,High,82,7.2,74,4.0,1.5,3,Fit,-,1.0
+P179,Nitish Ranna,Batsman,Middle Order,India,No,33,Royal Rajasthan,79,84,33,75,73,-,Big Ego,Spin-Hitting Left-Hander,Neutral,58,8.45,69,4.2,1.5,3,Fit,-,1.0
+P180,Shubham Dubey,Batsman,Finisher,India,No,32,Royal Rajasthan,76,81,25,73,86,-,Team Player,Lower-Order Sixes,Good,69,5.94,65,0.8,1.0,2,Fit,-,1.0
+P181,Manimaran Siddhaarth,Bowler,Left-Arm Spin,India,No,28,Royal Rajasthan,75,41,80,69,55,80,Team Player,Powerplay Finger Spin,High,85,7.01,66,0.75,0.75,2,Fit,-,1.0
+P182,Sushant Mishrra,Bowler,Left-Arm Pace,India,No,26,Royal Rajasthan,73,45,77,65,78,81,Team Player,Skiddy Left-Armer,Neutral,59,5.94,73,0.4,0.75,3,Fit,-,1.0
+P183,Yash Raj Puniaa,Bowler,Right-Arm Pace,India,No,23,Royal Rajasthan,72,28,76,62,73,80,Workhorse,Raw Domestic Pace,Good,60,7.21,72,0.3,0.5,3,Fit,-,1.0
+P184,Brijesh Sharmma,Bowler,Right-Arm Pace,India,No,24,Royal Rajasthan,71,30,73,67,61,79,Team Player,Swing Prospect,Good,70,8.03,70,0.3,0.5,2,Fit,-,1.0
+P185,Harrison Brooke,Batsman,Middle Order,England,Yes,27,Auction Pool,90,93,30,88,92,93,Big Ego,360 Pace & Spin Crusher,Good,72,7.91,86,0.0,2.0,0,Fit,-,1.0
+P186,Michael Stark,Bowler,Left-Arm Express,Australia,Yes,36,Auction Pool,90,42,94,78,86,-,Big Ego,Lethal New-Ball Swinger,Good,61,7.23,95,0.0,2.0,0,Fit,Legend,0.35
+P187,Trevor Heade,Batsman,Opener,Australia,Yes,32,Auction Pool,90,93,44,84,96,-,Big Ego,Big-Match Opener Destroyer,Good,71,5.93,82,0.0,2.0,0,Fit,Legend,0.35
+P188,Trent Boulte,Bowler,Left-Arm Swing,New Zealand,Yes,37,Auction Pool,86,26,90,77,84,-,Calm,First-Over Wicket Specialist,Neutral,59,8.3,95,0.0,2.0,0,Fit,Legend,0.35
+P189,Matheesha Pathiranna,Bowler,Slingy Death Pace,Sri Lanka,Yes,24,Auction Pool,86,26,90,79,65,91,Team Player,150 kmph Slingy Yorkers,Good,67,7.87,90,0.0,2.0,0,Fit,Injury Prone,1.35
+P190,Jacob Bethelle,All-Rounder,Batting AR,England,Yes,23,Auction Pool,83,86,75,81,84,91,Ambitious,Dynamic Young All-Rounder,Good,71,7.17,85,0.0,2.0,0,Fit,Wonderkid,1.0
+P191,Wanindu Hasarangaa,All-Rounder,Leg-Spin AR,Sri Lanka,Yes,29,Auction Pool,85,83,82,79,68,87,Passionate,Googly Wicket-Taker,Good,66,7.69,80,0.0,2.0,0,Fit,Injury Prone,1.35
+P192,Shimron Hetmyere,Batsman,Finisher,West Indies,Yes,30,Auction Pool,83,88,36,79,93,-,Team Player,Death Overs Left-Hand Finisher,Good,78,5.87,88,0.0,2.0,0,Fit,-,1.0
+P193,Mustafizur Rahmaan,Bowler,Left-Arm Cutters,Bangladesh,Yes,31,Auction Pool,83,37,87,78,58,-,Calm,Off-Cutter Master,Good,73,6.28,83,0.0,2.0,0,Fit,-,1.0
+P194,Matthew Henrye,Bowler,Seam Pace,New Zealand,Yes,35,Auction Pool,84,42,89,80,70,-,Professional,Powerplay Seam Precision,Neutral,56,8.45,87,0.0,2.0,0,Fit,-,1.0
+P195,Benjamin Duckette,Wicketkeeper,Opener WK,England,Yes,32,Auction Pool,84,84,13,85,84,-,Ambitious,Reverse-Sweep Specialist,Good,65,6.22,82,0.0,2.0,0,Fit,-,1.0
+P196,Anrich Nortjey,Bowler,Express Pace,South Africa,Yes,33,Auction Pool,82,44,85,74,85,-,Workhorse,Raw 152 kmph Pace,Good,78,7.78,68,0.0,2.0,0,Fit,Injury Prone,1.35
+P197,Avesh Khaun,Bowler,Right-Arm Pace,India,No,30,Auction Pool,82,38,85,72,75,84,Workhorse,Hard-Length Death Seamer,Good,76,7.27,82,0.0,2.0,0,Fit,-,1.0
+P198,Deepak Chahaar,Bowler,Swing Pace,India,No,34,Auction Pool,81,32,84,72,76,-,Team Player,Powerplay Swing Specialist,Good,72,7.69,77,0.0,1.5,0,Fit,Injury Prone,1.35
+P199,Tushar Deshpandey,Bowler,Right-Arm Pace,India,No,31,Auction Pool,80,45,84,71,67,-,Workhorse,Wicket-Taking Seamer,Good,62,7.36,73,0.0,1.5,0,Fit,-,1.0
+P200,Pathum Nissankaa,Batsman,Opener,Sri Lanka,Yes,28,Auction Pool,83,86,27,79,90,86,Calm,Consistent Classical Opener,Good,61,6.69,83,0.0,2.0,0,Fit,-,1.0
+P201,Kamindu Mendise,All-Rounder,Batting AR,Sri Lanka,Yes,28,Auction Pool,82,85,74,76,91,87,Team Player,Ambidextrous Spin & Anchor,Good,63,6.14,76,0.0,2.0,0,Fit,-,1.0
+P202,Matthew Shorte,All-Rounder,Opener AR,Australia,Yes,31,Auction Pool,81,78,78,75,79,-,Team Player,Powerplay Striker & Off-Spin,Good,79,6.61,70,0.0,1.5,0,Fit,-,1.0
+P203,Adam Zampaa,Bowler,Leg Spin,Australia,Yes,34,Auction Pool,85,31,87,78,83,-,Calm,Middle-Overs Wicket Taker,Good,75,7.89,78,0.0,2.0,0,Fit,-,1.0
+P204,Josh Inglise,Wicketkeeper,Middle WK,Australia,Yes,31,Auction Pool,84,85,13,89,78,-,Team Player,360 Keeper-Batter,Good,72,6.18,77,0.0,2.0,0,Fit,-,1.0
+P205,Spencer Johnsone,Bowler,Left-Arm Express,Australia,Yes,31,Auction Pool,81,41,84,76,58,84,Workhorse,Tall Left-Arm Pace,Good,76,6.43,82,0.0,1.5,0,Fit,Injury Prone,1.35
+P206,Adil Rashide,Bowler,Leg Spin,England,Yes,38,Auction Pool,85,29,87,82,81,-,Calm,Master Googly Spinner,Good,65,6.08,91,0.0,2.0,0,Fit,Legend,0.35
+P207,Mark Woode,Bowler,Express Pace,England,Yes,36,Auction Pool,85,46,88,83,65,-,Team Player,155 kmph Thunderbolts,Good,68,8.42,90,0.0,2.0,0,Fit,Injury Prone,1.35
+P208,Will O'Rourkey,Bowler,Bounce Pace,New Zealand,Yes,25,Auction Pool,83,37,88,78,73,90,Workhorse,Tall Bounce Express,Good,65,7.61,77,0.0,2.0,0,Fit,Wonderkid,1.0
+P209,Devon Conwaye,Wicketkeeper,Opener WK,New Zealand,Yes,35,Auction Pool,83,83,20,88,77,-,Calm,Anchor Opener,Good,72,8.36,69,0.0,2.0,0,Fit,-,1.0
+P210,Daryl Mitchelle,All-Rounder,Middle AR,New Zealand,Yes,35,Auction Pool,84,83,81,78,73,-,Team Player,Straight-Hit Power Batter,Neutral,56,8.01,81,0.0,2.0,0,Fit,-,1.0
+P211,Keshav Maharaaj,Bowler,Left-Arm Spin,South Africa,Yes,36,Auction Pool,83,27,87,81,55,-,Leader,Accurate Finger Spinner,Good,64,7.49,86,0.0,2.0,0,Fit,-,1.0
+P212,Gerald Coetzeeh,Bowler,Express Pace,South Africa,Yes,26,Auction Pool,82,32,86,73,86,87,Passionate,Fiery Enforcer,Neutral,59,7.11,83,0.0,2.0,0,Fit,Injury Prone,1.35
+P213,Tabraiz Shamsie,Bowler,Left-Arm Wrist Spin,South Africa,Yes,36,Auction Pool,81,28,83,74,65,-,Big Ego,Flamboyant Chinaman,Good,78,7.62,80,0.0,1.5,0,Fit,-,1.0
+P214,Kwena Maphakaa,Bowler,Left-Arm Express,South Africa,Yes,20,Auction Pool,79,44,82,77,76,90,Ambitious,Teenage Express Sensation,High,80,7.39,73,0.0,1.5,0,Fit,Wonderkid,1.0
+P215,Shai Hopee,Wicketkeeper,Top Order WK,West Indies,Yes,33,Auction Pool,82,83,12,87,90,-,Leader,Composed Stabilizer,Good,67,7.24,80,0.0,2.0,0,Fit,-,1.0
+P216,Alzarri Josephe,Bowler,Express Pace,West Indies,Yes,30,Auction Pool,82,24,87,79,66,-,Big Ego,Bouncer & Hard Length,Neutral,59,6.71,82,0.0,2.0,0,Fit,-,1.0
+P217,Akeal Gudakesh Motie,Bowler,Left-Arm Spin,West Indies,Yes,31,Auction Pool,81,29,83,75,79,84,Calm,Sharp Turn Spinner,Good,62,7.91,80,0.0,1.5,0,Fit,-,1.0
+P218,Rahmanullah Gurbaze,Wicketkeeper,Opener WK,Afghanistan,Yes,25,Auction Pool,83,85,14,88,93,88,Passionate,Explosive Opener,Good,73,6.53,68,0.0,2.0,0,Fit,-,1.0
+P219,Fazalhaq Farooqie,Bowler,Left-Arm Swing,Afghanistan,Yes,26,Auction Pool,82,33,85,80,62,86,Team Player,Powerplay Inswinger,Good,69,6.25,76,0.0,2.0,0,Fit,-,1.0
+P220,AM Ghazanfaar,Bowler,Mystery Spin,Afghanistan,Yes,20,Auction Pool,81,43,85,78,73,91,Calm,Teenage Mystery Carrom,Good,66,6.42,85,0.0,1.5,0,Fit,Wonderkid,1.0
+P221,Naveen-ul-Haqq,Bowler,Death Pace,Afghanistan,Yes,27,Auction Pool,81,26,86,77,84,84,Big Ego,Slower Ball Specialist,Good,78,6.85,85,0.0,1.5,0,Fit,-,1.0
+P222,Mohammad Nabie,All-Rounder,Spin AR,Afghanistan,Yes,41,Auction Pool,79,76,78,73,75,-,Leader,Veteran Off-Spin & Finisher,Good,76,8.24,89,0.0,1.5,0,Fit,Legend,0.35
+P223,Mujeeb Ur Rahmaan,Bowler,Mystery Spin,Afghanistan,Yes,25,Auction Pool,81,24,86,71,78,85,Calm,Powerplay Mystery Spinner,Neutral,57,6.11,84,0.0,1.5,0,Fit,-,1.0
+P224,Maheesh Theekshanna,Bowler,Mystery Spin,Sri Lanka,Yes,26,Auction Pool,83,48,86,73,64,86,Calm,Carrom Ball Specialist,Good,60,8.19,78,0.0,2.0,0,Fit,-,1.0
+P225,Charith Asalankaa,Batsman,Middle Order,Sri Lanka,Yes,29,Auction Pool,82,87,21,79,80,85,Leader,Left-Handed Finisher,Good,73,6.05,82,0.0,2.0,0,Fit,-,1.0
+P226,Kusal Mendise,Wicketkeeper,Top Order WK,Sri Lanka,Yes,31,Auction Pool,81,85,17,82,84,-,Team Player,Aggressive Stroke-Maker,Neutral,59,6.96,82,0.0,1.5,0,Fit,-,1.0
+P227,Dushmantha Chameeraa,Bowler,Express Pace,Sri Lanka,Yes,34,Auction Pool,80,40,82,70,84,-,Workhorse,Skiddy 145 kmph Pace,Good,76,7.83,74,0.0,1.5,0,Fit,Injury Prone,1.35
+P228,Dilshan Madushankaa,Bowler,Left-Arm Pace,Sri Lanka,Yes,26,Auction Pool,79,34,83,77,68,85,Team Player,New-Ball Left-Arm Swing,Good,73,5.93,66,0.0,1.5,0,Fit,-,1.0
+P229,Babar Azame,Batsman,Opener,Pakistan,Yes,32,Auction Pool,86,90,20,78,69,-,Leader,Classical Cover Drive Master,Neutral,57,5.89,92,0.0,2.0,0,Fit,Legend,0.35
+P230,Shaheen Afridie,Bowler,Left-Arm Express,Pakistan,Yes,26,Auction Pool,87,35,90,83,81,90,Leader,First-Over Inswinging Yorker,Good,66,7.06,84,0.0,2.0,0,Fit,Injury Prone,1.35
+P231,Mohammad Rizwaane,Wicketkeeper,Opener WK,Pakistan,Yes,34,Auction Pool,85,88,16,86,91,-,Leader,Busy Anchor & Keeper,Good,76,6.17,87,0.0,2.0,0,Fit,Fitness Freak,0.45
+P232,Naseem Shaah,Bowler,Express Pace,Pakistan,Yes,23,Auction Pool,84,33,86,80,80,90,Passionate,High-Pace Seam Movement,Good,71,7.84,73,0.0,2.0,0,Fit,Wonderkid,1.0
+P233,Haris Raufe,Bowler,Express Pace,Pakistan,Yes,33,Auction Pool,83,29,85,81,74,-,Passionate,150 kmph Death Bowler,Good,69,7.81,89,0.0,2.0,0,Fit,-,1.0
+P234,Saim Ayoob,Batsman,Opener,Pakistan,Yes,24,Auction Pool,82,87,35,76,94,90,Ambitious,No-Look Flick Prodigy,Good,62,7.09,74,0.0,2.0,0,Fit,Wonderkid,1.0
+P235,Shadab Khaun,All-Rounder,Leg-Spin AR,Pakistan,Yes,28,Auction Pool,81,80,79,80,91,84,Leader,Athletic All-Rounder,Good,79,5.89,69,0.0,1.5,0,Fit,-,1.0
+P236,Fakhar Zamaun,Batsman,Opener,Pakistan,Yes,36,Auction Pool,81,86,37,81,75,-,Big Ego,Fearless Left-Hand Slogger,Good,61,6.08,68,0.0,1.5,0,Fit,-,1.0
+P237,Shakib Al Hasaun,All-Rounder,Spin AR,Bangladesh,Yes,39,Auction Pool,81,81,78,77,89,-,Big Ego,Veteran Tactician,Good,77,6.49,73,0.0,1.5,0,Fit,Legend,0.35
+P238,Taskin Ahmadd,Bowler,Express Pace,Bangladesh,Yes,31,Auction Pool,81,23,86,72,69,-,Workhorse,Hard-Length Pace,Good,72,7.91,72,0.0,1.5,0,Fit,-,1.0
+P239,Rishad Hosseine,Bowler,Leg Spin,Bangladesh,Yes,24,Auction Pool,79,46,81,75,73,86,Team Player,Tall Leg-Spinner & Hitter,Good,62,6.69,82,0.0,1.5,0,Fit,Wonderkid,1.0
+P240,Sikandar Razaa,All-Rounder,Batting AR,Zimbabwe,Yes,40,Auction Pool,82,85,77,80,72,-,Leader,Clutch Match-Winner,Good,76,6.42,89,0.0,2.0,0,Fit,Legend,0.35
+P241,Blessing Muzarabanie,Bowler,Bounce Pace,Zimbabwe,Yes,30,Auction Pool,80,31,84,78,66,83,Calm,"6'8"" Awkward Bounce",Good,75,7.0,86,0.0,1.5,0,Fit,-,1.0
+P242,Josh Littley,Bowler,Left-Arm Pace,Ireland,Yes,27,Auction Pool,79,37,81,72,79,83,Workhorse,Left-Arm Angle & Slower Ball,High,80,6.69,80,0.0,1.5,0,Fit,-,1.0
+P243,Paul Stirlinge,Batsman,Opener,Ireland,Yes,36,Auction Pool,78,83,31,76,77,-,Leader,Powerplay Brute,Good,67,7.91,68,0.0,1.0,0,Fit,-,1.0
+P244,Sam Billingse,Wicketkeeper,Middle WK,England,Yes,35,Auction Pool,79,82,13,81,79,-,Team Player,Agile 360 Keeper,Good,77,8.06,68,0.0,1.5,0,Fit,-,1.0
+P245,Jonny Bairstowe,Wicketkeeper,Opener WK,England,Yes,37,Auction Pool,82,82,18,86,83,-,Big Ego,Powerplay Bludgeoner,Good,72,6.18,83,0.0,2.0,0,Fit,-,1.0
+P246,Liam Dawsone,All-Rounder,Spin AR,England,Yes,36,Auction Pool,79,78,77,78,78,-,Professional,Economical Finger Spin,Good,75,8.38,66,0.0,1.5,0,Fit,-,1.0
+P247,Gus Atkinsone,Bowler,Express Pace,England,Yes,28,Auction Pool,83,33,85,73,67,87,Calm,145 kmph Seam & Bounce,Neutral,56,6.86,76,0.0,2.0,0,Fit,-,1.0
+P248,Rehan Ahmadd,All-Rounder,Leg-Spin AR,England,Yes,22,Auction Pool,79,79,79,78,92,88,Ambitious,Fearless Young Leggie,Good,73,7.36,85,0.0,1.5,0,Fit,Wonderkid,1.0
+P249,Jamie Smithe,Wicketkeeper,Middle WK,England,Yes,26,Auction Pool,82,85,13,85,79,88,Calm,Clean Power Striker,Neutral,55,8.42,73,0.0,2.0,0,Fit,-,1.0
+P250,Ben Stokeson,All-Rounder,Pace AR,England,Yes,35,Auction Pool,85,85,82,84,90,-,Leader,Ultimate Clutch Warrior,Good,74,6.91,82,0.0,2.0,0,Fit,Legend,0.35
+P251,Joe Roote,Batsman,Anchor,England,Yes,36,Auction Pool,84,87,35,79,82,-,Calm,Technical Spin Manipulator,Good,64,7.11,87,0.0,2.0,0,Fit,Legend,0.35
+P252,Steve Smithe,Batsman,Anchor,Australia,Yes,37,Auction Pool,83,87,27,79,69,-,Leader,Unorthodox Master,Good,71,7.1,89,0.0,2.0,0,Fit,Legend,0.35
+P253,Kane Williamsone,Batsman,Anchor,New Zealand,Yes,36,Auction Pool,83,88,28,80,69,-,Leader,Calm Tactical Anchor,Good,65,5.93,87,0.0,2.0,0,Fit,Legend,0.35
+P254,Glenn Maxwelle,All-Rounder,Batting AR,Australia,Yes,38,Auction Pool,83,85,74,82,68,-,Big Ego,Maverick 360 Showman,Good,63,8.42,91,0.0,2.0,0,Fit,Legend,0.35
+P255,Faf du Plessise,Batsman,Opener,South Africa,Yes,42,Auction Pool,80,85,27,78,74,-,Leader,Veteran Athletic Captain,Good,65,6.86,78,0.0,1.5,0,Fit,Legend,0.35
+P256,Andre Russelle,All-Rounder,Pace AR,West Indies,Yes,38,Auction Pool,83,82,80,79,88,-,Big Ego,Muscle Power Finisher,Good,76,6.52,84,0.0,2.0,0,Fit,Legend,0.35
+P257,Jake Fraser-McGurke,Batsman,Opener,Australia,Yes,24,Auction Pool,80,85,38,73,82,88,Big Ego,Ultra-Aggressive Opener,Good,60,6.27,76,0.0,1.5,0,Fit,Wonderkid,1.0
+P258,Sean Abbotte,All-Rounder,Pace AR,Australia,Yes,34,Auction Pool,79,76,78,75,88,-,Workhorse,Hard-Length BBL Star,Neutral,56,5.89,80,0.0,1.5,0,Fit,-,1.0
+P259,Jhye Richardsone,Bowler,Right-Arm Pace,Australia,Yes,30,Auction Pool,81,24,83,79,81,84,Team Player,Skiddy Swing & Pace,Neutral,59,6.45,86,0.0,1.5,0,Fit,Injury Prone,1.35
+P260,Lance Morrise,Bowler,Express Pace,Australia,Yes,28,Auction Pool,80,44,83,78,68,85,Ambitious,150 kmph Wild Thing,Good,71,6.84,79,0.0,1.5,0,Fit,Injury Prone,1.35
+P261,Aaron Hardiey,All-Rounder,Pace AR,Australia,Yes,27,Auction Pool,79,76,76,79,68,84,Team Player,Tall Top-Order Seam AR,Good,72,6.95,81,0.0,1.5,0,Fit,-,1.0
+P262,Matthew Kuhnemane,Bowler,Left-Arm Spin,Australia,Yes,30,Auction Pool,77,22,81,67,73,-,Team Player,Control Spinner,Neutral,55,8.08,78,0.0,1.0,0,Fit,-,1.0
+P263,Adam Milney,Bowler,Express Pace,New Zealand,Yes,34,Auction Pool,80,43,85,76,61,-,Workhorse,High-Pace Seam,Neutral,58,6.22,81,0.0,1.5,0,Fit,Injury Prone,1.35
+P264,Michael Bracewelle,All-Rounder,Spin AR,New Zealand,Yes,35,Auction Pool,80,79,78,74,79,-,Leader,Clutch Off-Spin Finisher,Good,63,6.02,77,0.0,1.5,0,Fit,-,1.0
+P265,Mark Chapmane,Batsman,Middle Order,New Zealand,Yes,32,Auction Pool,80,85,32,77,80,-,Team Player,Power Left-Hander,Good,62,7.72,74,0.0,1.5,0,Fit,-,1.0
+P266,Tim Seiferte,Wicketkeeper,Opener WK,New Zealand,Yes,32,Auction Pool,80,80,20,86,94,-,Team Player,Rapid Powerplay Keeper,Neutral,56,6.93,67,0.0,1.5,0,Fit,-,1.0
+P267,Zak Foulkese,All-Rounder,Pace AR,New Zealand,Yes,24,Auction Pool,77,74,74,77,88,84,Team Player,Swing Bowler & Lower Bat,Neutral,55,6.03,67,0.0,1.0,0,Fit,-,1.0
+P268,Matthew Breetzkey,Wicketkeeper,Opener WK,South Africa,Yes,28,Auction Pool,80,83,20,83,88,85,Ambitious,Stylish SA20 Opener,Neutral,58,8.37,81,0.0,1.5,0,Fit,-,1.0
+P269,George Lindey,All-Rounder,Spin AR,South Africa,Yes,35,Auction Pool,79,78,78,73,90,-,Professional,Powerplay Left-Arm Spin,Good,73,6.56,79,0.0,1.5,0,Fit,-,1.0
+P270,Rassie van der Dussene,Batsman,Anchor,South Africa,Yes,37,Auction Pool,80,82,26,72,76,-,Calm,Steady Middle-Order Bat,Good,76,6.3,66,0.0,1.5,0,Fit,-,1.0
+P271,Reeza Hendrickse,Batsman,Opener,South Africa,Yes,37,Auction Pool,79,83,18,76,86,-,Calm,Classical T20 Opener,Neutral,59,8.4,76,0.0,1.5,0,Fit,-,1.0
+P272,Ottneil Baartmane,Bowler,Death Pace,South Africa,Yes,33,Auction Pool,81,31,84,76,79,-,Calm,Death Overs Specialist,Good,76,6.73,83,0.0,1.5,0,Fit,Late Bloomer,0.7
+P273,Wiaan Muldere,All-Rounder,Pace AR,South Africa,Yes,28,Auction Pool,79,78,79,75,91,83,Team Player,Solid Seam All-Rounder,Good,66,6.07,65,0.0,1.5,0,Fit,-,1.0
+P274,Kyle Mayerse,All-Rounder,Opener AR,West Indies,Yes,34,Auction Pool,80,79,80,78,87,-,Team Player,Powerplay Swing & Slog,Good,79,8.47,84,0.0,1.5,0,Fit,-,1.0
+P275,Jason Charlese,Wicketkeeper,Opener WK,West Indies,Yes,37,Auction Pool,78,81,22,81,70,-,Big Ego,Heavy-Handed Opener,Good,75,7.99,71,0.0,1.0,0,Fit,-,1.0
+P276,Brandon Kinge,Batsman,Opener,West Indies,Yes,32,Auction Pool,80,85,33,77,79,-,Calm,Clean Top-Order Striker,Good,72,7.01,77,0.0,1.5,0,Fit,-,1.0
+P277,Evin Lewise,Batsman,Opener,West Indies,Yes,35,Auction Pool,80,85,20,76,93,-,Big Ego,Explosive Six-Hitter,Good,62,6.03,67,0.0,1.5,0,Fit,-,1.0
+P278,Jason Holdere Jr,Bowler,Right-Arm Pace,West Indies,Yes,25,Auction Pool,75,26,80,71,79,82,Workhorse,Raw Caribbean Pace,Good,65,6.1,71,0.0,0.75,0,Fit,-,1.0
+P279,Obed McCoye,Bowler,Left-Arm Pace,West Indies,Yes,29,Auction Pool,79,22,83,70,78,-,Team Player,Deceptive Slower Balls,Good,79,6.09,72,0.0,1.5,0,Fit,Injury Prone,1.35
+P280,Richard Gleesone,Bowler,Right-Arm Pace,England,Yes,39,Auction Pool,78,24,81,70,83,-,Workhorse,Veteran Hit-the-Deck,Good,72,7.23,80,0.0,1.0,0,Fit,-,1.0
+P281,David Payney,Bowler,Left-Arm Pace,England,Yes,35,Auction Pool,78,25,80,75,77,-,Professional,T20 Blast Specialist,Good,72,7.47,65,0.0,1.0,0,Fit,-,1.0
+P282,Tymal Millse,Bowler,Left-Arm Death,England,Yes,34,Auction Pool,79,47,83,71,55,-,Calm,Slower Ball Specialist,Good,64,6.89,77,0.0,1.5,0,Fit,Injury Prone,1.35
+P283,Chris Jordane,Bowler,Death Pace,England,Yes,38,Auction Pool,79,24,82,69,65,-,Professional,Elite Catcher & Death Bowler,Good,76,6.27,76,0.0,1.5,0,Fit,Fitness Freak,0.45
+P284,Tom Bantone,Wicketkeeper,Opener WK,England,Yes,28,Auction Pool,80,82,14,83,85,84,Ambitious,Innovative Opener,Neutral,59,6.27,67,0.0,1.5,0,Fit,-,1.0
+P285,Tom Kohler-Cadmorey,Wicketkeeper,Opener WK,England,Yes,32,Auction Pool,79,81,16,82,85,-,Big Ego,Franchise T20 Blaster,High,80,6.81,66,0.0,1.5,0,Fit,-,1.0
+P286,Dan Mousleyy,All-Rounder,Batting AR,England,Yes,25,Auction Pool,78,80,69,73,83,85,Team Player,Versatile Left-Hander,Good,74,6.35,82,0.0,1.0,0,Fit,-,1.0
+P287,Saqib Mahmoode,Bowler,Right-Arm Pace,England,Yes,29,Auction Pool,80,25,83,74,55,84,Workhorse,Reverse Swing Pace,Good,67,8.16,75,0.0,1.5,0,Fit,Injury Prone,1.35
+P288,John Turnere,Bowler,Express Pace,England,Yes,25,Auction Pool,78,34,82,69,76,85,Ambitious,148 kmph Raw Pace,Good,68,8.53,83,0.0,1.0,0,Fit,-,1.0
+P289,Ben Dwarshuise,Bowler,Left-Arm Pace,Australia,Yes,32,Auction Pool,80,26,84,73,67,-,Team Player,Powerplay & Death Left-Arm,Good,70,6.3,75,0.0,1.5,0,Fit,-,1.0
+P290,Riley Meredithe,Bowler,Express Pace,Australia,Yes,30,Auction Pool,79,34,83,73,86,-,Workhorse,150 kmph BBL Speedster,Good,73,6.71,71,0.0,1.5,0,Fit,-,1.0
+P291,Daniel Samse,All-Rounder,Pace AR,Australia,Yes,34,Auction Pool,79,77,76,77,71,-,Team Player,Left-Arm Cutters & Sixes,Good,73,7.46,70,0.0,1.5,0,Fit,-,1.0
+P292,Ashton Agare,All-Rounder,Spin AR,Australia,Yes,33,Auction Pool,79,78,79,74,82,-,Calm,Defensive Left-Arm Spin,Good,77,7.03,70,0.0,1.5,0,Fit,-,1.0
+P293,Tanveer Sanghaa,Bowler,Leg Spin,Australia,Yes,25,Auction Pool,78,31,80,70,86,85,Team Player,Classic Leg-Spinner,Neutral,59,6.65,83,0.0,1.0,0,Fit,-,1.0
+P294,Abishek Porell,Wicketkeeper,Top Order WK,India,No,24,Auction Pool,80,82,20,82,92,87,Ambitious,Fearless Left-Hand Keeper,Good,68,6.01,77,0.0,1.5,0,Fit,Wonderkid,1.0
+P295,Prashant Veere,All-Rounder,Spin AR,India,No,21,Auction Pool,78,75,75,74,84,88,Team Player,Dynamic Domestic All-Rounder,Good,77,7.32,76,0.0,1.0,0,Fit,Wonderkid,1.0
+P296,Karun Naire,Batsman,Top Order,India,No,35,Auction Pool,80,84,35,79,61,-,Leader,Veteran Domestic Run Machine,Good,79,7.64,72,0.0,1.5,0,Fit,Late Bloomer,0.7
+P297,Mayank Agarwaal,Batsman,Opener,India,No,35,Auction Pool,79,83,23,79,86,-,Leader,Experienced Opener,Good,75,7.61,85,0.0,1.5,0,Fit,-,1.0
+P298,Rahul Tripathie,Batsman,Top Order,India,No,35,Auction Pool,80,84,31,79,58,-,Workhorse,High-Intent No. 3,Neutral,58,6.42,73,0.0,1.5,0,Fit,-,1.0
+P299,Deepak Hoodaa,All-Rounder,Batting AR,India,No,31,Auction Pool,78,80,71,76,80,-,Team Player,Versatile Middle Order,Good,69,7.45,84,0.0,1.0,0,Fit,-,1.0
+P300,Vijay Shankaar,All-Rounder,Pace AR,India,No,35,Auction Pool,77,76,75,77,83,-,Calm,Experienced Utility AR,Neutral,58,6.96,71,0.0,1.0,0,Fit,-,1.0
+P301,Manish Pandeye,Batsman,Middle Order,India,No,37,Auction Pool,77,79,21,75,69,-,Professional,Gun Fielder & Anchor,Good,64,7.07,72,0.0,1.0,0,Fit,Fitness Freak,0.45
+P302,Jaydev Unadkatt,Bowler,Left-Arm Pace,India,No,35,Auction Pool,78,28,83,71,85,-,Leader,Slower Ball Cutter Specialist,Neutral,58,7.82,77,0.0,1.0,0,Fit,-,1.0
+P303,Shivam Mavie,Bowler,Right-Arm Pace,India,No,28,Auction Pool,77,36,81,74,74,82,Workhorse,Skiddy Hit-the-Deck,Neutral,56,5.86,65,0.0,1.0,0,Fit,Injury Prone,1.35
+P304,Umesh Yadhav,Bowler,Right-Arm Pace,India,No,39,Auction Pool,77,32,79,73,70,-,Workhorse,Powerplay Pace Veteran,Good,71,7.35,67,0.0,1.0,0,Fit,-,1.0
+P305,Navdeep Sainie,Bowler,Express Pace,India,No,34,Auction Pool,76,32,81,67,69,-,Workhorse,Raw Domestic Pace,High,80,7.56,73,0.0,1.0,0,Fit,-,1.0
+P306,Chetan Sakariyaa,Bowler,Left-Arm Pace,India,No,28,Auction Pool,76,27,81,68,56,81,Calm,Deceptive Left-Arm Slower,Good,78,8.27,80,0.0,1.0,0,Fit,-,1.0
+P307,Kuldeep Sene,Bowler,Express Pace,India,No,30,Auction Pool,77,36,82,69,55,81,Workhorse,145 kmph Hard Length,Good,77,6.38,68,0.0,1.0,0,Fit,Injury Prone,1.35
+P308,Yudhvir Singha,All-Rounder,Pace AR,India,No,29,Auction Pool,75,75,75,69,85,79,Ambitious,Tall Pace & Big Hits,Good,60,6.71,71,0.0,0.75,0,Fit,-,1.0
+P309,Vignesh Puthuur,Bowler,Left-Arm Wrist Spin,India,No,25,Auction Pool,76,36,78,70,86,85,Team Player,Rare Chinaman Prospect,Good,71,6.68,81,0.0,1.0,0,Fit,Wonderkid,1.0
+P310,Arshin Kulkarnii,All-Rounder,Pace AR,India,No,21,Auction Pool,75,72,72,71,71,86,Ambitious,U19 Seam All-Rounder,Good,66,8.17,71,0.0,0.75,0,Fit,Wonderkid,1.0
+P311,Naman Tiwarie,Bowler,Left-Arm Pace,India,No,21,Auction Pool,74,41,77,68,60,85,Team Player,U19 Left-Arm Quick,Good,76,6.68,63,0.0,0.75,0,Fit,Wonderkid,1.0
+P312,Himmat Singha,Batsman,Middle Order,India,No,30,Auction Pool,75,78,27,74,63,78,Leader,Domestic Captain,Good,66,7.23,64,0.0,0.75,0,Fit,-,1.0
+P313,Sahil Parakhe,Batsman,Opener,India,No,19,Auction Pool,73,78,37,71,86,86,Ambitious,Explosive Teenage Opener,Good,67,6.32,71,0.0,0.75,0,Fit,Wonderkid,1.0
+P314,Ajay Mandaal,All-Rounder,Spin AR,India,No,30,Auction Pool,74,73,73,71,77,78,Team Player,Left-Arm Utility,Neutral,59,6.68,64,0.0,0.75,0,Fit,-,1.0
+P315,Mangesh Yadhav,Bowler,Right-Arm Pace,India,No,24,Auction Pool,73,36,75,66,55,81,Workhorse,Domestic Seamer,Good,70,6.35,62,0.0,0.75,0,Fit,-,1.0
+P316,Satwik Deswaal,Bowler,Leg Spin,India,No,22,Auction Pool,72,34,77,64,86,81,Team Player,Young Leggie,Good,68,7.17,71,0.0,0.5,0,Fit,-,1.0
+P317,Vihaan Malhotrra,Batsman,Top Order,India,No,19,Auction Pool,73,75,36,73,82,86,Team Player,U19 Classical Bat,Good,62,5.89,67,0.0,0.75,0,Fit,Wonderkid,1.0
+P318,Ravi Singha,Wicketkeeper,Middle WK,India,No,25,Auction Pool,73,74,18,76,75,80,Team Player,Domestic Keeper-Bat,Good,79,7.38,72,0.0,0.75,0,Fit,-,1.0
+P319,Onkar Tarmaley,Bowler,Right-Arm Pace,India,No,24,Auction Pool,72,46,77,62,62,80,Workhorse,Mumbai Pace Prospect,Good,73,6.55,60,0.0,0.5,0,Fit,-,1.0
+P320,Amit Kumra,Bowler,Leg Spin,India,No,24,Auction Pool,72,39,76,62,57,80,Team Player,Domestic Leg-Spinner,Good,79,7.33,71,0.0,0.5,0,Fit,-,1.0
+P321,Riyan Parag Jr,All-Rounder,Batting AR,India,No,20,Auction Pool,71,75,67,66,88,82,Ambitious,Assam Young Gun,Good,79,6.63,63,0.0,0.5,0,Fit,-,1.0
+P322,Tanush Kotiaun,All-Rounder,Spin AR,India,No,28,Auction Pool,78,78,75,76,79,83,Team Player,Mumbai Ranji MVP,Neutral,57,8.22,77,0.0,1.0,0,Fit,-,1.0
+P323,Shams Mulanie,All-Rounder,Spin AR,India,No,29,Auction Pool,77,77,76,76,91,81,Leader,Consistent Left-Arm AR,Good,73,8.21,73,0.0,1.0,0,Fit,-,1.0
+P324,R Sai Kishore Jr,Bowler,Off Spin,India,No,24,Auction Pool,73,41,78,69,63,81,Calm,TNPL Economy King,High,80,8.08,64,0.0,0.75,0,Fit,-,1.0
+P325,Narayan Jagadeesaun,Wicketkeeper,Opener WK,India,No,30,Auction Pool,77,77,19,80,87,80,Team Player,Domestic Century Machine,Good,63,7.31,81,0.0,1.0,0,Fit,-,1.0
+P326,KS Bharaat,Wicketkeeper,Middle WK,India,No,33,Auction Pool,76,78,21,79,79,-,Professional,Safe Glovework,Good,73,8.47,69,0.0,1.0,0,Fit,-,1.0
+P327,Upendra Yadhav,Wicketkeeper,Middle WK,India,No,30,Auction Pool,75,79,20,76,74,78,Team Player,Solid Domestic WK,Good,79,8.37,73,0.0,0.75,0,Fit,-,1.0
+P328,Ricky Bhuie,Batsman,Middle Order,India,No,30,Auction Pool,76,80,38,74,80,79,Team Player,Andhra Run Scorer,Neutral,59,6.21,68,0.0,1.0,0,Fit,-,1.0
+P329,Abhimanyu Easwaraun,Batsman,Opener,India,No,31,Auction Pool,77,81,25,71,83,-,Leader,Red-Ball Anchor,Neutral,59,7.57,80,0.0,1.0,0,Fit,-,1.0
+P330,Hanuma Viharie,Batsman,Anchor,India,No,33,Auction Pool,76,81,30,69,60,-,Calm,Crisis Stabilizer,Good,75,6.93,63,0.0,1.0,0,Fit,-,1.0
+P331,Cheteshwar Pujarra,Batsman,Anchor,India,No,38,Auction Pool,75,79,29,68,73,-,Calm,The Wall,Good,65,5.81,84,0.0,0.75,0,Fit,Legend,0.35
+P332,Saurabh Kumra,All-Rounder,Spin AR,India,No,33,Auction Pool,76,76,73,71,89,-,Workhorse,Left-Arm Domestic Veteran,Good,77,8.18,72,0.0,1.0,0,Fit,-,1.0
+P333,Jalaj Saxenna,All-Rounder,Spin AR,India,No,39,Auction Pool,76,73,75,73,74,-,Professional,Domestic Legend,Good,70,6.7,75,0.0,1.0,0,Fit,Legend,0.35
+P334,Rishi Dhawaun,All-Rounder,Pace AR,India,No,36,Auction Pool,75,73,73,71,86,-,Leader,Swing & Lower Bat,Neutral,59,8.19,78,0.0,0.75,0,Fit,-,1.0
+P335,Prerak Mankadd,All-Rounder,Pace AR,India,No,32,Auction Pool,75,73,75,75,71,-,Team Player,Saurashtra Utility,Good,75,5.85,74,0.0,0.75,0,Fit,-,1.0
+P336,Lalit Yadhav,All-Rounder,Spin AR,India,No,29,Auction Pool,75,74,72,72,68,78,Team Player,Tall Off-Spin Hitter,Good,68,8.59,66,0.0,0.75,0,Fit,-,1.0
+P337,Mahipal Lomroore,All-Rounder,Batting AR,India,No,27,Auction Pool,78,80,69,76,73,83,Team Player,Spin-Hitting Southpaw,Good,63,7.63,65,0.0,1.0,0,Fit,-,1.0
+P338,Suyash Prabhudesaie,Batsman,Finisher,India,No,29,Auction Pool,75,79,20,70,89,79,Team Player,360 Lower-Order Bat,Good,75,5.95,65,0.0,0.75,0,Fit,-,1.0
+P339,Yash Dhuull,Batsman,Top Order,India,No,24,Auction Pool,76,80,25,70,78,84,Leader,U19 Winning Captain,Neutral,57,5.8,64,0.0,1.0,0,Fit,-,1.0
+P340,Shaik Rasheedd,Batsman,Top Order,India,No,22,Auction Pool,75,80,20,73,76,84,Calm,Classical Anchor,Good,62,7.7,76,0.0,0.75,0,Fit,Wonderkid,1.0
+P341,Andre Siddhaarth,Batsman,Middle Order,India,No,20,Auction Pool,74,76,18,69,61,85,Calm,TN Teenage Talent,Good,68,7.14,63,0.0,0.75,0,Fit,Wonderkid,1.0
+P342,C Andre Siddarth,Batsman,Top Order,India,No,21,Auction Pool,72,75,30,71,81,82,Team Player,Classical Youngster,High,80,6.09,60,0.0,0.5,0,Fit,-,1.0
+P343,Rohan Kunnummaul,Batsman,Opener,India,No,28,Auction Pool,76,80,27,74,80,81,Ambitious,Kerala Powerplay Striker,Good,79,7.6,65,0.0,1.0,0,Fit,-,1.0
+P344,Salman Nizaar,Batsman,Finisher,India,No,29,Auction Pool,75,78,20,67,86,79,Clutch,Death Overs Left-Hander,Neutral,55,7.62,79,0.0,0.75,0,Fit,-,1.0
+P345,Mohammed Azharuddeene,Wicketkeeper,Opener WK,India,No,32,Auction Pool,75,78,15,81,76,-,Ambitious,Fast T20 Striker,Good,75,8.38,64,0.0,0.75,0,Fit,-,1.0
+P346,Vishnu Solankie,Wicketkeeper,Middle WK,India,No,34,Auction Pool,74,78,20,78,76,-,Calm,Baroda Finisher,Neutral,57,6.19,62,0.0,0.75,0,Fit,-,1.0
+P347,Baba Indrajithe,Wicketkeeper,Middle WK,India,No,32,Auction Pool,76,76,19,82,82,-,Calm,Spin-Playing Technician,Good,66,6.68,74,0.0,1.0,0,Fit,-,1.0
+P348,Swapnil Singha,All-Rounder,Spin AR,India,No,35,Auction Pool,77,76,76,75,88,-,Team Player,Powerplay Left-Arm Spinner,Neutral,57,7.35,69,0.0,1.0,0,Fit,Late Bloomer,0.7
+P349,Karn Sharmma,Bowler,Leg Spin,India,No,39,Auction Pool,77,41,81,75,74,-,Calm,Experienced Leggie,Good,61,7.5,78,0.0,1.0,0,Fit,-,1.0
+P350,Piyush Chawlaa,Bowler,Leg Spin,India,No,37,Auction Pool,77,28,82,71,58,-,Calm,Veteran Googly Master,High,80,7.19,75,0.0,1.0,0,Fit,Legend,0.35
+P351,Amit Mishrra,Bowler,Leg Spin,India,No,43,Auction Pool,75,25,78,66,59,-,Leader,Crafty Flight Veteran,Good,71,8.56,66,0.0,0.75,0,Fit,Legend,0.35
+P352,Mohit Sharmma,Bowler,Death Pace,India,No,38,Auction Pool,78,32,81,70,81,-,Calm,Back-of-Hand Slower Ball,Good,66,7.71,80,0.0,1.0,0,Fit,Late Bloomer,0.7
+P353,Kuldip Yadhav,Bowler,Left-Arm Pace,India,No,30,Auction Pool,74,46,79,71,56,78,Workhorse,Rajasthan Left-Arm Seamer,Good,73,5.84,61,0.0,0.75,0,Fit,-,1.0
+P354,Vidwath Kaverappaa,Bowler,Swing Pace,India,No,27,Auction Pool,77,28,79,75,80,83,Team Player,New Ball Seam Movement,Good,71,7.56,71,0.0,1.0,0,Fit,-,1.0
+P355,Vasuki Koushike,Bowler,Seam Pace,India,No,34,Auction Pool,76,38,81,68,80,-,Calm,Pinpoint Accuracy,Neutral,57,7.3,81,0.0,1.0,0,Fit,Late Bloomer,0.7
+P356,Abhilash Shettye,Bowler,Left-Arm Pace,India,No,28,Auction Pool,75,41,78,69,60,80,Workhorse,Karnataka T20 Star,Good,64,7.23,62,0.0,0.75,0,Fit,-,1.0
+P357,Gurnoor Braar,Bowler,Bounce Pace,India,No,26,Auction Pool,75,28,78,65,75,81,Workhorse,"6'4"" Tall Pacer",Good,67,7.58,78,0.0,0.75,0,Fit,-,1.0
+P358,Ashok Sharmma,Bowler,Express Pace,India,No,24,Auction Pool,74,48,76,68,82,82,Ambitious,145 kmph Rajasthan Quick,Good,78,5.96,66,0.0,0.75,0,Fit,-,1.0
+P359,Prithvi Raj Yarraa,Bowler,Left-Arm Pace,India,No,28,Auction Pool,74,24,79,71,84,78,Team Player,Andhra Left-Armer,Good,74,5.95,78,0.0,0.75,0,Fit,-,1.0
+P360,Harvik Desaiy,Wicketkeeper,Opener WK,India,No,27,Auction Pool,75,76,11,76,92,80,Team Player,Saurashtra Opener,Neutral,59,6.26,60,0.0,0.75,0,Fit,-,1.0
+P361,Anmolpreet Singha,Batsman,Opener,India,No,28,Auction Pool,76,80,34,68,93,80,Team Player,Punjab Powerplay Bat,Good,78,6.27,69,0.0,1.0,0,Fit,-,1.0
+P362,Sanvir Singha,All-Rounder,Pace AR,India,No,30,Auction Pool,75,74,73,70,71,79,Team Player,Lower-Order Striker,Good,79,6.74,60,0.0,0.75,0,Fit,-,1.0
+P363,Ramandeep Gill,All-Rounder,Batting AR,India,No,25,Auction Pool,73,77,67,69,70,80,Team Player,Punjab All-Rounder,Good,63,7.56,76,0.0,0.75,0,Fit,-,1.0
+P364,Siddharth Kaule,Bowler,Death Pace,India,No,36,Auction Pool,75,37,80,65,78,-,Workhorse,Experienced Yorker Bowler,Neutral,56,8.21,75,0.0,0.75,0,Fit,-,1.0
+P365,Sandeep Warriere,Bowler,Right-Arm Pace,India,No,35,Auction Pool,75,27,79,71,71,-,Workhorse,New Ball Hit-the-Deck,Good,79,8.3,63,0.0,0.75,0,Fit,-,1.0
+P366,Basil Thampie,Bowler,Death Pace,India,No,33,Auction Pool,75,43,77,70,55,-,Workhorse,Consistent Yorkers,Neutral,56,6.48,60,0.0,0.75,0,Fit,-,1.0
+P367,KM Asife,Bowler,Right-Arm Pace,India,No,33,Auction Pool,74,37,78,66,64,-,Workhorse,Skiddy Kerala Pacer,Good,60,7.35,60,0.0,0.75,0,Fit,-,1.0
+P368,Murugan Ashwine,Bowler,Leg Spin,India,No,36,Auction Pool,75,44,80,70,75,-,Calm,Sharp Leg-Breaks,Good,62,8.36,73,0.0,0.75,0,Fit,-,1.0
+P369,R Sai Sudharsan Jr,Batsman,Top Order,India,No,22,Auction Pool,72,76,26,71,76,82,Team Player,TNPL Left-Hander,Good,66,7.21,60,0.0,0.5,0,Fit,-,1.0
+P370,Ravisrinivasan Sai,All-Rounder,Spin AR,India,No,25,Auction Pool,73,73,72,72,84,80,Team Player,Tight Finger Spin,Neutral,56,5.99,70,0.0,0.75,0,Fit,-,1.0
+P371,Harpreet Singha Bhatia,Batsman,Middle Order,India,No,35,Auction Pool,75,80,27,71,68,-,Calm,Chhattisgarh Veteran,Neutral,57,7.08,77,0.0,0.75,0,Fit,-,1.0
+P372,Shashank Awasthie,Batsman,Middle Order,India,No,24,Auction Pool,72,76,24,68,76,80,Team Player,Clean Spin Striker,High,80,7.87,66,0.0,0.5,0,Fit,-,1.0
+P373,Atharva Ankolekaar,All-Rounder,Spin AR,India,No,26,Auction Pool,75,74,72,73,86,81,Team Player,Mumbai Left-Arm Spin AR,Good,70,7.85,66,0.0,0.75,0,Fit,-,1.0
+P374,Raj Angad Bawaa,All-Rounder,Pace AR,India,No,24,Auction Pool,75,74,74,75,81,83,Ambitious,U19 Final Hero,Neutral,55,7.32,67,0.0,0.75,0,Fit,-,1.0
+P375,Danish Malewaar,Batsman,Middle Order,India,No,23,Auction Pool,74,76,28,74,82,83,Calm,Vidarbha Ranji Star,Good,76,8.18,71,0.0,0.75,0,Fit,Wonderkid,1.0
+P376,Mayank Rawatt,All-Rounder,Batting AR,India,No,27,Auction Pool,73,76,69,72,84,79,Team Player,Delhi T20 Striker,Good,62,7.18,71,0.0,0.75,0,Fit,-,1.0
+P377,Mohammad Izhaar,Bowler,Left-Arm Pace,India,No,22,Auction Pool,72,23,75,66,60,81,Workhorse,Raw Pace Prospect,Neutral,56,8.31,64,0.0,0.5,0,Fit,-,1.0
+P378,Raghu Sharmma,Bowler,Leg Spin,India,No,33,Auction Pool,73,38,78,66,84,-,Team Player,Domestic Leg-Spinner,Good,78,7.43,60,0.0,0.75,0,Fit,-,1.0
+P379,Pravin Dubeye,Bowler,Leg Spin,India,No,33,Auction Pool,74,38,77,66,59,-,Team Player,Googly Bowler,Good,73,5.97,77,0.0,0.75,0,Fit,-,1.0
+P380,Vishal Nishaad,Bowler,Leg Spin,India,No,21,Auction Pool,71,43,74,66,73,82,Ambitious,Mystery Spin Prospect,Good,63,8.39,66,0.0,0.5,0,Fit,Wonderkid,1.0
+P381,Sarthak Ranjaun,Batsman,Opener,India,No,29,Auction Pool,72,77,28,67,82,76,Team Player,Delhi Opener,Good,63,6.01,64,0.0,0.5,0,Fit,-,1.0
+P382,Daksh Kamraa,All-Rounder,Batting AR,India,No,22,Auction Pool,71,73,66,65,92,80,Team Player,Young Finisher,Good,73,6.24,59,0.0,0.5,0,Fit,-,1.0
+P383,Aman Hakim Khaun,All-Rounder,Pace AR,India,No,30,Auction Pool,75,74,72,72,78,79,Team Player,Power Finisher,Good,68,7.3,63,0.0,0.75,0,Fit,-,1.0
+P384,Macneil Noronhaa,All-Rounder,Spin AR,India,No,27,Auction Pool,72,71,69,70,82,78,Team Player,Karnataka T20 Hitter,Good,63,6.05,60,0.0,0.5,0,Fit,-,1.0
+P385,Dian Forestere,All-Rounder,Pace AR,South Africa,Yes,26,Auction Pool,76,74,76,75,78,83,Team Player,SA Domestic Powerhouse,Neutral,59,7.79,63,0.0,1.0,0,Fit,-,1.0
+P386,Priyam Garge,Batsman,Middle Order,India,No,26,Auction Pool,75,79,30,67,59,81,Leader,Former U19 Captain,Good,76,6.53,69,0.0,0.75,0,Fit,-,1.0
+P387,Virat Singha,Batsman,Middle Order,India,No,29,Auction Pool,74,77,18,68,72,78,Team Player,Jharkhand Left-Hander,Good,72,6.5,76,0.0,0.75,0,Fit,-,1.0
+P388,Saurabh Tiwarie,Batsman,Middle Order,India,No,37,Auction Pool,74,79,21,72,61,-,Calm,Veteran Left-Hander,Neutral,55,8.13,60,0.0,0.75,0,Fit,-,1.0
+P389,Mandeep Singha,Batsman,Middle Order,India,No,35,Auction Pool,75,78,22,72,70,-,Team Player,Experienced Floater,Good,66,7.56,81,0.0,0.75,0,Fit,-,1.0
+P390,Gurkeerat Mann,All-Rounder,Batting AR,India,No,36,Auction Pool,74,75,66,70,76,-,Team Player,Utility Batter,Neutral,57,8.59,59,0.0,0.75,0,Fit,-,1.0
+P391,Shivam Singha,Batsman,Opener,India,No,29,Auction Pool,73,76,38,66,93,77,Team Player,Aggressive Opener,Neutral,59,8.33,60,0.0,0.75,0,Fit,-,1.0
+P392,Akash Vashishte,All-Rounder,Spin AR,India,No,31,Auction Pool,74,72,74,74,82,-,Team Player,Himachal Finisher,Neutral,56,8.39,64,0.0,0.75,0,Fit,-,1.0
+P393,Mayank Dagare,All-Rounder,Spin AR,India,No,30,Auction Pool,76,73,73,73,68,79,Fitness Freak,Economical Left-Arm Spin,Good,67,6.99,82,0.0,1.0,0,Fit,Fitness Freak,0.45
+P394,Hrithik Shokeene,All-Rounder,Spin AR,India,No,26,Auction Pool,75,73,74,74,76,81,Team Player,Tall Off-Spinner,Good,63,8.27,74,0.0,0.75,0,Fit,-,1.0
+P395,Manoj Bhandagey,All-Rounder,Pace AR,India,No,28,Auction Pool,75,75,74,70,77,80,Team Player,Left-Handed Finisher,Good,70,8.27,73,0.0,0.75,0,Fit,-,1.0
+P396,Rajan Kumra,Bowler,Left-Arm Pace,India,No,30,Auction Pool,74,37,76,71,72,78,Workhorse,Uttarakhand Quick,Good,67,6.97,63,0.0,0.75,0,Fit,-,1.0
+P397,Saurav Chauhaan,Batsman,Finisher,India,No,26,Auction Pool,75,78,38,67,93,81,Ambitious,Gujarat Six-Hitter,Neutral,55,7.99,72,0.0,0.75,0,Fit,-,1.0
+P398,Swastik Chikaara,Batsman,Opener,India,No,21,Auction Pool,75,79,33,67,93,86,Big Ego,UP T20 Six Machine,Good,70,8.36,71,0.0,0.75,0,Fit,Wonderkid,1.0
+P399,Rizwan Choudhry,Bowler,Right-Arm Pace,India,No,25,Auction Pool,72,38,76,64,72,79,Workhorse,Domestic Seamer,Good,60,6.69,57,0.0,0.5,0,Fit,-,1.0
+P400,Shivalik Sharmma,All-Rounder,Batting AR,India,No,28,Auction Pool,74,76,70,68,92,79,Team Player,Baroda Left-Hander,Good,63,8.06,60,0.0,0.75,0,Fit,-,1.0
+P401,Nitin Menone,Wicketkeeper,Middle WK,India,No,24,Auction Pool,71,74,18,74,94,79,Team Player,Kerala Keeper,Good,73,8.53,63,0.0,0.5,0,Fit,-,1.0
+P402,Vivrant Sharmma,All-Rounder,Batting AR,India,No,27,Auction Pool,75,76,70,70,75,81,Team Player,J&K Left-Hander & Leg-Spin,Good,63,8.09,77,0.0,0.75,0,Fit,-,1.0
+P403,Sanvir Gill,Batsman,Top Order,India,No,23,Auction Pool,72,74,25,66,69,81,Team Player,Classical Youngster,Good,60,6.46,62,0.0,0.5,0,Fit,-,1.0
+P404,Kartikeya Singha,Bowler,Left-Arm Wrist Spin,India,No,29,Auction Pool,76,32,80,74,77,79,Team Player,Dual-Action Spinner,Good,73,6.2,79,0.0,1.0,0,Fit,-,1.0
+P405,Pulkit Narang,Bowler,Off Spin,India,No,32,Auction Pool,74,28,79,64,74,-,Calm,Economical Offie,Good,60,5.91,74,0.0,0.75,0,Fit,-,1.0
+P406,Shreyas Chavaun,Bowler,Right-Arm Pace,India,No,23,Auction Pool,72,23,75,67,56,80,Workhorse,Maharashtra Quick,Good,71,5.8,72,0.0,0.5,0,Fit,-,1.0
+P407,Pukhraj Manne,Batsman,Middle Order,India,No,25,Auction Pool,73,76,22,68,80,80,Team Player,Punjab Left-Hander,Good,60,5.97,68,0.0,0.75,0,Fit,-,1.0
+P408,Avanish Rao Aravelly,Wicketkeeper,Finisher WK,India,No,21,Auction Pool,73,74,19,79,74,83,Ambitious,U19 Power Keeper,Good,79,8.17,61,0.0,0.75,0,Fit,Wonderkid,1.0
+P409,Uday Sahaaran,Batsman,Anchor,India,No,22,Auction Pool,74,78,20,69,80,84,Leader,U19 World Cup Captain,Good,76,7.44,71,0.0,0.75,0,Fit,Wonderkid,1.0
+P410,Sachin Dhaas,Batsman,Middle Order,India,No,21,Auction Pool,74,78,27,69,62,85,Calm,Clutch U19 Finisher,Good,60,8.02,72,0.0,0.75,0,Fit,Wonderkid,1.0
+P411,Saumy Pandeye,Bowler,Left-Arm Spin,India,No,22,Auction Pool,74,37,78,70,77,85,Calm,Economical Left-Arm Spin,Good,62,7.45,80,0.0,0.75,0,Fit,Wonderkid,1.0
+P412,Murugan Abhishek,All-Rounder,Spin AR,India,No,22,Auction Pool,73,72,70,71,91,83,Team Player,Hyderabad Off-Spin AR,Good,77,6.16,67,0.0,0.75,0,Fit,-,1.0
+P413,Priyanshu Moliyaa,All-Rounder,Spin AR,India,No,22,Auction Pool,73,73,70,67,92,82,Team Player,Baroda All-Rounder,Good,73,6.31,59,0.0,0.75,0,Fit,-,1.0
+P414,Raj Limbanie,Bowler,Swing Pace,India,No,21,Auction Pool,74,32,77,71,86,85,Workhorse,U19 Outswing Bowler,Neutral,59,7.89,69,0.0,0.75,0,Fit,Wonderkid,1.0
+P415,Aaradhya Shuklla,Bowler,Right-Arm Pace,India,No,21,Auction Pool,72,29,76,65,65,82,Team Player,Accurate Young Seamer,Good,75,8.1,59,0.0,0.5,0,Fit,-,1.0
+P416,Adarsh Singha,Batsman,Opener,India,No,21,Auction Pool,73,77,32,73,76,83,Ambitious,Aggressive Left-Hand Opener,Good,61,7.74,65,0.0,0.75,0,Fit,-,1.0
+P417,Rudra Patell,Batsman,Top Order,India,No,22,Auction Pool,72,76,26,71,81,81,Team Player,Gujarat Stylish Bat,Neutral,55,6.88,58,0.0,0.5,0,Fit,-,1.0
+P418,Harnoor Pannuu,Batsman,Opener,India,No,24,Auction Pool,74,79,23,68,83,82,Team Player,Punjab Classical Opener,Good,67,7.33,70,0.0,0.75,0,Fit,-,1.0
+P419,Angad Bawa Jr,Bowler,Right-Arm Pace,India,No,23,Auction Pool,71,25,76,66,65,79,Workhorse,North Zone Quick,Good,69,8.04,58,0.0,0.5,0,Fit,-,1.0
+P420,Vicky Ostwal Jr,Bowler,Left-Arm Spin,India,No,21,Auction Pool,71,23,75,69,75,80,Team Player,Maharashtra Spinner,Good,63,6.01,59,0.0,0.5,0,Fit,-,1.0
+P421,Vivaan Dutta,Batsman,Top Order,India,No,27,Auction Pool,70,73,30,68,81,73,Calm,Gap Finder,Neutral,57,8.44,72,0.0,0.5,0,Fit,-,1.0
+P422,Chetan Mittal,Batsman,Opener,India,No,28,Auction Pool,75,77,28,68,90,-,Team Player,Death Finisher,Neutral,55,8.44,73,0.0,0.75,0,Fit,-,1.0
+P423,Mohit Banerjee,All-Rounder,Spin AR,India,No,24,Auction Pool,69,68,66,68,69,72,Workhorse,Economical Spin AR,Neutral,58,6.38,64,0.0,0.5,0,Fit,-,1.0
+P424,Andile Fortuine,Batsman,Top Order,South Africa,Yes,32,Auction Pool,75,78,31,67,81,-,Professional,Powerplay Aggressor,Good,78,6.54,77,0.0,0.75,0,Fit,Late Bloomer,0.7
+P425,Devansh Pawar,Bowler,Leg Spin,India,No,23,Auction Pool,72,31,76,67,61,77,Calm,Flight & Turn,Neutral,56,7.4,69,0.0,0.5,0,Fit,Late Bloomer,0.7
+P426,Siddharth Brar,Batsman,Anchor,India,No,23,Auction Pool,68,73,22,68,69,78,Ambitious,Gap Finder,Neutral,55,6.05,66,0.0,0.3,0,Fit,Injury Prone,1.35
+P427,Sandeep Shekhawat,Wicketkeeper,Opener WK,India,No,26,Auction Pool,63,67,17,68,73,65,Workhorse,Powerplay WK,Neutral,55,6.28,54,0.0,0.3,0,Fit,-,1.0
+P428,Ishaan Gupta,Batsman,Middle Order,India,No,18,Auction Pool,68,72,20,61,61,74,Ambitious,Spin Specialist,Good,64,7.12,65,0.0,0.3,0,Fit,-,1.0
+P429,Ebadot Hossaine,Wicketkeeper,Finisher WK,Bangladesh,Yes,20,Auction Pool,74,76,11,80,87,87,Team Player,Composed Finisher WK,Good,67,6.84,64,0.0,0.75,0,Fit,-,1.0
+P430,Rishabh Jadhav,Batsman,Middle Order,India,No,21,Auction Pool,65,70,29,63,72,76,Team Player,Spin Specialist,Neutral,56,7.03,58,0.0,0.3,0,Fit,-,1.0
+P431,Mohit Verma,Batsman,Finisher,India,No,32,Auction Pool,69,73,25,65,86,-,Workhorse,Gap Finder,Neutral,56,7.91,58,0.0,0.5,0,Fit,-,1.0
+P432,Zak Randelle,Wicketkeeper,Middle WK,New Zealand,Yes,25,Auction Pool,68,68,11,74,81,72,Team Player,Aggressive Keeper-Bat,High,80,6.96,70,0.0,0.3,0,Fit,-,1.0
+P433,Callum Bartelette,Bowler,Left-Arm Spin,Australia,Yes,23,Auction Pool,73,46,76,63,58,79,Workhorse,Flight & Turn,Good,67,6.97,74,0.0,0.75,0,Fit,-,1.0
+P434,Akshay Gaikwad,Wicketkeeper,Finisher WK,India,No,20,Auction Pool,71,75,20,75,88,77,Calm,Composed Finisher WK,Good,62,6.64,71,0.0,0.5,0,Fit,-,1.0
+P435,Abhishek Mittal,Batsman,Opener,India,No,22,Auction Pool,69,74,19,61,86,78,Mercenary,Pull Shot Specialist,Good,71,7.7,72,0.0,0.5,0,Fit,Fitness Freak,0.45
+P436,Hardik Chatterjee,Batsman,Anchor,India,No,22,Auction Pool,76,79,21,69,63,84,Team Player,Pull Shot Specialist,Good,60,8.06,67,0.0,1.0,0,Fit,Fitness Freak,0.45
+P437,Pratik Gill,Wicketkeeper,Finisher WK,India,No,25,Auction Pool,66,67,10,70,72,70,Workhorse,Lightning Stumper,Good,76,6.37,64,0.0,0.3,0,Fit,-,1.0
+P438,Arjun Sawant,Bowler,Right-Arm Pace,India,No,29,Auction Pool,66,48,69,60,75,-,Team Player,Flight & Turn,Good,78,6.04,53,0.0,0.3,0,Fit,-,1.0
+P439,Jaker Ranaa,Batsman,Finisher,Bangladesh,Yes,26,Auction Pool,67,72,35,62,95,73,Team Player,Death Finisher,Good,63,7.08,68,0.0,0.3,0,Fit,-,1.0
+P440,Ankit Parmar,Bowler,Death Pace,India,No,19,Auction Pool,71,22,76,68,81,80,Workhorse,Economical Dart,Neutral,59,7.39,60,0.0,0.5,0,Fit,-,1.0
+P441,Utkarsh Malhotra,Batsman,Top Order,India,No,28,Auction Pool,71,73,21,70,67,-,Team Player,Clean Striker,Good,72,8.26,67,0.0,0.5,0,Fit,-,1.0
+P442,Will Robinsone,All-Rounder,Batting AR,New Zealand,Yes,24,Auction Pool,72,75,65,67,83,75,Team Player,Utility All-Rounder,Good,73,7.12,76,0.0,0.5,0,Fit,-,1.0
+P443,Zak Pringlee,Batsman,Top Order,New Zealand,Yes,18,Auction Pool,71,74,26,65,62,83,Team Player,Technical Anchor,Good,74,7.71,75,0.0,0.5,0,Fit,-,1.0
+P444,Chris Lawrense,Bowler,Mystery Spin,England,Yes,23,Auction Pool,76,34,78,68,76,81,Calm,Economical Dart,Good,77,5.94,68,0.0,1.0,0,Fit,Late Bloomer,0.7
+P445,Chirag Sawant,All-Rounder,Bowling AR,India,No,27,Auction Pool,64,58,67,62,68,67,Team Player,Pinch Hitter,Good,65,6.67,58,0.0,0.3,0,Fit,Fitness Freak,0.45
+P446,Mehidy Alie,Bowler,Left-Arm Pace,Bangladesh,Yes,26,Auction Pool,72,48,77,69,69,74,Calm,Flight & Turn,Neutral,59,8.53,66,0.0,0.5,0,Fit,-,1.0
+P447,Pratik Rao,All-Rounder,Bowling AR,India,No,22,Auction Pool,72,65,75,70,91,83,Workhorse,Power Finisher & Seam,Good,68,7.61,76,0.0,0.5,0,Fit,-,1.0
+P448,Harsh Bansal,Batsman,Finisher,India,No,30,Auction Pool,73,76,32,70,94,-,Team Player,Pull Shot Specialist,Good,68,7.93,73,0.0,0.75,0,Fit,-,1.0
+P449,Nahid Hasaun,Batsman,Opener,Bangladesh,Yes,21,Auction Pool,72,76,19,64,93,85,Team Player,Powerplay Aggressor,Good,60,6.67,59,0.0,0.5,0,Fit,Wonderkid,1.0
+P450,Tanmay Solanki,All-Rounder,Bowling AR,India,No,26,Auction Pool,73,65,77,72,92,75,Professional,Utility All-Rounder,Good,71,5.88,76,0.0,0.75,0,Fit,-,1.0
+P451,Dan Bessy,Batsman,Anchor,England,Yes,23,Auction Pool,72,75,24,72,65,80,Ambitious,Clean Striker,Neutral,56,5.94,71,0.0,0.5,0,Fit,-,1.0
+P452,Chetan Dhillon,Bowler,Leg Spin,India,No,20,Auction Pool,66,33,69,60,78,74,Calm,Hard-Length Seam,Good,69,6.91,67,0.0,0.3,0,Fit,-,1.0
+P453,Jatin Banerjee,Batsman,Middle Order,India,No,29,Auction Pool,75,77,18,72,69,-,Professional,Clean Striker,Good,70,7.05,79,0.0,0.75,0,Fit,Injury Prone,1.35
+P454,Bhavesh Bhardwaj,Batsman,Top Order,India,No,25,Auction Pool,74,79,36,66,69,80,Team Player,Powerplay Aggressor,Good,66,8.15,64,0.0,0.75,0,Fit,-,1.0
+P455,Ishaan Shekhawat,Batsman,Anchor,India,No,27,Auction Pool,68,72,20,64,58,72,Ambitious,Pull Shot Specialist,Good,67,6.26,54,0.0,0.3,0,Fit,-,1.0
+P456,Shamar Sealese,Batsman,Opener,West Indies,Yes,27,Auction Pool,78,81,25,75,89,84,Team Player,Powerplay Aggressor,Good,61,7.62,71,0.0,1.0,0,Fit,-,1.0
+P457,Ankit Das,Bowler,Leg Spin,India,No,25,Auction Pool,75,38,77,73,85,81,Workhorse,Bouncer Enforcer,Neutral,59,6.28,80,0.0,0.75,0,Fit,Injury Prone,1.35
+P458,Arjun Bishnoi,Batsman,Middle Order,India,No,18,Auction Pool,73,75,25,69,77,80,Ambitious,Powerplay Aggressor,High,80,7.8,67,0.0,0.75,0,Fit,Fitness Freak,0.45
+P459,Mohit Mittal,Bowler,Left-Arm Pace,India,No,25,Auction Pool,69,44,73,61,79,71,Professional,Economical Dart,Good,66,6.51,68,0.0,0.5,0,Fit,-,1.0
+P460,Arjun Agarwal,Bowler,Swing Pace,India,No,25,Auction Pool,63,36,67,55,80,68,Team Player,Hard-Length Seam,Good,73,5.82,51,0.0,0.3,0,Fit,-,1.0
+P461,Hardik Patil,Wicketkeeper,Opener WK,India,No,24,Auction Pool,71,73,18,77,89,74,Calm,Composed Finisher WK,Good,74,6.64,65,0.0,0.5,0,Fit,-,1.0
+P462,Mayank Virk,All-Rounder,Bowling AR,India,No,32,Auction Pool,68,64,72,68,78,-,Big Ego,Power Finisher & Seam,Good,63,6.71,73,0.0,0.3,0,Fit,-,1.0
+P463,Milan Madushane,Batsman,Opener,Sri Lanka,Yes,21,Auction Pool,71,75,26,67,74,82,Big Ego,Pull Shot Specialist,Neutral,59,7.94,72,0.0,0.5,0,Fit,-,1.0
+P464,Khaled Emone,All-Rounder,Bowling AR,Bangladesh,Yes,29,Auction Pool,74,70,78,69,78,-,Team Player,Power Finisher & Seam,Good,76,7.82,63,0.0,0.75,0,Fit,-,1.0
+P465,Alex Lawrense,All-Rounder,Spin AR,England,Yes,23,Auction Pool,75,72,73,73,81,88,Team Player,Utility All-Rounder,Good,67,7.86,72,0.0,0.75,0,Fit,Late Bloomer,0.7
+P466,Tushar Bajwa,Wicketkeeper,Middle WK,India,No,25,Auction Pool,73,77,21,78,76,75,Team Player,Powerplay WK,Good,65,7.72,65,0.0,0.75,0,Fit,-,1.0
+P467,Neeraj Grewal,Wicketkeeper,Opener WK,India,No,22,Auction Pool,69,72,20,72,86,80,Clutch,Aggressive Keeper-Bat,Good,64,8.15,59,0.0,0.5,0,Fit,-,1.0
+P468,Aarav Gill,Wicketkeeper,Finisher WK,India,No,23,Auction Pool,65,69,12,68,73,73,Workhorse,Lightning Stumper,Good,70,7.87,54,0.0,0.3,0,Fit,-,1.0
+P469,Eshan Verma,All-Rounder,Batting AR,India,No,26,Auction Pool,71,73,62,69,88,75,Ambitious,Pinch Hitter,Neutral,57,6.79,63,0.0,0.5,0,Fit,-,1.0
+P470,Akshay Mishra,Batsman,Finisher,India,No,25,Auction Pool,69,73,31,64,79,72,Ambitious,Powerplay Aggressor,Good,63,6.62,72,0.0,0.5,0,Fit,-,1.0
+P471,Yash Shekhawat,Batsman,Anchor,India,No,19,Auction Pool,69,71,33,69,78,79,Workhorse,Technical Anchor,Good,73,8.44,72,0.0,0.5,0,Fit,-,1.0
+P472,Tarun Kadam,Wicketkeeper,Finisher WK,India,No,23,Auction Pool,67,67,17,69,86,74,Calm,Composed Finisher WK,Neutral,58,6.87,73,0.0,0.3,0,Fit,-,1.0
+P473,Chirag Rathore,All-Rounder,Bowling AR,India,No,24,Auction Pool,71,65,75,71,72,75,Team Player,Power Finisher & Seam,Neutral,59,6.76,62,0.0,0.5,0,Fit,Fitness Freak,0.45
+P474,Jaker Murtazaa,Bowler,Death Pace,Bangladesh,Yes,33,Auction Pool,74,40,79,70,75,-,Calm,Slower Ball Master,Good,77,7.98,64,0.0,0.75,0,Fit,-,1.0
+P475,Callum Beardmane,Batsman,Anchor,Australia,Yes,26,Auction Pool,73,78,28,71,68,78,Team Player,Spin Specialist,Good,75,5.81,59,0.0,0.75,0,Fit,-,1.0
+P476,Gideon Fortuine,Wicketkeeper,Middle WK,South Africa,Yes,18,Auction Pool,73,75,13,75,88,86,Workhorse,Powerplay WK,Good,79,7.17,63,0.0,0.75,0,Fit,-,1.0
+P477,Rohan Malhotra,Batsman,Top Order,India,No,25,Auction Pool,77,79,22,71,78,81,Leader,Death Finisher,Good,68,7.0,74,0.0,1.0,0,Fit,-,1.0
+P478,Jaker Emone,Batsman,Middle Order,Bangladesh,Yes,24,Auction Pool,74,79,30,74,59,78,Clutch,Clean Striker,Good,72,7.85,65,0.0,0.75,0,Fit,Late Bloomer,0.7
+P479,Matthew Yusufe,Bowler,Off Spin,South Africa,Yes,25,Auction Pool,69,22,73,59,67,75,Workhorse,New Ball Swing,Neutral,55,5.81,75,0.0,0.5,0,Fit,-,1.0
+P480,Madhav Shetty,Bowler,Right-Arm Pace,India,No,30,Auction Pool,73,45,76,68,77,-,Big Ego,Bouncer Enforcer,Good,64,6.09,62,0.0,0.75,0,Fit,-,1.0
+P481,Devansh Thakur,All-Rounder,Spin AR,India,No,29,Auction Pool,67,65,66,67,69,-,Ambitious,Clutch Partnership Breaker,Good,64,7.08,61,0.0,0.3,0,Fit,-,1.0
+P482,Sahil Reddy,Batsman,Finisher,India,No,31,Auction Pool,65,69,31,63,78,-,Team Player,Powerplay Aggressor,Good,70,7.9,61,0.0,0.3,0,Fit,-,1.0
+P483,Naman Nair,All-Rounder,Bowling AR,India,No,28,Auction Pool,77,72,81,77,75,-,Mercenary,Clutch Partnership Breaker,Good,62,6.39,66,0.0,1.0,0,Fit,Injury Prone,1.35
+P484,Bhavesh Mukherjee,Batsman,Finisher,India,No,21,Auction Pool,68,70,36,60,73,75,Big Ego,Spin Specialist,Neutral,58,7.79,64,0.0,0.3,0,Fit,Injury Prone,1.35
+P485,Ankit Kapoor,Bowler,Left-Arm Spin,India,No,25,Auction Pool,68,47,70,60,71,72,Calm,Bouncer Enforcer,Good,79,7.54,70,0.0,0.3,0,Fit,-,1.0
+P486,Rohan Kulkarni,All-Rounder,Batting AR,India,No,18,Auction Pool,70,71,61,70,88,80,Team Player,Utility All-Rounder,Neutral,55,7.73,56,0.0,0.5,0,Fit,-,1.0
+P487,Rajat Kulkarni,Wicketkeeper,Opener WK,India,No,20,Auction Pool,72,75,17,76,73,77,Ambitious,Aggressive Keeper-Bat,Good,72,7.13,65,0.0,0.5,0,Fit,Late Bloomer,0.7
+P488,Bhavesh Subramanian,Bowler,Leg Spin,India,No,21,Auction Pool,75,26,78,73,74,85,Team Player,Flight & Turn,Good,68,6.08,81,0.0,0.75,0,Fit,-,1.0
+P489,Sandeep Jadhav,Batsman,Middle Order,India,No,21,Auction Pool,69,73,37,67,71,75,Ambitious,Powerplay Aggressor,Neutral,58,7.81,70,0.0,0.5,0,Fit,-,1.0
+P490,Kunal Garg,Wicketkeeper,Opener WK,India,No,29,Auction Pool,66,66,14,68,73,-,Team Player,Aggressive Keeper-Bat,Good,70,7.51,57,0.0,0.3,0,Fit,Late Bloomer,0.7
+P491,Dhruv Das,Bowler,Left-Arm Pace,India,No,26,Auction Pool,75,46,79,65,67,81,Leader,Hard-Length Seam,Good,66,6.63,73,0.0,0.75,0,Fit,-,1.0
+P492,Pranav Sodhi,All-Rounder,Batting AR,India,No,18,Auction Pool,71,72,63,68,74,82,Big Ego,Utility All-Rounder,Good,77,6.73,71,0.0,0.5,0,Fit,-,1.0
+P493,Madhav Shinde,Bowler,Swing Pace,India,No,26,Auction Pool,73,22,75,70,62,78,Team Player,Flight & Turn,Good,73,7.18,79,0.0,0.75,0,Fit,-,1.0
+P494,Soumya Dhruvo,All-Rounder,Pace AR,Bangladesh,Yes,19,Auction Pool,69,69,69,64,91,79,Big Ego,Utility All-Rounder,Neutral,58,7.6,62,0.0,0.5,0,Fit,-,1.0
+P495,Rajat Kapoor,Bowler,Left-Arm Spin,India,No,27,Auction Pool,71,36,75,65,84,75,Team Player,Bouncer Enforcer,Neutral,56,8.08,59,0.0,0.5,0,Fit,-,1.0
+P496,Devansh Sawant,Batsman,Middle Order,India,No,26,Auction Pool,71,73,27,66,79,77,Calm,Powerplay Aggressor,Good,65,7.87,69,0.0,0.5,0,Fit,-,1.0
+P497,Gaurav Rathore,Batsman,Finisher,India,No,22,Auction Pool,71,73,19,71,95,83,Ambitious,Spin Specialist,Neutral,59,7.61,77,0.0,0.5,0,Fit,-,1.0
+P498,Sahil Malhotra,All-Rounder,Batting AR,India,No,26,Auction Pool,67,70,61,64,87,71,Team Player,Power Finisher & Seam,Good,63,6.84,54,0.0,0.3,0,Fit,-,1.0
+P499,Rohan Brar,Bowler,Left-Arm Spin,India,No,33,Auction Pool,72,32,75,69,80,-,Mercenary,Flight & Turn,Good,67,6.56,71,0.0,0.5,0,Fit,-,1.0
+P500,Manish Thakur,Batsman,Opener,India,No,20,Auction Pool,72,77,33,66,88,80,Team Player,Gap Finder,High,80,6.12,62,0.0,0.5,0,Fit,-,1.0

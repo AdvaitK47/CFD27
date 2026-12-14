@@ -1,0 +1,11 @@
+team_id,team_name,short_code,home_ground,primary_color,secondary_color,titles_won,auction_salary_cap_cr,remaining_purse_cr,current_squad_size,overseas_players,club_wealth_cr,staff_facilities_budget_cr,training_facility_lvl,youth_academy_lvl,analytics_facility_lvl,medical_facility_lvl,fan_base_rating,club_reputation,max_squad_size,max_overseas,slots_available,overseas_slots_available
+T01,Mumbai Paltan,MP,"Wankhede Arena, Mumbai",#004BA0,#D1AB3E,5,130.0,32.6,16,6,480.0,45.0,5,5,5,4,96,95,25,8,9,2
+T02,Bengaluru Royals,BR,"Chinnaswamy Bowl, Bengaluru",#EC1C24,#1C1C1C,2,130.0,14.15,20,7,460.0,42.0,4,4,5,4,98,94,25,8,5,1
+T03,Chennai Lions,CL,"Chepauk Fortress, Chennai",#F9CD05,#005BA9,5,130.0,28.05,19,6,450.0,40.0,4,4,4,5,97,95,25,8,6,2
+T04,Gujarat Giants,GG,"Motera Colosseum, Ahmedabad",#1B2133,#DBBE6E,1,130.0,8.75,22,6,390.0,35.0,4,4,4,4,84,88,25,8,3,2
+T05,Punjab Sardars,PS,"Mullanpur Park, Chandigarh",#ED1B24,#A7A9AC,0,130.0,18.6,19,6,330.0,28.0,3,3,3,3,79,80,25,8,6,2
+T06,Kolkata Knights,KK,"Eden Gardens Park, Kolkata",#3A225D,#B3A123,3,130.0,41.65,17,5,430.0,38.0,4,4,4,4,92,91,25,8,8,3
+T07,Delhi Dukes,DD,"Kotla Stadium, New Delhi",#00008B,#EF1B23,0,130.0,39.5,16,4,370.0,33.0,4,4,4,3,83,83,25,8,9,4
+T08,Lucknow Nawabs,LN,"Ekana Arena, Lucknow",#0057E2,#F28C28,0,130.0,47.45,18,5,380.0,34.0,3,3,4,4,80,82,25,8,7,3
+T09,Sporting Hyderabad,SH,"Uppal Ground, Hyderabad",#FF822A,#1C1C1C,1,130.0,40.15,18,5,385.0,34.0,4,3,4,4,86,86,25,8,7,3
+T10,Royal Rajasthan,RR,"Sawai Mansingh Ground, Jaipur",#EA1A85,#254AA5,1,130.0,27.05,19,5,360.0,32.0,4,5,4,3,85,85,25,8,6,3

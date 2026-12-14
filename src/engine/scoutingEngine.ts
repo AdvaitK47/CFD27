@@ -1,0 +1,876 @@
+import {
+  dayToDateString,
+  executeSql,
+  loadAllStateFromDb,
+  queryOne,
+  recomputeAndSaveTeamCountsInDb,
+} from '../db/database';
+import { getScoutAssignmentCost, isScoutRole } from './financeEngine';
+import { findNearestAvailableJerseyNumber } from './squadEngine';
+import type {
+  Coach,
+  PlayerArchetype,
+  PlayerRole,
+  ScoutAssignment,
+  ScoutProspect,
+  Team,
+} from '../types/game';
+
+export const INDIA_REGIONS = ['India'] as const;
+
+const INDIA_NAME_POOL_KEYS = [
+  'Mumbai & West India',
+  'Delhi & North India',
+  'Chennai & South India',
+  'Karnataka & Deccan',
+  'Punjab & Haryana',
+  'Bengal & East India',
+] as const;
+
+export const OVERSEAS_COUNTRIES = [
+  'Australia',
+  'England',
+  'South Africa',
+  'New Zealand',
+  'West Indies',
+  'Sri Lanka',
+  'Afghanistan',
+  'Bangladesh',
+] as const;
+
+export const ALL_SCOUT_REGIONS = [...INDIA_REGIONS, ...OVERSEAS_COUNTRIES] as const;
+
+export const TARGET_SCOUT_PROFILES = [
+  'Batsman',
+  'Bowler',
+  'Wicketkeeper',
+  'All-Rounder',
+] as const;
+
+const REGIONAL_NAMES: Record<string, { first: string[]; last: string[] }> = {
+  'Mumbai & West India': {
+    first: ['Aarav', 'Prathamesh', 'Siddhesh', 'Omkar', 'Tanush', 'Yash', 'Rudra', 'Mihir', 'Dev', 'Vedant'],
+    last: ['Sawant', 'Kulkarni', 'Deshmukh', 'Jadhav', 'Patil', 'Bhosale', 'Gokhale', 'Panchal', 'Solanki', 'More'],
+  },
+  'Delhi & North India': {
+    first: ['Arjun', 'Raghav', 'Kabir', 'Kunal', 'Vansh', 'Harsh', 'Ayush', 'Parth', 'Nikhil', 'Samar'],
+    last: ['Bhatia', 'Malhotra', 'Chauhan', 'Tyagi', 'Sehgal', 'Rawat', 'Tiwari', 'Verma', 'Bisht', 'Khanna'],
+  },
+  'Chennai & South India': {
+    first: ['Karthik', 'Pranav', 'Vishnu', 'Surya', 'Adithya', 'Rohan', 'Nitin', 'Harish', 'Sai', 'Dinesh'],
+    last: ['Subramanian', 'Natarajan', 'Sundaram', 'Venkataraman', 'Krishnamurthy', 'Raghavan', 'Anand', 'Murali', 'Prakash', 'Sridhar'],
+  },
+  'Karnataka & Deccan': {
+    first: ['Samarth', 'Darshan', 'Pranav', 'Nihal', 'Akash', 'Tejas', 'Chinmay', 'Shreyas', 'Kiran', 'Anirudh'],
+    last: ['Gowda', 'Hegde', 'Kamat', 'Rao', 'Naidu', 'Reddy', 'Bhat', 'Shetty', 'Murthy', 'Kamble'],
+  },
+  'Punjab & Haryana': {
+    first: ['Harpreet', 'Gurbaz', 'Simran', 'Manjot', 'Yuvraj', 'Armaan', 'Sahil', 'Jaskaran', 'Prabh', 'Anmol'],
+    last: ['Gill', 'Sandhu', 'Sidhu', 'Dhillon', 'Brar', 'Hooda', 'Sangwan', 'Bains', 'Grewal', 'Mann'],
+  },
+  'Bengal & East India': {
+    first: ['Subham', 'Aniket', 'Ritwik', 'Soumya', 'Debjit', 'Abhimanyu', 'Sayan', 'Arka', 'Ayan', 'Rishabh'],
+    last: ['Chatterjee', 'Banerjee', 'Sengupta', 'Das', 'Mondal', 'Roy', 'Bose', 'Dutta', 'Porel', 'Ghosh'],
+  },
+  Australia: {
+    first: ['Lachlan', 'Cooper', 'Hamish', 'Riley', 'Callum', 'Xavier', 'Noah', 'Oliver', 'Darcy', 'Brodie'],
+    last: ['Connolly', 'Beardman', 'Dixon', 'Sutherland', 'Kellaway', 'McSweeney', 'Hardie', 'Bartlett', 'Morris', 'Fraser'],
+  },
+  England: {
+    first: ['Rehan', 'Jacob', 'Tom', 'Sonny', 'Jamie', 'Harry', 'Ben', 'George', 'Eddie', 'Dan'],
+    last: ['Bethell', 'Banton', 'Mousley', 'Cox', 'Rew', 'Hull', 'Turner', 'Potts', 'Pennington', 'Lawes'],
+  },
+  'South Africa': {
+    first: ['Kwena', 'Dewald', 'Tristan', 'Lhuan-dre', 'Matthew', 'Marco', 'Nandre', 'Corbin', 'Jason', 'Rubin'],
+    last: ['Maphaka', 'Brevis', 'Stubbs', 'Pretorius', 'Breetzke', 'Hermann', 'Bosch', 'Burger', 'Coetzee', 'Van Wyk'],
+  },
+  'New Zealand': {
+    first: ['Rachin', 'Zak', 'Muhammad', 'Will', 'Finn', 'Dean', 'Tim', 'Nathan', 'Ben', 'Henry'],
+    last: ['Foulkes', 'O’Rourke', 'Sears', 'Foxcroft', 'Clarkson', 'Hay', 'Mariu', 'Pringle', 'Ashok', 'Gibson'],
+  },
+  'West Indies': {
+    first: ['Jewel', 'Shamar', 'Keacy', 'Alick', 'Matthew', 'Jayden', 'Ramon', 'Kevin', 'Nyeem', 'Teddy'],
+    last: ['Andrew', 'Springer', 'Carty', 'Athanaze', 'Forde', 'Seales', 'Simmonds', 'Wickham', 'Young', 'Bishop'],
+  },
+  'Sri Lanka': {
+    first: ['Dunith', 'Matheesha', 'Shevon', 'Pavan', 'Chamindu', 'Nuwan', 'Vishen', 'Milan', 'Dinura', 'Kamil'],
+    last: ['Wellalage', 'Daniel', 'Rathnayake', 'Wickramasinghe', 'Halambage', 'Thushara', 'Mishara', 'Kalupahana', 'Liyanage', 'Madushka'],
+  },
+  Afghanistan: {
+    first: ['Allah', 'Sediqullah', 'Bilal', 'Nangeyalia', 'Zubaid', 'Noor', 'Ijaz', 'Khalil', 'Izharulhaq', 'Fareed'],
+    last: ['Ghazanfar', 'Atal', 'Sami', 'Kharote', 'Akbari', 'Gurbaz', 'Zadran', 'Ahmadzai', 'Naveed', 'Shinwari'],
+  },
+  Bangladesh: {
+    first: ['Tanzim', 'Towhid', 'Rishad', 'Parvez', 'Jishan', 'Nahid', 'Mahfuzur', 'Ariful', 'Shohag', 'Shamim'],
+    last: ['Hridoy', 'Hossain', 'Hasan', 'Emon', 'Alam', 'Rana', 'Rabbi', 'Islam', 'Patwari', 'Sarkar'],
+  },
+};
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function pick<T>(arr: readonly T[], rng: () => number): T {
+  return arr[Math.floor(rng() * arr.length) % arr.length];
+}
+
+function mapProfileToRoleAndArchetype(
+  profile: string,
+  rng: () => number
+): { role: PlayerRole; sub_role: string; archetype: PlayerArchetype } {
+  switch (profile) {
+    case 'Batsman': {
+      const choice = pick(
+        [
+          { sub_role: 'Opener', archetype: 'Powerplay Attacker' as const },
+          { sub_role: 'Top Order', archetype: 'Anchor' as const },
+          { sub_role: 'Finisher', archetype: 'Power Hitter / Finisher' as const },
+          { sub_role: 'Middle Order', archetype: 'Radical 360' as const },
+        ],
+        rng
+      );
+      return { role: 'Batsman', ...choice };
+    }
+    case 'Bowler': {
+      const choice = pick(
+        [
+          { sub_role: 'Fast Bowler', archetype: 'Powerplay Bowler' as const },
+          { sub_role: 'Death Pacer', archetype: 'Death Bowler' as const },
+          { sub_role: 'Leg Spinner', archetype: 'Middle-Overs Spinner' as const },
+          { sub_role: 'Right-Arm Fast', archetype: 'All-Phase Pace' as const },
+        ],
+        rng
+      );
+      return { role: 'Bowler', ...choice };
+    }
+    case 'Wicketkeeper':
+      return {
+        role: 'Wicketkeeper',
+        sub_role: 'WK-Batsman',
+        archetype: pick(['Powerplay Attacker', 'Anchor', 'Power Hitter / Finisher'], rng),
+      };
+    case 'All-Rounder':
+      return pick(
+        [
+          { role: 'All-Rounder' as const, sub_role: 'Pace AR', archetype: 'Pace All-Rounder' as const },
+          { role: 'All-Rounder' as const, sub_role: 'Spin AR', archetype: 'Spin All-Rounder' as const },
+        ],
+        rng
+      );
+    default:
+      return { role: 'Batsman', sub_role: 'Middle Order', archetype: 'Anchor' };
+  }
+}
+
+export function getYouthRunwayLabel(age: number, overall: number, potential: number): string {
+  if (overall <= 60 || potential <= 67) return 'Low Ceiling';
+  if (age <= 19) return '6–8 Yr Runway';
+  if (age <= 21) return '4–5 Yr Runway';
+  return '1–3 Yr Runway';
+}
+
+function generateScoutNameForRegion(
+  region: string,
+  usedNames: Set<string>,
+  rng: () => number
+): { name: string; nationality: string; is_overseas: boolean } {
+  const isIndia = region === 'India';
+  const poolKey = isIndia ? pick(INDIA_NAME_POOL_KEYS, rng) : region;
+  const book = REGIONAL_NAMES[poolKey] ?? REGIONAL_NAMES['Mumbai & West India'];
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const first = pick(book.first, rng);
+    const last = pick(book.last, rng);
+    const fullName = `${first} ${last}`;
+    if (!usedNames.has(fullName)) {
+      usedNames.add(fullName);
+      return {
+        name: fullName,
+        nationality: isIndia ? 'India' : region,
+        is_overseas: !isIndia,
+      };
+    }
+  }
+  const fallback = `${pick(book.first, rng)} ${pick(book.last, rng)} Jr`;
+  usedNames.add(fallback);
+  return {
+    name: fallback,
+    nationality: isIndia ? 'India' : region,
+    is_overseas: !isIndia,
+  };
+}
+
+export function generateProspectsForAssignment({
+  assignment,
+  scout,
+  youthAcademyLvl,
+  analyticsLvl,
+  existingNames,
+  rng = Math.random,
+}: {
+  assignment: ScoutAssignment;
+  scout: Coach;
+  youthAcademyLvl: number;
+  analyticsLvl: number;
+  existingNames: Set<string>;
+  rng?: () => number;
+}): ScoutProspect[] {
+  const count = 4 + Math.floor(rng() * 4); // 4 to 7 prospects
+  const matchRate = 0.65 + (clamp(scout.experience_num, 1, 5) - 1) * 0.0375; // 65% to 80%
+
+  const baseDudByQuality: Record<number, number> = {
+    1: 0.74,
+    2: 0.68,
+    3: 0.58,
+    4: 0.40,
+    5: 0.25,
+  };
+  const dudRate = clamp(
+    (baseDudByQuality[clamp(scout.quality_num, 1, 5)] ?? 0.55) - (youthAcademyLvl - 1) * 0.015,
+    0.22,
+    0.75
+  );
+
+  // Build explicit dud mask guaranteeing at least 1 dud per report & proportional mix
+  const isDudList: boolean[] = Array.from({ length: count }, () => rng() < dudRate);
+  if (!isDudList.some(Boolean)) {
+    isDudList[count - 1] = true;
+  }
+  // Ensure even high-dud reports by low scouts match realistic distribution
+  if (scout.quality_num <= 2 && isDudList.filter(Boolean).length < Math.ceil(count * 0.6)) {
+    isDudList[0] = true;
+    isDudList[1] = true;
+  }
+
+  const results: ScoutProspect[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const isDud = isDudList[i];
+    const { name, nationality, is_overseas } = generateScoutNameForRegion(
+      assignment.region,
+      existingNames,
+      rng
+    );
+
+    const requestedProfile =
+      rng() < matchRate ? assignment.target_role : pick(TARGET_SCOUT_PROFILES, rng);
+    const { role, sub_role, archetype } = mapProfileToRoleAndArchetype(
+      requestedProfile,
+      rng
+    );
+
+    const age = 17 + Math.floor(rng() * 8); // Strictly 17 to 24
+    let overall = 55;
+    let potential = 63;
+    let verdict = 'Below Standard';
+    let aiInterest = 0;
+
+    if (isDud) {
+      overall = 50 + Math.floor(rng() * 11); // 50–60
+      potential = clamp(overall + 4 + Math.floor(rng() * 7), 56, 67);
+      verdict = 'Below Standard';
+      aiInterest = 0;
+    } else if (age <= 19) {
+      // Good Young Teens (17-19): 65-70 OVR, 82-93 ceiling, 6-8 yr runway
+      overall = 65 + Math.floor(rng() * 6);
+      const qBonus = clamp(scout.quality_num - 3, -1, 2);
+      potential = clamp(82 + Math.floor(rng() * 11) + qBonus, 82, 93);
+      verdict = potential >= 88 ? 'Hidden Gem' : 'Raw Teenager';
+      aiInterest =
+        overall >= 67 || potential >= 88 ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * 2);
+    } else if (age <= 21) {
+      // Good Mid-Youth (20-21): 68-72 OVR, 80-89 ceiling, 4-5 yr runway
+      overall = 68 + Math.floor(rng() * 5);
+      const qBonus = clamp(scout.quality_num - 3, -1, 2);
+      potential = clamp(80 + Math.floor(rng() * 9) + qBonus, 80, 89);
+      verdict = potential >= 85 ? 'Hidden Gem' : 'Promising Prospect';
+      aiInterest = potential >= 84 || overall >= 71 ? 2 + Math.floor(rng() * 2) : 1;
+    } else {
+      // Good Mature Youth (22-24): 70-75 OVR, 77-84 ceiling, 1-3 yr runway
+      overall = 70 + Math.floor(rng() * 6);
+      potential = clamp(
+        Math.max(overall + 2, 77 + Math.floor(rng() * 8)),
+        77,
+        84
+      );
+      verdict = 'Ready-Made Depth';
+      aiInterest = overall >= 72 ? 2 + Math.floor(rng() * 3) : Math.floor(rng() * 2);
+    }
+
+    // Uncertainty range based on Scout Judgement (quality_num) + Analytics Lab
+    let potentialDisplay = `${potential}`;
+    if (scout.quality_num <= 3) {
+      const lo = clamp(potential - (6 + Math.floor(rng() * 3)), 50, 94);
+      const hi = clamp(potential + (5 + Math.floor(rng() * 3)), lo + 4, 98);
+      potentialDisplay = `${lo}–${hi}`;
+    } else if (scout.quality_num === 4 || analyticsLvl < 4) {
+      const lo = clamp(potential - 2, 50, 96);
+      const hi = clamp(potential + 2, lo + 2, 99);
+      potentialDisplay = `${lo}–${hi}`;
+    } else {
+      potentialDisplay = `${potential} (Verified)`;
+    }
+
+    // Technical attributes derived cleanly from role & overall
+    let bat = 45;
+    let bowl = 30;
+    const field = clamp(overall - 2 + Math.floor(rng() * 10), 50, 92);
+    const aggression =
+      archetype === 'Radical 360'
+        ? clamp(86 + Math.floor(rng() * 10), 82, 97)
+        : archetype === 'Power Hitter / Finisher' || archetype === 'Powerplay Attacker'
+        ? clamp(76 + Math.floor(rng() * 14), 72, 92)
+        : clamp(58 + Math.floor(rng() * 22), 52, 85);
+
+    if (role === 'Batsman' || role === 'Wicketkeeper') {
+      bat = clamp(overall + 2 + Math.floor(rng() * 5), 45, 95);
+      bowl = clamp(18 + Math.floor(rng() * 22), 12, 45);
+    } else if (role === 'Bowler') {
+      bat = clamp(24 + Math.floor(rng() * 28), 15, 58);
+      bowl = clamp(overall + 2 + Math.floor(rng() * 5), 45, 95);
+    } else {
+      bat = clamp(overall - 2 + Math.floor(rng() * 6), 45, 90);
+      bowl = clamp(overall - 2 + Math.floor(rng() * 6), 45, 90);
+    }
+
+    const attributes = ['Team Player', 'Workhorse', 'Big Match Player', 'Aggressive', 'Leader'];
+    const specials = [
+      'Clean Striker',
+      'Yorker Specialist',
+      'Boundary Hitter',
+      'Wrist Spin Variation',
+      'Express Seam',
+      'Agile Outfielder',
+    ];
+
+    results.push({
+      prospect_id: `PROS-${assignment.assignment_id}-${i + 1}`,
+      assignment_id: assignment.assignment_id,
+      club: assignment.club,
+      name,
+      nationality,
+      is_overseas,
+      age,
+      role,
+      sub_role,
+      archetype,
+      overall,
+      bat,
+      bowl,
+      field,
+      aggression,
+      potential,
+      potential_display: potentialDisplay,
+      attribute: pick(attributes, rng),
+      special_attribute: isDud ? '' : pick(specials, rng),
+      scout_verdict: verdict,
+      ai_interest_count: clamp(aiInterest, 0, 5),
+      status: 'UNREVIEWED',
+    });
+  }
+
+  return results;
+}
+
+export function dispatchScoutAssignmentInDb({
+  staffId,
+  region,
+  targetRole,
+}: {
+  staffId: string;
+  region: string;
+  targetRole: string;
+}): { ok: boolean; message: string } {
+  const state = loadAllStateFromDb();
+  const userTeam = state.teams.find((t) => t.team_id === state.manager.club_id);
+  if (!userTeam) return { ok: false, message: 'Club not found.' };
+
+  const scout = state.coaches.find(
+    (c) => c.staff_id === staffId && c.team === userTeam.team_name && isScoutRole(c.role)
+  );
+  if (!scout) {
+    return { ok: false, message: 'Scout must belong to your staff before dispatching.' };
+  }
+
+  const alreadyBusy = state.scoutAssignments.some(
+    (a) => a.staff_id === staffId && a.status === 'ACTIVE'
+  );
+  if (alreadyBusy) {
+    return { ok: false, message: `${scout.name} is already on an active 90-day assignment.` };
+  }
+
+  const missionCost = getScoutAssignmentCost(region);
+  if (userTeam.club_wealth_cr < missionCost) {
+    return {
+      ok: false,
+      message: `Insufficient Ops Budget to dispatch scout to ${region} (need ₹${missionCost.toFixed(
+        2
+      )} Cr; available ₹${userTeam.club_wealth_cr.toFixed(2)} Cr).`,
+    };
+  }
+
+  const nextWealth = Number((userTeam.club_wealth_cr - missionCost).toFixed(2));
+  executeSql('UPDATE teams SET club_wealth_cr = ? WHERE team_id = ?', [
+    nextWealth,
+    userTeam.team_id,
+  ]);
+
+  const startDay = Number(state.season.current_day);
+  const returnDay = startDay + 90;
+  const startDate = dayToDateString(startDay, state.season.season_number);
+  const returnDate = dayToDateString(returnDay, state.season.season_number);
+  const assignmentId = `SCOUT-${scout.staff_id}-${startDay}-${Date.now()}`;
+
+  executeSql(
+    `INSERT INTO scout_assignments (assignment_id, staff_id, club, region, target_role, start_day, start_date, return_day, return_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
+    [
+      assignmentId,
+      scout.staff_id,
+      userTeam.team_name,
+      region,
+      targetRole,
+      startDay,
+      startDate,
+      returnDay,
+      returnDate,
+    ]
+  );
+
+  return {
+    ok: true,
+    message: `Dispatched ${scout.name} to ${region} (${targetRole}, -₹${missionCost.toFixed(
+      2
+    )} Cr Ops Budget). Report due in 90 days (${returnDate}).`,
+  };
+}
+
+export function processCompletedScoutAssignmentsForDay({
+  day,
+  userClubName,
+  rng = Math.random,
+}: {
+  day: number;
+  userClubName: string;
+  rng?: () => number;
+}): boolean {
+  const state = loadAllStateFromDb();
+  const dueAssignments = state.scoutAssignments.filter(
+    (a) => a.club === userClubName && a.status === 'ACTIVE' && day >= a.return_day
+  );
+  if (dueAssignments.length === 0) return false;
+
+  const userTeam = state.teams.find((t) => t.team_name === userClubName);
+  const existingNames = new Set(state.players.map((p) => p.name));
+  let reportArrived = false;
+
+  for (const a of dueAssignments) {
+    const scout = state.coaches.find((c) => c.staff_id === a.staff_id);
+    if (!scout) {
+      executeSql("UPDATE scout_assignments SET status = 'COMPLETED' WHERE assignment_id = ?", [
+        a.assignment_id,
+      ]);
+      continue;
+    }
+
+    const prospects = generateProspectsForAssignment({
+      assignment: a,
+      scout,
+      youthAcademyLvl: userTeam?.youth_academy_lvl ?? 2,
+      analyticsLvl: userTeam?.analytics_facility_lvl ?? 2,
+      existingNames,
+      rng,
+    });
+
+    executeSql("UPDATE scout_assignments SET status = 'COMPLETED' WHERE assignment_id = ?", [
+      a.assignment_id,
+    ]);
+
+    for (const pr of prospects) {
+      executeSql(
+        `INSERT INTO scout_prospects VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [
+          pr.prospect_id,
+          pr.assignment_id,
+          pr.club,
+          pr.name,
+          pr.nationality,
+          pr.is_overseas ? 1 : 0,
+          pr.age,
+          pr.role,
+          pr.sub_role,
+          pr.archetype,
+          pr.overall,
+          pr.bat,
+          pr.bowl,
+          pr.field,
+          pr.aggression,
+          pr.potential,
+          pr.potential_display,
+          pr.attribute,
+          pr.special_attribute,
+          pr.scout_verdict,
+          pr.ai_interest_count,
+          pr.status,
+        ]
+      );
+    }
+
+    const gemsCount = prospects.filter((p) => p.overall >= 65).length;
+    executeSql(
+      'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, ?, ?, ?, ?, 0, ?)',
+      [
+        `scout-rep-${a.assignment_id}-${day}`,
+        day,
+        `Scout Report Ready: ${scout.name} Returns from ${a.region}`,
+        `${scout.name} completed the 90-day assignment in ${a.region} (${a.target_role}).\nFound ${prospects.length} U24 prospects (${gemsCount} notable prospects, ${prospects.length - gemsCount} below standard). Review them in the Scouting tab — enroll gems in your Youth Academy as Net Practisers or sign them straight to your Senior Squad.`,
+        'SCOUT_REPORT',
+        JSON.stringify({ assignment_id: a.assignment_id }),
+      ]
+    );
+
+    reportArrived = true;
+  }
+
+  return reportArrived;
+}
+
+export function getYouthAcademyCapacity(youthAcademyLvl: number): number {
+  const table = [0, 3, 4, 5, 6, 8];
+  const lvl = Math.max(1, Math.min(5, Number(youthAcademyLvl) || 1));
+  return table[lvl] ?? 4;
+}
+
+export function nominateProspectToAuctionInDb(prospectId: string): {
+  ok: boolean;
+  message: string;
+} {
+  const row = queryOne<Record<string, unknown>>(
+    'SELECT * FROM scout_prospects WHERE prospect_id = ?',
+    [prospectId]
+  );
+  if (!row) return { ok: false, message: 'Prospect record not found.' };
+  if (row.status === 'ADDED_TO_AUCTION') {
+    return { ok: false, message: `${row.name} is already in the Auction Pool.` };
+  }
+  if (row.status === 'PROMOTED') {
+    return { ok: false, message: `${row.name} was already promoted to the senior squad.` };
+  }
+
+  const state = loadAllStateFromDb();
+  const seasonNum = Number(state.season?.season_number ?? 1);
+  const auctionDone = Boolean(state.season?.auction_completed);
+
+  const newPlayerId = `YTH-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+  const ovr = Number(row.overall);
+  const pot = Number(row.potential);
+  const age = Number(row.age);
+  const basePrice = ovr >= 72 ? 0.5 : 0.3;
+  const hiddenNote = age <= 19 && pot >= 86 ? 'Wonderkid' : 'Normal';
+  const jerseyNum = 1 + Math.floor(Math.random() * 98);
+
+  executeSql(
+    `INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [
+      newPlayerId,
+      row.name,
+      row.role,
+      row.sub_role,
+      row.archetype,
+      row.nationality,
+      Number(row.is_overseas),
+      age,
+      'Auction Pool',
+      ovr,
+      Number(row.bat),
+      Number(row.bowl),
+      Number(row.field),
+      Number(row.aggression),
+      pot,
+      row.attribute,
+      row.special_attribute,
+      'Good',
+      75,
+      7.2,
+      58,
+      0.0,
+      basePrice,
+      0,
+      'Fit',
+      hiddenNote,
+      0.85,
+      0,
+      0,
+      0,
+      1,
+      0,
+      99,
+      jerseyNum === 69 ? 70 : jerseyNum,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+    ]
+  );
+
+  executeSql(
+    "UPDATE scout_prospects SET status = 'ADDED_TO_AUCTION' WHERE prospect_id = ?",
+    [prospectId]
+  );
+
+  const aiInterest = Number(row.ai_interest_count || 0);
+  const poolTargetText = auctionDone
+    ? `Season ${seasonNum + 1} Auction Pool`
+    : 'upcoming Auction Pool';
+  return {
+    ok: true,
+    message: `${row.name} (OVR ${ovr}, Age ${age}) added to ${poolTargetText} at ₹${basePrice.toFixed(
+      2
+    )} Cr base price.${
+      aiInterest >= 2 ? ` (${aiInterest} rival scouts also tracking)` : ''
+    }`,
+  };
+}
+
+export function keepProspectInAcademyInDb(prospectId: string): {
+  ok: boolean;
+  message: string;
+} {
+  const state = loadAllStateFromDb();
+  const userTeam = state.teams.find((t) => t.team_id === state.manager.club_id);
+  if (!userTeam) return { ok: false, message: 'Club not found.' };
+
+  const prospect = state.scoutProspects.find((p) => p.prospect_id === prospectId);
+  if (!prospect) return { ok: false, message: 'Prospect record not found.' };
+  if (prospect.status === 'IN_ACADEMY') {
+    return { ok: false, message: `${prospect.name} is already training in your Youth Academy.` };
+  }
+  if (prospect.status !== 'UNREVIEWED') {
+    return { ok: false, message: `${prospect.name} is no longer available to enroll.` };
+  }
+
+  const currentAcademy = state.scoutProspects.filter(
+    (p) => p.club === userTeam.team_name && p.status === 'IN_ACADEMY'
+  );
+  const cap = getYouthAcademyCapacity(userTeam.youth_academy_lvl);
+  if (currentAcademy.length >= cap) {
+    return {
+      ok: false,
+      message: `Youth Academy Net Practisers full (${currentAcademy.length}/${cap} at Academy Level ${userTeam.youth_academy_lvl}). Upgrade Youth Academy or promote/release a net player first.`,
+    };
+  }
+
+  executeSql("UPDATE scout_prospects SET status = 'IN_ACADEMY' WHERE prospect_id = ?", [
+    prospectId,
+  ]);
+  return {
+    ok: true,
+    message: `${prospect.name} (${prospect.age}y, ${prospect.overall} OVR) retained in your Youth Academy as a Net Practiser (${currentAcademy.length + 1}/${cap}).`,
+  };
+}
+
+export function promoteAcademyProspectInDb(prospectId: string): {
+  ok: boolean;
+  message: string;
+} {
+  const state = loadAllStateFromDb();
+  const userTeam = state.teams.find((t) => t.team_id === state.manager.club_id);
+  if (!userTeam) return { ok: false, message: 'Club not found.' };
+
+  const row = queryOne<Record<string, unknown>>(
+    'SELECT * FROM scout_prospects WHERE prospect_id = ?',
+    [prospectId]
+  );
+  if (!row || row.club !== userTeam.team_name) {
+    return { ok: false, message: 'Scouted prospect not found.' };
+  }
+  if (row.status !== 'UNREVIEWED' && row.status !== 'IN_ACADEMY') {
+    return {
+      ok: false,
+      message: `${row.name} is no longer available to sign (${row.status}).`,
+    };
+  }
+
+  const rookieSalary = 0.3;
+  if (userTeam.current_squad_size >= userTeam.max_squad_size) {
+    return {
+      ok: false,
+      message: `Senior squad is full (${userTeam.current_squad_size}/${userTeam.max_squad_size}). Release or trade a player first.`,
+    };
+  }
+  const isOS = Number(row.is_overseas) === 1;
+  if (isOS && userTeam.overseas_players >= userTeam.max_overseas) {
+    return {
+      ok: false,
+      message: `Overseas limit reached (${userTeam.overseas_players}/${userTeam.max_overseas}). Cannot promote overseas net player right now.`,
+    };
+  }
+  if (userTeam.remaining_purse_cr < rookieSalary) {
+    return {
+      ok: false,
+      message: `Need ₹${rookieSalary.toFixed(2)} Cr Purse to sign rookie contract (available ₹${userTeam.remaining_purse_cr.toFixed(2)} Cr).`,
+    };
+  }
+
+  const clubSquad = state.players.filter((p) => p.club === userTeam.team_name);
+  const takenNumbers = new Set(clubSquad.map((p) => Number(p.jersey_number ?? 0)));
+  const jerseyNum = findNearestAvailableJerseyNumber(
+    1 + Math.floor(Math.random() * 98),
+    takenNumbers
+  );
+  const ovr = Number(row.overall);
+  const pot = Number(row.potential);
+  const age = Number(row.age);
+  const hiddenNote = age <= 20 && pot >= 86 ? 'Wonderkid' : 'Normal';
+  const newPlayerId = `ACA-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+  const seasonNum = Number(state.season?.season_number ?? 1);
+
+  executeSql(
+    `INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [
+      newPlayerId,
+      row.name,
+      row.role,
+      row.sub_role,
+      row.archetype,
+      row.nationality,
+      Number(row.is_overseas),
+      age,
+      userTeam.team_name,
+      ovr,
+      Number(row.bat),
+      Number(row.bowl),
+      Number(row.field),
+      Number(row.aggression),
+      pot,
+      row.attribute,
+      row.special_attribute,
+      'High',
+      82,
+      7.4,
+      64,
+      rookieSalary,
+      rookieSalary,
+      3,
+      'Fit',
+      hiddenNote,
+      0.85,
+      0,
+      0,
+      0,
+      1,
+      0,
+      99,
+      jerseyNum,
+      0,
+      1,
+      seasonNum,
+      0,
+      0,
+      1,
+    ]
+  );
+
+  const nextPurse = Number((userTeam.remaining_purse_cr - rookieSalary).toFixed(2));
+  executeSql('UPDATE teams SET remaining_purse_cr = ? WHERE team_id = ?', [
+    nextPurse,
+    userTeam.team_id,
+  ]);
+  recomputeAndSaveTeamCountsInDb(userTeam.team_name);
+  executeSql("UPDATE scout_prospects SET status = 'PROMOTED' WHERE prospect_id = ?", [
+    prospectId,
+  ]);
+
+  return {
+    ok: true,
+    message: `Promoted Academy graduate ${row.name} (${ovr} OVR, #${jerseyNum}) to ${userTeam.short_code} Senior Squad on a ₹${rookieSalary.toFixed(2)} Cr contract!`,
+  };
+}
+
+export function progressAcademyProspectsInDb({
+  teams,
+  coaches,
+  rng = Math.random,
+}: {
+  teams: Team[];
+  coaches: Coach[];
+  rng?: () => number;
+}): { grownCount: number; names: string[] } {
+  const { scoutProspects } = loadAllStateFromDb();
+  const academyList = scoutProspects.filter((p) => p.status === 'IN_ACADEMY');
+  if (academyList.length === 0) return { grownCount: 0, names: [] };
+
+  const teamByName = new Map(teams.map((t) => [t.team_name, t]));
+  let grownCount = 0;
+  const names: string[] = [];
+
+  for (const pr of academyList) {
+    const team = teamByName.get(pr.club);
+    const academyLvl = team?.youth_academy_lvl ?? 2;
+    const trainingLvl = team?.training_facility_lvl ?? 2;
+    const clubCoaches = coaches.filter((c) => c.team === pr.club);
+    const headQ = clubCoaches.find((c) => c.role === 'Head Coach')?.quality_num ?? 3;
+
+    const nextAge = pr.age + 1;
+    let delta = 0;
+    const gap = Math.max(0, pr.potential - pr.overall);
+    if (gap > 0 && pr.age <= 25) {
+      const academyBoost = (academyLvl - 1) * 0.45 + (trainingLvl - 1) * 0.3;
+      const coachBoost = (headQ - 3) * 0.35;
+      if (pr.age <= 21) {
+        const raw = 2.4 + academyBoost + coachBoost + rng() * 1.1;
+        delta = Math.min(gap, Math.max(2, Math.min(5, Math.round(raw))));
+      } else if (pr.age <= 24) {
+        const raw = 1.4 + academyBoost * 0.7 + coachBoost * 0.6 + rng() * 0.9;
+        delta = Math.min(gap, Math.max(1, Math.min(3, Math.round(raw))));
+      } else if (rng() < 0.45) {
+        delta = 1;
+      }
+    }
+
+    const nextOvr = Math.min(99, pr.overall + delta);
+    let nextBat = pr.bat;
+    let nextBowl = pr.bowl;
+    let nextField = pr.field;
+    if (delta > 0) {
+      grownCount++;
+      names.push(`${pr.name} (${pr.overall}->${nextOvr})`);
+      if (pr.role === 'Batsman' || pr.role === 'Wicketkeeper') {
+        nextBat = Math.min(99, pr.bat + delta + 1);
+      } else if (pr.role === 'Bowler') {
+        nextBowl = Math.min(99, pr.bowl + delta + 1);
+      } else {
+        nextBat = Math.min(99, pr.bat + delta);
+        nextBowl = Math.min(99, pr.bowl + delta);
+      }
+      nextField = Math.min(99, pr.field + Math.max(0, Math.round(delta * 0.6)));
+    }
+
+    const nextVerdict =
+      nextOvr >= 72
+        ? 'Ready-Made Depth'
+        : pr.potential >= 84
+        ? 'Hidden Gem'
+        : nextOvr >= 64
+        ? 'Promising Prospect'
+        : pr.scout_verdict;
+
+    executeSql(
+      'UPDATE scout_prospects SET age = ?, overall = ?, bat = ?, bowl = ?, field = ?, scout_verdict = ? WHERE prospect_id = ?',
+      [nextAge, nextOvr, nextBat, nextBowl, nextField, nextVerdict, pr.prospect_id]
+    );
+  }
+
+  return { grownCount, names };
+}
+
+export function discardScoutProspectInDb(prospectId: string): {
+  ok: boolean;
+  message: string;
+} {
+  executeSql("UPDATE scout_prospects SET status = 'DISCARDED' WHERE prospect_id = ?", [
+    prospectId,
+  ]);
+  return { ok: true, message: 'Prospect removed from scouting shortlist.' };
+}

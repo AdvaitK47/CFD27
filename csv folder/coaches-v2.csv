@@ -1,0 +1,61 @@
+staff_id,name,team,role,nationality,quality_rating,quality_num,experience_rating,experience_num,salary_cr,tactical_style,special_bonus
+S001,Kylian Pollard,Mumbai Paltan,Head Coach,West Indies,4/5,4,2/5,2,3.75,Aggressive T20,Power Hitting & Morale Boost
+S002,Lasith Malingaa,Mumbai Paltan,Bowling Coach,Sri Lanka,5/5,5,4/5,4,2.5,Death Bowling,Yorker & Pace Development
+S003,Paras Mhambreyy,Mumbai Paltan,Bowling Coach,India,4/5,4,4/5,4,2.0,Tactical,Indian Pacer Development
+S004,James Pammentt,Mumbai Paltan,Fielding Coach,New Zealand,4/5,4,4/5,4,1.5,High Intensity,Fielding +4 Boost
+S005,Kiran Morey,Mumbai Paltan,Chief Scout,India,5/5,5,5/5,5,2.0,Youth Talent,Elite Indian Wonderkid Finder
+S006,Andrew Flowere,Bengaluru Royals,Head Coach,Zimbabwe,5/5,5,5/5,5,5.75,Balanced Tactical,Championship Mentality & Form
+S007,Dinesh Karthike,Bengaluru Royals,Batting Coach,India,4/5,4,2/5,2,1.75,Modern Aggressive,Finisher & Wicketkeeper Boost
+S008,Adam Griffithe,Bengaluru Royals,Bowling Coach,Australia,4/5,4,4/5,4,2.0,Pace Attack,Bounce & Death Overs
+S009,Malolan Rangarajaun,Bengaluru Royals,Chief Scout,India,4/5,4,4/5,4,1.5,Analytics Scout,Hidden Gem Scout
+S010,Richard Halsalle,Bengaluru Royals,Fielding Coach,Zimbabwe,4/5,4,4/5,4,1.5,Athletic,Fielding & Fitness Boost
+S011,Stephan Flemminge,Chennai Lions,Head Coach,New Zealand,5/5,5,5/5,5,5.75,Calm & Structured,Morale Stabilizer & Veteran Retention
+S012,Michael Husseye,Chennai Lions,Batting Coach,Australia,5/5,5,4/5,4,2.5,Technical,Batting Consistency +5
+S013,Eric Simonse,Chennai Lions,Bowling Coach,South Africa,4/5,4,5/5,5,2.25,Control & Variations,Death Bowling Tactician
+S014,Rajiv Kumra,Chennai Lions,Fielding Coach,India,3/5,3,4/5,4,1.25,Disciplined,Safe Hands Boost
+S015,Sridharan Sriraam,Chennai Lions,Chief Scout,India,4/5,4,4/5,4,1.5,Spin & Utility,Spin Talent Finder
+S016,Aashish Nehraa,Gujarat Giants,Head Coach,India,5/5,5,4/5,4,5.25,High-Energy Instinct,Bowler Confidence & Morale +5
+S017,Parthiv Patell,Gujarat Giants,Batting Coach,India,4/5,4,3/5,3,1.75,Aggressive Top Order,Young Indian Bat Growth
+S018,Naeem Ameene,Gujarat Giants,Bowling Coach,India,3/5,3,3/5,3,1.5,Technical,Pace Mechanics
+S019,Aashish Kapoore,Gujarat Giants,Chief Scout,India,4/5,4,4/5,4,1.5,Domestic Network,Uncapped Indian Scout
+S020,Mithun Manhase,Gujarat Giants,Fielding Coach,India,3/5,3,4/5,4,1.25,Structured,Fielding Discipline
+S021,Richard Pontinge,Punjab Sardars,Head Coach,Australia,5/5,5,5/5,5,5.75,Fearless Attack,Aggression & Leadership +5
+S022,Brad Haddine,Punjab Sardars,Batting Coach,Australia,4/5,4,4/5,4,2.0,Attacking,Powerplay & WK Skills
+S023,James Hopese,Punjab Sardars,Bowling Coach,Australia,4/5,4,3/5,3,1.75,Hard Length,Fast Bowling Accuracy
+S024,Trevor Gonsalvese,Punjab Sardars,Fielding Coach,India,3/5,3,3/5,3,1.0,Energetic,Agility Boost
+S025,Sunil Joshie,Punjab Sardars,Chief Scout,India,4/5,4,4/5,4,1.5,Spin & Domestic,Ranji Talent Spotter
+S026,Abhinav Nayaar,Kolkata Knights,Head Coach,India,4/5,4,3/5,3,4.25,Player Development,Rapid Youth Potential Growth
+S027,Dwayne Bravoo,Kolkata Knights,Bowling Coach,West Indies,4/5,4,3/5,3,1.75,Death Variations,Slower Ball & Morale Boost
+S028,Bharat Arune,Kolkata Knights,Bowling Coach,India,5/5,5,5/5,5,2.5,Master Coach,All-Round Bowling +5
+S029,Ryan ten Doeschatey,Kolkata Knights,Fielding Coach,Netherlands,4/5,4,3/5,3,1.25,Athletic,Fielding & Tactical Intel
+S030,AR Srikkanth,Kolkata Knights,Chief Scout,India,4/5,4,5/5,5,1.75,Data Analytics,Auction Bargain Finder
+S031,Hemang Badanie,Delhi Dukes,Head Coach,India,4/5,4,3/5,3,4.25,Balanced Indian Core,Indian Batsmen Growth
+S032,Matthew Motte,Delhi Dukes,Batting Coach,Australia,4/5,4,4/5,4,2.0,White-Ball Tempo,Middle-Order Tempo
+S033,Munaf Patell,Delhi Dukes,Bowling Coach,India,3/5,3,2/5,2,1.25,Seam Control,Line & Length Accuracy
+S034,Gnaneswara Rao,Delhi Dukes,Fielding Coach,India,3/5,3,3/5,3,1.0,Fundamentals,Catching Reliability
+S035,Pravin Amrey,Delhi Dukes,Chief Scout,India,5/5,5,5/5,5,2.0,Technical Eye,Batting Prodigy Finder
+S036,Justine Langere,Lucknow Nawabs,Head Coach,Australia,4/5,4,5/5,5,5.0,Disciplined Grind,Fitness & Consistency Boost
+S037,Lance Klusenere,Lucknow Nawabs,Batting Coach,South Africa,4/5,4,4/5,4,2.0,Power Finisher,Lower-Order Power Hitting
+S038,Morne Morkele,Lucknow Nawabs,Bowling Coach,South Africa,5/5,5,4/5,4,2.5,Express Bounce,Fast Bowler Growth +5
+S039,Jonty Rhodese,Lucknow Nawabs,Fielding Coach,South Africa,5/5,5,5/5,5,1.75,World Class Fielding,Elite Fielding +6 Boost
+S040,MSK Prasadd,Lucknow Nawabs,Chief Scout,India,4/5,4,4/5,4,1.5,National Network,Broad Indian Scouting
+S041,Dan Vettorie,Sporting Hyderabad,Head Coach,New Zealand,4/5,4,5/5,5,5.0,Data-Driven Ultra Attack,Aggression & Tactical Balance
+S042,Hariesh Jaikumaar,Sporting Hyderabad,Batting Coach,India,3/5,3,3/5,3,1.5,Strike Rate Focus,Powerplay Boundary Rate
+S043,Muttiah Muralitharaun,Sporting Hyderabad,Bowling Coach,Sri Lanka,5/5,5,5/5,5,2.5,Spin Wizardry,Spin Rating Growth +5
+S044,Ryan Cooke,Sporting Hyderabad,Fielding Coach,South Africa,4/5,4,4/5,4,1.5,Modern Drills,Boundary Saving
+S045,Varun Aarone,Sporting Hyderabad,Chief Scout,India,3/5,3,2/5,2,1.0,Raw Pace Hunter,145+ kmph Indian Pacer Scout
+S046,Kumaar Sangakkarra,Royal Rajasthan,Head Coach,Sri Lanka,5/5,5,5/5,5,5.75,Tactical Mastery,High IQ Auction & Batting Boost
+S047,Vikram Rathoore,Royal Rajasthan,Batting Coach,India,4/5,4,5/5,5,2.25,Classical Foundation,Top-Order Technique
+S048,Shane Bonde,Royal Rajasthan,Bowling Coach,New Zealand,5/5,5,5/5,5,2.5,Express Pace,Pace & Yorker Mastery
+S049,Dishant Yagnike,Royal Rajasthan,Fielding Coach,India,4/5,4,4/5,4,1.5,High Energy,Team Morale & Fielding
+S050,Zubin Bharuchaa,Royal Rajasthan,Chief Scout,India,5/5,5,5/5,5,2.0,Academy Builder,Generational Wonderkid Scout
+S051,Mahesh Jayawardena,Free Agent,Head Coach,Sri Lanka,5/5,5,5/5,5,5.75,Trophy Winner,Elite Tactical & Squad Harmony
+S052,Gautam Gambheere,Free Agent,Head Coach,India,5/5,5,4/5,4,5.25,Relentless Aggression,Big-Match Performance +6
+S053,Rahul Dravide,Free Agent,Head Coach,India,5/5,5,5/5,5,5.75,Youth Builder,Youth Potential Realization +25%
+S054,Trevor Baylisse,Free Agent,Head Coach,Australia,4/5,4,5/5,5,5.0,White-Ball Freedom,High Morale & Attacking Style
+S055,Sanjay Bangaar,Free Agent,Batting Coach,India,4/5,4,5/5,5,2.25,Technique Fixer,Form Recovery Boost
+S056,Dale Steyne,Free Agent,Bowling Coach,South Africa,4/5,4,3/5,3,1.75,Aggression & Swing,Pace Bowler Morale & Strike Rate
+S057,Zaheer Khaun,Free Agent,Bowling Coach,India,5/5,5,4/5,4,2.5,Tactical Pace,Death Bowling & Mentorship
+S058,Eoin Morgane,Free Agent,Head Coach,England,4/5,4,2/5,2,3.75,Modern Revolution,Ultra-Aggressive T20 Blueprint
+S059,Wasim Jafere,Free Agent,Batting Coach,India,4/5,4,4/5,4,2.0,Domestic Guru,Indian Batsman Form Boost
+S060,Tarak Sinhaa Jr,Free Agent,Chief Scout,India,4/5,4,3/5,3,1.5,Grassroots Network,Uncapped WK & Batter Scout
