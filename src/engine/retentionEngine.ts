@@ -210,81 +210,90 @@ export function evaluateMegaRetentionPlan(
 }
 
 /**
+ * Qualifying youth criteria for Mega Auction AI retention:
+ * Must be young (<=24), already have good OVR (>=80 if Capped, >=77 if Uncapped),
+ * and carry high upside (potential >= 85).
+ */
+function isQualifyingMegaYouth(player: Player, isCapped: boolean): boolean {
+  const age = Number(player.age || 25);
+  const ovr = Number(player.overall || 0);
+  const pot = Number(player.potential || 0);
+  if (age > 24 || pot < 85) return false;
+  return isCapped ? ovr >= 80 : ovr >= 77;
+}
+
+/**
  * Evaluates whether a candidate is genuinely worth a Mega Auction retention slot
  * at the marginal slab cost added to the team's retained total.
- * Ensures AI teams do not waste ₹11–18 Cr or fill 6/6 slots with random/average players.
+ * Strictly allows ONLY: recently acquired signings, 85+ OVR stars, or qualifying high-OVR/high-POT youth.
  */
 function isWorthyMegaRetention(
   player: Player,
   isCapped: boolean,
-  marginalCostCr: number
+  slabCr: number
 ): boolean {
   if (player.recently_acquired) return true;
   const ovr = Number(player.overall || 0);
-  const age = Number(player.age || 25);
-  const pot = Number(player.potential || 0);
-  const isYouth = age <= 24;
-  const isEliteYouth = isYouth && (ovr >= 82 || pot >= 87);
-  const isHighUpsideYouth = isYouth && (ovr >= 78 || pot >= 85);
+  if (ovr >= 85) return true;
 
-  if (!isCapped) {
-    // ₹4 Cr Uncapped slot: retain genuine young gems or strong emerging uncapped starters
-    if (isYouth) {
-      return ovr >= 75 || (pot >= 86 && ovr >= 72);
-    }
-    return (age <= 25 && ovr >= 77) || (age <= 28 && ovr >= 80);
-  }
+  if (!isQualifyingMegaYouth(player, isCapped)) return false;
 
-  // Capped Mega Retention slabs (₹11 / ₹14 / ₹18 Cr marginal cost)
-  if (marginalCostCr >= 17) {
-    return ovr >= 86 || (isYouth && ovr >= 83 && pot >= 88);
-  }
-  if (marginalCostCr >= 13) {
-    return ovr >= 84 || (isYouth && ovr >= 81 && pot >= 87);
-  }
-  return ovr >= 82 || (isHighUpsideYouth && ovr >= 80 && pot >= 86) || isEliteYouth;
+  if (!isCapped) return true; // ₹4 Cr Uncapped youth gem (>=77 OVR & >=85 POT)
+  if (slabCr >= 17) return ovr >= 83 && Number(player.potential || 0) >= 88;
+  if (slabCr >= 13) return ovr >= 81 && Number(player.potential || 0) >= 87;
+  return ovr >= 80; // ₹11 Cr slot
 }
 
 /**
- * Computes candidate priority score for Mega Auction retention.
- * Prioritizes 85+ superstars and high-upside youth (<=24), while avoiding random bench players.
+ * Computes strict two-tier candidate priority for Mega Auction AI retention:
+ * Tier 1: Highest OVR players >= 85 (strictly ordered by OVR descending).
+ * Tier 2: Qualifying youth (<=24, good OVR & >=85 potential), ordered by OVR & potential.
  */
 function scoreMegaCandidate(player: Player): {
   capped: boolean;
   ovr: number;
   isYouth: boolean;
   pot: number;
+  tier: 0 | 1 | 2;
   score: number;
 } {
   const capped = isPlayerCapped(player);
   const ovr = Number(player.overall || 0);
   const age = Number(player.age || 25);
   const pot = Number(player.potential || 0);
-  const isYouth = age <= 24;
+  const isYouth = isQualifyingMegaYouth(player, capped);
 
-  let score = ovr * 10;
-  if (player.recently_acquired) score += 500;
-  if (ovr >= 85) score += 32;
+  if (player.recently_acquired) {
+    return { capped, ovr, isYouth, pot, tier: 0, score: 1_000_000 + ovr * 100 };
+  }
+  if (ovr >= 85) {
+    // Strictly highest OVR first above 85; minor tie-breaker favors younger stars at equal OVR
+    return {
+      capped,
+      ovr,
+      isYouth,
+      pot,
+      tier: 1,
+      score: 100_000 + ovr * 1_000 + (age <= 26 ? 40 : 0) - Math.max(0, age - 30),
+    };
+  }
   if (isYouth) {
-    if (ovr >= 85) score += 35;
-    else if (ovr >= 81 || pot >= 87) score += 26;
-    else if (pot >= 85 && ovr >= 73) score += 16;
+    return {
+      capped,
+      ovr,
+      isYouth,
+      pot,
+      tier: 2,
+      score: 10_000 + ovr * 100 + pot * 10,
+    };
   }
-  if (age <= 29) score += 5;
-  if (age >= 35) {
-    score -= player.hidden_note === 'Legend' && ovr >= 86 ? 6 : 18;
-  }
-  if (player.hidden_note === 'Legend' && ovr >= 85) score += 6;
-  if (!capped && ((isYouth && pot >= 85 && ovr >= 74) || ovr >= 78)) {
-    score += 12;
-  }
-  return { capped, ovr, isYouth, pot, score };
+  return { capped, ovr, isYouth, pot, tier: 2, score: 0 };
 }
 
 /**
- * Selects realistic Mega Auction retentions for an AI franchise (0–6 total, <=5 Capped, <=2 Uncapped),
- * evaluating valid combinations so teams retain ONLY their best stars (85+ OVR) and top youth
- * without accidentally skipping 86+ stars due to greedy slot-order ordering or padding to 6/6.
+ * Selects realistic Mega Auction retentions for an AI franchise (0–6 total, <=5 Capped, <=2 Uncapped):
+ * Priority 1 is always highest OVR players above 85; Priority 2 is qualifying youth (good OVR + good potential).
+ * Teams never pad unused slots up to 6/6 with random/mediocre players.
  */
 export function pickAiMegaRetentions(
   team: Team,
@@ -292,7 +301,7 @@ export function pickAiMegaRetentions(
   matchesPlayedById?: Map<string, number>
 ): { retainedIds: Set<string>; plan: MegaRetentionPlanEvaluation } {
   const cap = Number(team.auction_salary_cap_cr || 135);
-  const minAuctionPurseTarget = Math.max(52, cap * 0.4);
+  const minAuctionPurseTarget = Math.max(46, cap * 0.34);
 
   const ranked = squad
     .filter((p) => {
@@ -300,16 +309,7 @@ export function pickAiMegaRetentions(
       return w.willing || p.recently_acquired;
     })
     .map((p) => ({ player: p, ...scoreMegaCandidate(p) }))
-    .filter((item) => {
-      if (item.player.recently_acquired) return true;
-      if (!item.capped) {
-        return item.isYouth
-          ? item.ovr >= 75 || (item.pot >= 86 && item.ovr >= 72)
-          : (item.player.age <= 25 && item.ovr >= 77) || (item.player.age <= 28 && item.ovr >= 80);
-      }
-      // Capped minimum eligibility: 82+ OVR or high-potential youth >= 79 OVR (actual slab worthiness verified below)
-      return item.ovr >= 82 || (item.isYouth && item.ovr >= 79 && item.pot >= 86);
-    })
+    .filter((item) => item.player.recently_acquired || item.ovr >= 85 || item.isYouth)
     .sort((a, b) => b.score - a.score || b.ovr - a.ovr);
 
   const mandatory = ranked.filter((item) => item.player.recently_acquired);
@@ -337,27 +337,19 @@ export function pickAiMegaRetentions(
     const plan = evaluateMegaRetentionPlan(playersList, matchesPlayedById);
     if (!plan.ok) return;
 
-    // Verify each player justifies the exact slab they were assigned in this combination
     for (const it of items) {
       const assign = plan.assignments.get(it.player.player_id);
       if (!assign || !assign.accepted) return;
       if (!isWorthyMegaRetention(it.player, it.capped, assign.slabCr)) return;
     }
 
-    const hasNonCore = items.some(
-      (it) =>
-        !it.player.recently_acquired &&
-        it.ovr < 85 &&
-        !(it.isYouth && (it.ovr >= 82 || it.pot >= 87))
-    );
-    const purseFloor = hasNonCore ? minAuctionPurseTarget : Math.max(46, cap * 0.34);
-    if (cap - plan.totalRetainedSalaryCr < purseFloor && items.length >= 3) return;
+    if (cap - plan.totalRetainedSalaryCr < minAuctionPurseTarget && items.length >= 3) return;
 
-    // Reward player value cleanly while factoring slab opportunity cost (so teams don't fill 6/6 unless worth it)
+    // Maximize Tier 1 (85+ highest OVR) first, then Tier 2 (qualifying youth), with only tiny slab tie-breaker
     let objective = 0;
     for (const it of items) {
       const assign = plan.assignments.get(it.player.player_id)!;
-      objective += it.score - assign.slabCr * 6.5;
+      objective += it.score - assign.slabCr * 0.05;
     }
     if (objective > bestObjective) {
       bestObjective = objective;
@@ -366,7 +358,6 @@ export function pickAiMegaRetentions(
     }
   };
 
-  // Enumerate all subsets from optionalPool combined with mandatory new signings
   const maxOptSlots = Math.max(0, MAX_MEGA_RETENTIONS - mandatory.length);
   const dfs = (idx: number, picked: typeof ranked) => {
     tryEvaluate([...mandatory, ...picked]);
@@ -379,7 +370,6 @@ export function pickAiMegaRetentions(
   };
   dfs(0, []);
 
-  // Fallback if mandatory signings exceed purse/caps on their own
   if (bestChosen.length === 0 && mandatory.length > 0) {
     bestChosen = mandatory.slice(0, MAX_MEGA_RETENTIONS).map((it) => it.player);
     bestPlan = evaluateMegaRetentionPlan(bestChosen, matchesPlayedById);
