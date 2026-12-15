@@ -205,91 +205,111 @@ export function progressPlayerOneSeason(
       ? Math.max(0, Math.min(1, Math.round(rawGrowth)))
       : Math.min(gap, Math.max(1, Math.min(matchCap, Math.round(rawGrowth))));
   } else if (hasMatchExposure && player.age >= 25 && player.age <= 31) {
-    // Prime-age performers across all teams grow reliably from strong seasons
-    const ceiling = Math.max(Number(player.potential ?? player.overall + 4), player.overall + 3, 94);
-    const gap = Math.max(0, Math.min(ceiling, 96) - player.overall);
+    // Prime-age players grow ONLY when they deliver genuinely strong or elite seasons
+    const ceiling = Math.max(Number(player.potential ?? player.overall + 3), player.overall + 2, 93);
+    const gap = Math.max(0, Math.min(ceiling, 95) - player.overall);
     if (gap > 0) {
       if (playedElite) {
-        growthDelta = Math.min(gap, rng() < 0.65 && player.overall < 91 ? 2 : 1);
-      } else if (playedWell) {
-        growthDelta = 1;
-      } else if (
-        !playedBadly &&
-        ((perfScore !== null && perfScore >= 0.2) || (player.form >= 7.5 && matchesPlayed >= 5)) &&
-        rng() < 0.45 + trainingLvl * 0.05
-      ) {
+        growthDelta = Math.min(gap, rng() < 0.55 && player.overall < 90 ? 2 : 1);
+      } else if (playedWell && rng() < 0.85) {
         growthDelta = 1;
       }
     }
   } else if (hasMatchExposure && player.age >= 32 && player.age <= 36) {
-    // Older performers earn a small +1 boost/offset if they delivered a strong season
-    if (playedElite && player.overall < 95) {
-      growthDelta = 1;
-    } else if (playedWell && player.age <= 34 && player.overall < 91 && rng() < 0.6) {
+    // Older players (32+) rarely gain +1 only on an elite season; primarily their performance shields them from decay
+    if (playedElite && player.overall < 93 && rng() < 0.35) {
       growthDelta = 1;
     }
   }
 
-  // 1. Age-Based Decline (progressively steeper at 33+, softened by strong/elite season & form)
+  // 1. Rapid Age-Based Decline at 32+ (performing well shields them; otherwise they fall rapidly)
   let ageDecline = 0;
   if (player.age >= 32) {
-    const eliteFormSoftener =
-      playedElite || player.form >= 8.2 ? 0.95 : playedWell || player.form >= 7.7 ? 0.5 : 0;
-    const ageRamp =
-      player.age >= 36
-        ? 2.4 + (player.age - 35) * 0.35 + rng() * 0.9
-        : player.age >= 34
-        ? 1.9 + rng() * 0.85
-        : player.age === 33
-        ? 1.25 + rng() * 0.8
-        : 0.55 + rng() * 0.7;
+    const isSlowDecay =
+      player.hidden_note === 'Legend' ||
+      player.hidden_note === 'Fitness Freak' ||
+      player.aging_decay_multiplier <= 0.5;
 
-    const scaledAge = Math.max(0, ageRamp * player.aging_decay_multiplier - eliteFormSoftener);
-
-    if (player.hidden_note === 'Legend' || player.aging_decay_multiplier <= 0.35) {
-      ageDecline = playedWell ? (player.age >= 37 ? 1 : 0) : Math.min(player.age >= 36 ? 2 : 1, Math.round(scaledAge));
-    } else if (player.hidden_note === 'Fitness Freak' || player.aging_decay_multiplier <= 0.5) {
-      ageDecline = playedWell ? 0 : Math.min(2, Math.round(scaledAge));
+    if (playedElite) {
+      // Performing at an elite level holds off age decline almost completely
+      ageDecline = player.age >= 37 && !isSlowDecay ? 1 : 0;
+    } else if (playedWell) {
+      // Strong season softens decline significantly
+      if (isSlowDecay) {
+        ageDecline = player.age >= 37 ? 1 : 0;
+      } else {
+        ageDecline = player.age >= 36 ? 2 : player.age >= 34 ? 1 : 0;
+      }
     } else {
-      const minDrop = player.age >= 33 && !playedWell && player.form < 8.0 ? 1 : 0;
-      ageDecline = Math.min(3, Math.max(minDrop, Math.round(scaledAge)));
+      // Non-performing veterans decline rapidly with age
+      const baseDrop =
+        player.age >= 36
+          ? 3.8 + (player.age - 36) * 0.45 + rng() * 1.2 // 4-5 OVR
+          : player.age >= 34
+          ? 2.9 + rng() * 1.1 // 3-4 OVR
+          : player.age === 33
+          ? 2.1 + rng() * 0.9 // 2-3 OVR
+          : 1.3 + rng() * 0.8; // 1-2 OVR at 32
+
+      if (isSlowDecay) {
+        const legendFactor = player.hidden_note === 'Legend' ? 0.58 : 0.65;
+        ageDecline = Math.max(1, Math.min(4, Math.round(baseDrop * legendFactor)));
+      } else {
+        const mult = Math.max(1.0, Number(player.aging_decay_multiplier || 1.0));
+        ageDecline = Math.max(1, Math.min(5, Math.round(baseDrop * mult)));
+      }
     }
   }
 
-  // 2. Poor Season Performance / Poor Form Decline (-1 to -2 OVR)
+  // 2. Poor / Mediocre Season Performance & Poor Form Decline (-1 to -3 OVR)
   let formDecline = 0;
   const isResilientYouth =
-    player.age <= 23 ||
+    player.age <= 22 ||
     player.hidden_note === 'Wonderkid' ||
     (player.potential !== null && player.potential >= 86 && player.age <= 24);
-  if (playedBadly || player.form < 6.0) {
+  const subParSeason =
+    playedBadly ||
+    player.form < 6.5 ||
+    (perfScore !== null && perfScore <= -0.25) ||
+    (matchesPlayed <= 1 && player.age >= 25 && !playedWell);
+
+  if (subParSeason) {
     const perfDropSeverity = perfScore !== null && perfScore < 0 ? Math.abs(perfScore) : 0;
-    const slumpSeverity = Math.max(0, 6.0 - player.form) + perfDropSeverity;
-    const formProb = isResilientYouth
-      ? Math.min(0.6, 0.18 + slumpSeverity * 0.24)
-      : Math.min(0.95, 0.45 + slumpSeverity * 0.32 + (player.age >= 31 ? 0.12 : 0));
+    const slumpSeverity = Math.max(0, 6.5 - player.form) + perfDropSeverity;
+    const formProb = playedBadly
+      ? isResilientYouth
+        ? 0.55
+        : 1.0
+      : isResilientYouth
+      ? Math.min(0.45, 0.15 + slumpSeverity * 0.2)
+      : Math.min(0.9, 0.48 + slumpSeverity * 0.25 + (player.age >= 28 ? 0.12 : 0));
+
     if (rng() < formProb) {
       const severeSlump =
-        ((perfScore !== null && perfScore <= -0.9) || player.form < 5.2) &&
         !isResilientYouth &&
-        rng() < 0.48;
-      formDecline = severeSlump ? 2 : 1;
+        (playedBadly &&
+          ((perfScore !== null && perfScore <= -0.85) || player.form < 5.5 || player.age >= 29));
+      const extremeSlump =
+        !isResilientYouth &&
+        player.age >= 28 &&
+        ((perfScore !== null && perfScore <= -1.0) || player.form < 5.0);
+      formDecline = extremeSlump && rng() < 0.6 ? 3 : severeSlump ? 2 : 1;
     }
   }
 
   // 3. Low Morale Decline (-1 to -2 OVR when unhappy with game time / benching / team morale)
   let moraleDecline = 0;
   const moraleLow =
-    player.morale < 42 ||
+    player.morale < 45 ||
     (player.wantsToLeave && player.transferRequestRejected) ||
-    (matchesPlayed === 0 && player.age >= 24 && player.morale < 52);
+    (matchesPlayed === 0 && player.age >= 24 && player.morale < 56);
   if (moraleLow) {
-    const severity = Math.max(0, 45 - player.morale) / 45;
+    const severity = Math.max(0, 48 - player.morale) / 48;
     const moraleProb =
-      (isResilientYouth ? 0.6 : 1.0) *
+      (isResilientYouth ? 0.55 : 1.0) *
       Math.min(
         0.95,
-        0.38 + severity * 0.45 + (player.wantsToLeave && player.transferRequestRejected ? 0.2 : 0)
+        0.42 + severity * 0.45 + (player.wantsToLeave && player.transferRequestRejected ? 0.2 : 0)
       );
     if (rng() < moraleProb) {
       const severeUnhappy =
@@ -298,9 +318,9 @@ export function progressPlayerOneSeason(
     }
   }
 
-  // Stack growth and declines with sensible single-season cap
+  // Stack growth and declines with realistic cap allowing rapid veteran drops
   const maxSingleDrop =
-    player.age >= 35 || player.aging_decay_multiplier >= 1.25 ? 4 : 3;
+    player.age >= 36 ? 6 : player.age >= 34 || player.aging_decay_multiplier >= 1.25 ? 5 : 4;
   const totalDecline = Math.min(maxSingleDrop, ageDecline + formDecline + moraleDecline);
   const ovrDelta = growthDelta - totalDecline;
 
