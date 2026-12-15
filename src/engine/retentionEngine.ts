@@ -210,9 +210,8 @@ export function evaluateMegaRetentionPlan(
 }
 
 /**
- * Qualifying youth criteria for Mega Auction AI retention:
- * Must be young (<=24), already have good OVR (>=80 if Capped, >=77 if Uncapped),
- * and carry high upside (potential >= 85).
+ * Qualifying youth / high-upside criteria for Mega Auction AI retention:
+ * Good OVR (80+ Capped, or 77+ Uncapped) AND high potential (85+).
  */
 function isQualifyingMegaYouth(player: Player, isCapped: boolean): boolean {
   const age = Number(player.age || 25);
@@ -223,9 +222,19 @@ function isQualifyingMegaYouth(player: Player, isCapped: boolean): boolean {
 }
 
 /**
+ * Qualifying fan-favorite criteria for Mega Auction AI retention:
+ * High fan likeness (84+) alongside solid playing quality (OVR >= 78).
+ */
+function isQualifyingFanFavorite(player: Player): boolean {
+  return Number(player.fan_likeness || 0) >= 84 && Number(player.overall || 0) >= 78;
+}
+
+/**
  * Evaluates whether a candidate is genuinely worth a Mega Auction retention slot
- * at the marginal slab cost added to the team's retained total.
- * Strictly allows ONLY: recently acquired signings, 85+ OVR stars, or qualifying high-OVR/high-POT youth.
+ * at the assigned slab cost:
+ * 1) 85+ OVR stars
+ * 2) Good OVR (80+ / 77+ uncapped) with 85+ potential
+ * 3) High fan-likeness club icons (84+ fan likeness, 78+ OVR)
  */
 function isWorthyMegaRetention(
   player: Player,
@@ -236,64 +245,95 @@ function isWorthyMegaRetention(
   const ovr = Number(player.overall || 0);
   if (ovr >= 85) return true;
 
-  if (!isQualifyingMegaYouth(player, isCapped)) return false;
+  const qualifiesYouth = isQualifyingMegaYouth(player, isCapped);
+  const qualifiesFan = isQualifyingFanFavorite(player);
+  if (!qualifiesYouth && !qualifiesFan) return false;
 
-  if (!isCapped) return true; // ₹4 Cr Uncapped youth gem (>=77 OVR & >=85 POT)
-  if (slabCr >= 17) return ovr >= 83 && Number(player.potential || 0) >= 88;
-  if (slabCr >= 13) return ovr >= 81 && Number(player.potential || 0) >= 87;
-  return ovr >= 80; // ₹11 Cr slot
+  if (!isCapped) return true; // ₹4 Cr Uncapped slot
+
+  if (slabCr >= 17) {
+    return qualifiesYouth && ovr >= 83 && Number(player.potential || 0) >= 88;
+  }
+  if (slabCr >= 13) {
+    return (
+      (qualifiesYouth && ovr >= 81 && Number(player.potential || 0) >= 87) ||
+      (qualifiesFan && ovr >= 83 && Number(player.fan_likeness || 0) >= 88)
+    );
+  }
+  // ₹11 Cr slot: 80+ high-potential youth OR 78+ fan favorite icon
+  return (qualifiesYouth && ovr >= 80) || qualifiesFan;
 }
 
 /**
- * Computes strict two-tier candidate priority for Mega Auction AI retention:
- * Tier 1: Highest OVR players >= 85 (strictly ordered by OVR descending).
- * Tier 2: Qualifying youth (<=24, good OVR & >=85 potential), ordered by OVR & potential.
+ * Computes strict three-tier candidate priority for Mega Auction AI retention:
+ * Tier 1: Highest OVR players 85+ (strictly ordered by OVR descending).
+ * Tier 2: Good OVR (80+ / 77+ uncapped) & 85+ potential players.
+ * Tier 3: High fan-likeness players (84+ fan likeness, 78+ OVR).
  */
 function scoreMegaCandidate(player: Player): {
   capped: boolean;
   ovr: number;
   isYouth: boolean;
+  isFanFav: boolean;
   pot: number;
-  tier: 0 | 1 | 2;
+  tier: 0 | 1 | 2 | 3;
   score: number;
 } {
   const capped = isPlayerCapped(player);
   const ovr = Number(player.overall || 0);
   const age = Number(player.age || 25);
   const pot = Number(player.potential || 0);
+  const fan = Number(player.fan_likeness || 0);
   const isYouth = isQualifyingMegaYouth(player, capped);
+  const isFanFav = isQualifyingFanFavorite(player);
 
   if (player.recently_acquired) {
-    return { capped, ovr, isYouth, pot, tier: 0, score: 1_000_000 + ovr * 100 };
+    return { capped, ovr, isYouth, isFanFav, pot, tier: 0, score: 1_000_000 + ovr * 100 };
   }
   if (ovr >= 85) {
-    // Strictly highest OVR first above 85; minor tie-breaker favors younger stars at equal OVR
+    // Tier 1: Strictly highest OVR first above 85
     return {
       capped,
       ovr,
       isYouth,
+      isFanFav,
       pot,
       tier: 1,
-      score: 100_000 + ovr * 1_000 + (age <= 26 ? 40 : 0) - Math.max(0, age - 30),
+      score: 100_000 + ovr * 1_000 + fan + (age <= 26 ? 40 : 0) - Math.max(0, age - 30),
     };
   }
   if (isYouth) {
+    // Tier 2: 80+ (or 77+ uncapped) & 85+ potential
     return {
       capped,
       ovr,
       isYouth,
+      isFanFav,
       pot,
       tier: 2,
-      score: 10_000 + ovr * 100 + pot * 10,
+      score: 10_000 + ovr * 100 + pot * 10 + fan,
     };
   }
-  return { capped, ovr, isYouth, pot, tier: 2, score: 0 };
+  if (isFanFav) {
+    // Tier 3: Most fan-likeness stars below 85 OVR
+    return {
+      capped,
+      ovr,
+      isYouth,
+      isFanFav,
+      pot,
+      tier: 3,
+      score: 1_000 + fan * 25 + ovr * 10,
+    };
+  }
+  return { capped, ovr, isYouth, isFanFav, pot, tier: 3, score: 0 };
 }
 
 /**
  * Selects realistic Mega Auction retentions for an AI franchise (0–6 total, <=5 Capped, <=2 Uncapped):
- * Priority 1 is always highest OVR players above 85; Priority 2 is qualifying youth (good OVR + good potential).
- * Teams never pad unused slots up to 6/6 with random/mediocre players.
+ * Priority 1: Highest OVR players 85+.
+ * Priority 2: Good OVR (80+ / 77+ uncapped) & 85+ potential players.
+ * Priority 3: High fan-likeness players (84+ fan likeness, 78+ OVR).
  */
 export function pickAiMegaRetentions(
   team: Team,
@@ -309,7 +349,13 @@ export function pickAiMegaRetentions(
       return w.willing || p.recently_acquired;
     })
     .map((p) => ({ player: p, ...scoreMegaCandidate(p) }))
-    .filter((item) => item.player.recently_acquired || item.ovr >= 85 || item.isYouth)
+    .filter(
+      (item) =>
+        item.player.recently_acquired ||
+        item.ovr >= 85 ||
+        item.isYouth ||
+        item.isFanFav
+    )
     .sort((a, b) => b.score - a.score || b.ovr - a.ovr);
 
   const mandatory = ranked.filter((item) => item.player.recently_acquired);
