@@ -3024,13 +3024,13 @@ export function setTeamCaptainInDb(playerId: string): {
   if (!playerId || playerId === 'NONE') {
     const fanShift = -getCaptainFanBaselineShift(oldCap);
     executeSql(
-      'UPDATE teams SET captain_player_id = ?, fan_confidence = MIN(100, MAX(15, fan_confidence + ?)) WHERE team_id = ?',
-      ['NONE', fanShift, userTeam.team_id]
+      'UPDATE teams SET captain_player_id = ?, regular_captain_player_id = ?, fan_confidence = MIN(100, MAX(15, fan_confidence + ?)) WHERE team_id = ?',
+      ['NONE', 'NONE', fanShift, userTeam.team_id]
     );
     return {
       ok: true,
       message:
-        'Captaincy removed. Appoint a Leader in Squad -> Player Profile before Match Day to avoid a ~30% win chance penalty.',
+        'Captaincy removed. Appoint a Leader in your Playing XI before Match Day to avoid a ~30% win chance penalty.',
     };
   }
 
@@ -3048,8 +3048,8 @@ export function setTeamCaptainInDb(playerId: string): {
   const fanShift = getCaptainFanBaselineShift(newCap) - getCaptainFanBaselineShift(oldCap);
 
   executeSql(
-    'UPDATE teams SET captain_player_id = ?, fan_confidence = MIN(100, MAX(15, fan_confidence + ?)) WHERE team_id = ?',
-    [newCap.player_id, fanShift, userTeam.team_id]
+    'UPDATE teams SET captain_player_id = ?, regular_captain_player_id = ?, fan_confidence = MIN(100, MAX(15, fan_confidence + ?)) WHERE team_id = ?',
+    [newCap.player_id, newCap.player_id, fanShift, userTeam.team_id]
   );
 
   const evalRes = evaluateCaptainStatus(newCap, squad);

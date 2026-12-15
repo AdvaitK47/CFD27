@@ -31,7 +31,7 @@ import {
 } from '../engine/matchSimulator';
 import { getBowlingType, isBowlingOption } from '../engine/squadBalance';
 import { useGame } from '../store/GameContext';
-import type { Player, TacticalMentality } from '../types/game';
+import type { Player, TacticalMentality, Team } from '../types/game';
 import { CapBadge } from './CapBadge';
 import { DragDropPlayingXI } from './DragDropPlayingXI';
 import { TeamLogo } from './TeamLogo';
@@ -77,6 +77,8 @@ export const MatchDayScreen: React.FC = () => {
     season,
     seasonPlayerStats,
     userTeam,
+    savePlayingXI,
+    setTeamCaptain,
     simulateActiveUserMatch,
     exitMatchDayToDashboard,
   } = useGame();
@@ -152,8 +154,25 @@ export const MatchDayScreen: React.FC = () => {
   const userCoaches = coaches.filter((c) => c.team === userTeam.team_name);
   const oppCoaches = coaches.filter((c) => c.team === oppTeam.team_name);
 
+  const xiFitPlayers = xiPlayers.filter((p) => p.injuredMatchesLeft === 0);
+  const activeXIForCaptain = xiFitPlayers.length > 0 ? xiFitPlayers : xiPlayers;
+  const regularCapId = userTeam.regular_captain_player_id || userTeam.captain_player_id;
+  const matchCaptain =
+    userTeam.captain_player_id === 'NONE'
+      ? null
+      : (regularCapId ? activeXIForCaptain.find((p) => p.player_id === regularCapId) : null) ??
+        (userTeam.captain_player_id
+          ? activeXIForCaptain.find((p) => p.player_id === userTeam.captain_player_id)
+          : null) ??
+        pickDefaultCaptain(activeXIForCaptain);
+  const matchCaptainEval = evaluateCaptainStatus(matchCaptain, userSquad);
+  const effectiveUserTeam: Team =
+    matchCaptain && matchCaptain.player_id !== userTeam.captain_player_id
+      ? { ...userTeam, captain_player_id: matchCaptain.player_id }
+      : userTeam;
+
   const userProfile = computeTeamMatchProfile(
-    userTeam,
+    effectiveUserTeam,
     xiPlayers,
     userCoaches,
     isUserHome,
@@ -170,13 +189,6 @@ export const MatchDayScreen: React.FC = () => {
     'Balanced',
     oppSquad
   );
-
-  const matchCaptain =
-    userTeam.captain_player_id === 'NONE'
-      ? null
-      : xiPlayers.find((p) => p.player_id === userTeam.captain_player_id) ??
-        pickDefaultCaptain(xiPlayers);
-  const matchCaptainEval = evaluateCaptainStatus(matchCaptain, userSquad);
 
   // T20 XI Rules Check
   const osCount = xiPlayers.filter((p) => p.is_overseas).length;
@@ -214,7 +226,14 @@ export const MatchDayScreen: React.FC = () => {
 
   const handleAutoOrder = () => {
     const ordered = sortPlayingXIByBattingOrder(xiPlayers);
-    setOrderedXIIds(ordered.map((p) => p.player_id));
+    const nextIds = ordered.map((p) => p.player_id);
+    setOrderedXIIds(nextIds);
+    void savePlayingXI(nextIds);
+  };
+
+  const handleMatchDayCaptainChange = async (newCaptainId: string) => {
+    await savePlayingXI(orderedXIIds);
+    await setTeamCaptain(newCaptainId);
   };
 
   const handleSimulate = async () => {
@@ -236,7 +255,9 @@ export const MatchDayScreen: React.FC = () => {
 
   const handleAutoFixXI = () => {
     const best = pickBestPlayingXI(userSquad);
-    setOrderedXIIds(best.map((p) => p.player_id));
+    const nextIds = best.map((p) => p.player_id);
+    setOrderedXIIds(nextIds);
+    void savePlayingXI(nextIds);
     setShowRulesModal(false);
   };
 
@@ -757,12 +778,15 @@ export const MatchDayScreen: React.FC = () => {
           {/* LEFT / CENTER (9 cols): Drag-and-Drop Bench & Playing XI Batting Order */}
           <div className="lg:col-span-9">
             <DragDropPlayingXI
-              team={userTeam}
+              team={effectiveUserTeam}
               xiPlayers={xiPlayers}
               benchPlayers={benchPlayers}
               showBenchFilters={false}
               showJerseyOnRows={false}
-              onChangeXI={(nextIds) => setOrderedXIIds(nextIds)}
+              onChangeXI={(nextIds) => {
+                setOrderedXIIds(nextIds);
+                void savePlayingXI(nextIds);
+              }}
               onAutoOrder={handleAutoOrder}
             />
           </div>
@@ -868,7 +892,7 @@ export const MatchDayScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Team Captain (C) & Leadership Hint (Read-only; assigned in Squad Player Profile) */}
+            {/* Team Captain (C) & Matchday Selector */}
             <div
               className={`rounded-md border p-3 text-xs ${
                 (!matchCaptainEval.isLeader && matchCaptainEval.winChancePenaltyPct >= 30) ||
@@ -900,18 +924,39 @@ export const MatchDayScreen: React.FC = () => {
                     : 'Unassigned (-30%)'}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5">
-                <span className="font-bold text-white">
-                  {matchCaptain ? `${matchCaptain.name} (${matchCaptain.overall})` : 'No Captain Assigned'}
-                </span>
+              <select
+                value={matchCaptain?.player_id ?? ''}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (id) void handleMatchDayCaptainChange(id);
+                }}
+                aria-label="Select Match Day Captain"
+                className="w-full rounded border border-slate-600 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white outline-none transition focus:border-amber-400"
+              >
+                {activeXIForCaptain.length === 0 ? (
+                  <option value="">No XI players available</option>
+                ) : (
+                  [...activeXIForCaptain]
+                    .sort((a, b) => {
+                      const aL = a.attribute === 'Leader' ? 2 : a.attribute === 'Calm' || a.attribute === 'Big Ego' ? 1 : 0;
+                      const bL = b.attribute === 'Leader' ? 2 : b.attribute === 'Calm' || b.attribute === 'Big Ego' ? 1 : 0;
+                      if (bL !== aL) return bL - aL;
+                      return b.overall - a.overall;
+                    })
+                    .map((p) => (
+                      <option key={p.player_id} value={p.player_id}>
+                        {p.name} ({p.overall}) • {p.attribute} • FL {p.fan_likeness}%
+                      </option>
+                    ))
+                )}
+              </select>
+              <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Pick any fit XI starter right here</span>
                 {matchCaptain && (
-                  <span className="font-mono-num text-[10px] font-bold text-slate-300">
+                  <span className="font-mono-num font-bold text-slate-300">
                     FL {matchCaptain.fan_likeness}%
                   </span>
                 )}
-              </div>
-              <div className="mt-1 text-[10px] text-slate-400">
-                Assign or change Captain in <strong className="text-slate-200">Squad → Player Profile</strong>.
               </div>
               {(!matchCaptainEval.isLeader || matchCaptainEval.fanTier !== 'positive') && (
                 <div className="mt-2 space-y-1">

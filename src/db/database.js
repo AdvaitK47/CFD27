@@ -260,7 +260,8 @@ function createSchema(db) {
       overs_against REAL DEFAULT 0.0,
       fan_confidence INTEGER DEFAULT 78,
       board_confidence INTEGER DEFAULT 80,
-      captain_player_id TEXT DEFAULT ''
+      captain_player_id TEXT DEFAULT '',
+      regular_captain_player_id TEXT DEFAULT ''
     );
 
     CREATE INDEX IF NOT EXISTS idx_teams_team_id ON teams(team_id);
@@ -770,6 +771,12 @@ function migrateAndAcceptCandidate(candidate) {
   if (!teamColNames.has('captain_player_id')) {
     candidate.run("ALTER TABLE teams ADD COLUMN captain_player_id TEXT DEFAULT ''");
   }
+  if (!teamColNames.has('regular_captain_player_id')) {
+    candidate.run("ALTER TABLE teams ADD COLUMN regular_captain_player_id TEXT DEFAULT ''");
+    candidate.run(
+      "UPDATE teams SET regular_captain_player_id = captain_player_id WHERE COALESCE(regular_captain_player_id, '') = ''"
+    );
+  }
 
   const mgrColsStmt = candidate.prepare('PRAGMA table_info(manager_profile)');
   const mgrColNames = new Set();
@@ -960,7 +967,7 @@ export async function createNewCareerDatabase({
     const insertTeam = dbInstance.prepare(`
       INSERT INTO teams VALUES (
         ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
-        0,0,0,0,0.0,0,0.0,?,?,?
+        0,0,0,0,0.0,0,0.0,?,?,?,?
       )
     `);
     for (const t of teams) {
@@ -1007,6 +1014,7 @@ export async function createNewCareerDatabase({
         t.overseas_slots_available,
         t.fan_confidence,
         t.board_confidence,
+        defaultCaptainByTeam.get(t.team_name) || '',
         defaultCaptainByTeam.get(t.team_name) || '',
       ]);
     }
@@ -1189,6 +1197,7 @@ export function mapTeamRow(r) {
     fan_confidence: Number(r.fan_confidence ?? 78),
     board_confidence: Number(r.board_confidence ?? 80),
     captain_player_id: String(r.captain_player_id || ''),
+    regular_captain_player_id: String(r.regular_captain_player_id || r.captain_player_id || ''),
   };
 }
 
@@ -1416,6 +1425,54 @@ export function loadAllStateFromDb() {
   };
 }
 
+function resolveTeamCaptains(team, clubPlayers) {
+  const xiPlayers = clubPlayers.filter((p) => p.inPlayingXI);
+  const fitXi = xiPlayers.filter((p) => Number(p.injuredMatchesLeft || 0) === 0);
+  const validPool = fitXi.length > 0 ? fitXi : xiPlayers.length > 0 ? xiPlayers : clubPlayers;
+  const isFitForRole = (p) =>
+    xiPlayers.length === 0 || (p.inPlayingXI && Number(p.injuredMatchesLeft || 0) === 0);
+
+  let captainId = String(team.captain_player_id || '');
+  let regularCaptainId = String(team.regular_captain_player_id || team.captain_player_id || '');
+
+  if (captainId === 'NONE') {
+    return { captainId: 'NONE', regularCaptainId: 'NONE', activePlayer: null };
+  }
+
+  const regPlayer = regularCaptainId ? clubPlayers.find((p) => p.player_id === regularCaptainId) : null;
+  if (!regPlayer) {
+    // Regular captain left the club (released/traded/retired) — appoint a new regular & active XI captain
+    const replacement = pickDefaultCaptain(validPool);
+    const nextId = replacement?.player_id ?? '';
+    return { captainId: nextId, regularCaptainId: nextId, activePlayer: replacement };
+  }
+
+  if (isFitForRole(regPlayer)) {
+    // Original/regular captain is back in the fit Playing XI — automatically restore captaincy to him
+    return {
+      captainId: regPlayer.player_id,
+      regularCaptainId: regPlayer.player_id,
+      activePlayer: regPlayer,
+    };
+  }
+
+  // Regular captain is rested/injured on bench; keep regularCaptainId preserved and pick a Leader stand-in from XI
+  const currCap = captainId ? clubPlayers.find((p) => p.player_id === captainId) : null;
+  if (currCap && isFitForRole(currCap)) {
+    return {
+      captainId: currCap.player_id,
+      regularCaptainId: regPlayer.player_id,
+      activePlayer: currCap,
+    };
+  }
+  const standIn = pickDefaultCaptain(validPool);
+  return {
+    captainId: standIn?.player_id ?? '',
+    regularCaptainId: regPlayer.player_id,
+    activePlayer: standIn,
+  };
+}
+
 export function reconcileTeamCaptainInDb(teamName) {
   const team = queryOne('SELECT * FROM teams WHERE team_name = ?', [teamName]);
   if (!team) return null;
@@ -1423,25 +1480,17 @@ export function reconcileTeamCaptainInDb(teamName) {
     'SELECT * FROM players WHERE club = ? AND COALESCE(is_retired, 0) = 0',
     [teamName]
   ).map(mapPlayerRow);
-  const xiPlayers = clubPlayers.filter((p) => p.inPlayingXI);
-  const currentId = String(team.captain_player_id || '');
-  if (currentId === 'NONE') {
-    const newCap = pickDefaultCaptain(xiPlayers.length > 0 ? xiPlayers : clubPlayers);
-    const nextId = newCap?.player_id ?? '';
-    executeSql('UPDATE teams SET captain_player_id = ? WHERE team_name = ?', [nextId, teamName]);
-    return newCap;
+  const { captainId, regularCaptainId, activePlayer } = resolveTeamCaptains(team, clubPlayers);
+  if (
+    captainId !== String(team.captain_player_id || '') ||
+    regularCaptainId !== String(team.regular_captain_player_id || '')
+  ) {
+    executeSql(
+      'UPDATE teams SET captain_player_id = ?, regular_captain_player_id = ? WHERE team_name = ?',
+      [captainId, regularCaptainId, teamName]
+    );
   }
-  const currentCap = clubPlayers.find((p) => p.player_id === currentId);
-  const stillValid =
-    currentCap &&
-    (xiPlayers.length === 0 ||
-      (currentCap.inPlayingXI && Number(currentCap.injuredMatchesLeft || 0) === 0));
-  if (stillValid) return currentCap;
-
-  const replacement = pickDefaultCaptain(xiPlayers.length > 0 ? xiPlayers : clubPlayers);
-  const nextId = replacement?.player_id ?? '';
-  executeSql('UPDATE teams SET captain_player_id = ? WHERE team_name = ?', [nextId, teamName]);
-  return replacement;
+  return activePlayer;
 }
 
 export function recomputeAndSaveTeamCountsInDb(teamName) {
@@ -1463,21 +1512,11 @@ export function recomputeAndSaveTeamCountsInDb(teamName) {
   const exactRemainingPurse =
     Math.round(Math.max(0, salaryCap - totalSalaries) * 100) / 100;
 
-  const xiPlayers = clubPlayers.filter((p) => p.inPlayingXI);
-  let nextCaptainId = String(team.captain_player_id || '');
-  const currentCap = clubPlayers.find((p) => p.player_id === nextCaptainId);
-  const capValid =
-    nextCaptainId !== 'NONE' &&
-    currentCap &&
-    (xiPlayers.length === 0 ||
-      (currentCap.inPlayingXI && Number(currentCap.injuredMatchesLeft || 0) === 0));
-  if (!capValid && nextCaptainId !== 'NONE') {
-    nextCaptainId = pickDefaultCaptain(xiPlayers.length > 0 ? xiPlayers : clubPlayers)?.player_id ?? '';
-  }
+  const { captainId, regularCaptainId } = resolveTeamCaptains(team, clubPlayers);
 
   executeSql(
-    `UPDATE teams SET remaining_purse_cr = ?, current_squad_size = ?, overseas_players = ?, slots_available = ?, overseas_slots_available = ?, captain_player_id = ? WHERE team_name = ?`,
-    [exactRemainingPurse, total, os, slots, osSlots, nextCaptainId, teamName]
+    `UPDATE teams SET remaining_purse_cr = ?, current_squad_size = ?, overseas_players = ?, slots_available = ?, overseas_slots_available = ?, captain_player_id = ?, regular_captain_player_id = ? WHERE team_name = ?`,
+    [exactRemainingPurse, total, os, slots, osSlots, captainId, regularCaptainId, teamName]
   );
 }
 

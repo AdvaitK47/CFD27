@@ -82,6 +82,7 @@ export interface Team {
   fan_confidence: number;
   board_confidence: number;
   captain_player_id: string;
+  regular_captain_player_id?: string;
 }
 
 export interface Player {

@@ -151,6 +151,7 @@ export async function loadInitialGameData(): Promise<{
       fan_confidence: Math.min(95, Math.max(60, Math.round(fanBase * 0.86))),
       board_confidence: Math.min(95, Math.max(60, Math.round(clubRep * 0.88))),
       captain_player_id: '',
+      regular_captain_player_id: '',
     };
   });
 
