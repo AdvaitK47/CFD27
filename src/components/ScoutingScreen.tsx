@@ -25,6 +25,7 @@ import {
 } from '../engine/scoutingEngine';
 import { getOvrTierClasses, ROLE_STYLE } from '../engine/squadEngine';
 import { useGame } from '../store/GameContext';
+import { RoleTags } from './RoleTags';
 
 type ScoutingTab = 'dispatch' | 'reports' | 'academy';
 
@@ -517,7 +518,7 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                               {pr.role}
                             </span>
                             <span className="text-slate-500">•</span>
-                            <span className="text-sky-300 font-semibold">{pr.archetype}</span>
+                            <RoleTags player={pr} tone="dark" />
                             <span className="text-slate-500">•</span>
                             <span className="font-mono-num">
                               Pot: <strong className="text-amber-300">{pr.potential_display}</strong>
@@ -655,7 +656,7 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                               {pr.role}
                             </span>
                             <span className="text-slate-500">•</span>
-                            <span className="font-semibold text-sky-300">{pr.archetype}</span>
+                            <RoleTags player={pr} tone="dark" />
                             <span className="text-slate-500">•</span>
                             <span className="font-mono-num">
                               Pot: <strong className="text-amber-300">{pr.potential_display}</strong>

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { hasRoleTag } from './roleTags.js';
 import { getBowlingType, isBowlingOption } from './squadBalance.js';
 
 export const MIN_SQUAD_TARGET = 18;
@@ -289,25 +290,22 @@ export function auditClubNeeds(team, squad = []) {
 
   const wks = squad.filter((p) => p.role === 'Wicketkeeper').sort((a, b) => b.overall - a.overall);
   const openers = squad
-    .filter(
-      (p) =>
-        String(p.sub_role || '').includes('Opener') || p.archetype === 'Powerplay Attacker'
-    )
+    .filter((p) => hasRoleTag(p, 'Powerplay Attacker'))
     .sort((a, b) => b.overall - a.overall);
   const finishers = squad
-    .filter((p) => p.archetype === 'Power Hitter / Finisher')
+    .filter((p) => hasRoleTag(p, 'Finisher'))
     .sort((a, b) => b.overall - a.overall);
   const pacers = squad
     .filter((p) => getBowlingType(p) === 'PACE')
     .sort((a, b) => b.overall - a.overall);
   const deathPacers = squad
-    .filter((p) => p.archetype === 'Death Bowler' || p.archetype === 'All-Phase Pace')
+    .filter((p) => hasRoleTag(p, 'Fast Bowler') || (hasRoleTag(p, 'Medium Pacer') && p.bowl >= 80))
     .sort((a, b) => b.overall - a.overall);
   const spinners = squad
     .filter((p) => getBowlingType(p) === 'SPIN')
     .sort((a, b) => b.overall - a.overall);
   const allRounders = squad
-    .filter((p) => p.role === 'All-Rounder')
+    .filter((p) => p.role === 'All-Rounder' || hasRoleTag(p, 'All Rounder'))
     .sort((a, b) => b.overall - a.overall);
   const bowlingOptions = squad.filter((p) => isBowlingOption(p));
   const youthCore = squad.filter((p) => Number(p.age || 25) <= 23 && Number(p.potential || p.overall) >= 82);
@@ -373,14 +371,11 @@ function getCandidateRoleTags(player) {
   const bt = getBowlingType(player);
   if (bt === 'PACE') tags.push('Pacer');
   if (bt === 'SPIN') tags.push('Spinner');
-  if (
-    String(player.sub_role || '').includes('Opener') ||
-    player.archetype === 'Powerplay Attacker'
-  ) {
+  if (hasRoleTag(player, 'Powerplay Attacker')) {
     tags.push('Opener');
   }
-  if (player.archetype === 'Power Hitter / Finisher') tags.push('Finisher');
-  if (player.role === 'All-Rounder') tags.push('AR');
+  if (hasRoleTag(player, 'Finisher')) tags.push('Finisher');
+  if (player.role === 'All-Rounder' || hasRoleTag(player, 'All Rounder')) tags.push('AR');
   if (Number(player.age || 25) <= 23 && Number(player.potential || 0) >= 84) {
     tags.push('Youth');
   }
@@ -881,12 +876,10 @@ export function computeAIMaxBid(
   const wkCount = clubSquad.filter((p) => p.role === 'Wicketkeeper').length;
   const pacers = clubSquad.filter((p) => getBowlingType(p) === 'PACE').length;
   const spinners = clubSquad.filter((p) => getBowlingType(p) === 'SPIN').length;
-  const openers = clubSquad.filter(
-    (p) => String(p.sub_role || '').includes('Opener') || p.archetype === 'Powerplay Attacker'
-  ).length;
-  const finishers = clubSquad.filter((p) => p.archetype === 'Power Hitter / Finisher').length;
+  const openers = clubSquad.filter((p) => hasRoleTag(p, 'Powerplay Attacker')).length;
+  const finishers = clubSquad.filter((p) => hasRoleTag(p, 'Finisher')).length;
   const deathCount = clubSquad.filter(
-    (p) => p.archetype === 'Death Bowler' || p.archetype === 'All-Phase Pace'
+    (p) => (hasRoleTag(p, 'Fast Bowler') && p.bowl >= 78) || (hasRoleTag(p, 'Medium Pacer') && p.bowl >= 80)
   ).length;
 
   const sameRole = clubSquad.filter((p) => p.role === player.role);
@@ -900,12 +893,10 @@ export function computeAIMaxBid(
     (player.role === 'Wicketkeeper' && wkCount < 2) ||
     (pBowlType === 'SPIN' && spinners < 2) ||
     (pBowlType === 'PACE' && pacers < 3) ||
-    ((player.archetype === 'Death Bowler' || player.archetype === 'All-Phase Pace') &&
+    ((hasRoleTag(player, 'Fast Bowler') || hasRoleTag(player, 'Medium Pacer')) &&
       deathCount < 2) ||
-    ((String(player.sub_role || '').includes('Opener') ||
-      player.archetype === 'Powerplay Attacker') &&
-      openers < 2) ||
-    (player.archetype === 'Power Hitter / Finisher' && finishers < 2) ||
+    (hasRoleTag(player, 'Powerplay Attacker') && openers < 2) ||
+    (hasRoleTag(player, 'Finisher') && finishers < 2) ||
     isTrackingScout;
 
   let roleMultiplier = 1.0;

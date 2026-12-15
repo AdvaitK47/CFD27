@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getCalendarAnchors, isTradeWindowOpenDay } from '../db/database';
 import { sortPlayingXIByBattingOrder } from '../engine/battingOrder';
+import { RoleTags } from './RoleTags';
 import { isPlayerLeader } from '../engine/captainEngine';
 import { getLiveCapHolders } from '../engine/capsEngine';
 import { getScoutObservation } from '../engine/progressionEngine';
@@ -471,11 +472,9 @@ export const SquadScreen: React.FC = () => {
               />
             </div>
 
-            {/* Archetype, Personality & Special Attribute */}
-            <div className="flex flex-wrap gap-1.5 text-[10px]">
-              <span className="rounded border border-sky-400/30 bg-sky-500/20 px-2 py-0.5 font-bold text-sky-200">
-                {player.archetype}
-              </span>
+            {/* Role Tags, Personality & Special Attribute */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+              <RoleTags player={player} tone="dark" />
               <span className="rounded border border-slate-600 bg-slate-800 px-2 py-0.5 font-semibold text-slate-200">
                 {player.attribute}
               </span>
@@ -939,13 +938,9 @@ export const SquadScreen: React.FC = () => {
                           )}
                         </span>
 
-                        <span
-                          className={`hidden truncate pr-1 text-[10px] sm:col-span-3 sm:block ${
-                            isSelected ? 'text-slate-700' : 'text-slate-400'
-                          }`}
-                        >
-                          {p.archetype}
-                        </span>
+                        <div className="hidden sm:col-span-3 sm:block pr-1">
+                          <RoleTags player={p} tone={isSelected ? 'light' : 'dark'} maxTags={2} />
+                        </div>
 
                         <span className="col-span-1 text-center font-mono-num text-[11px]">
                           {p.age}

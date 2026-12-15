@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { hasRoleTag, parseRoleTags } from './roleTags.js';
 
 const SPIN_KEYWORDS = [
   'spin',
@@ -18,11 +19,20 @@ const SPIN_KEYWORDS = [
 
 /**
  * Returns true if a player is a viable T20 bowling option
- * (pure Bowler, All-Rounder, or bowl >= 55).
+ * (pure Bowler, All-Rounder, has a bowling/All Rounder tag, or bowl >= 55).
  */
 export function isBowlingOption(player) {
   if (!player) return false;
   if (player.role === 'Bowler' || player.role === 'All-Rounder') return true;
+  if (
+    hasRoleTag(player, 'All Rounder') ||
+    hasRoleTag(player, 'Fast Bowler') ||
+    hasRoleTag(player, 'Medium Pacer') ||
+    hasRoleTag(player, 'Off Spinner') ||
+    hasRoleTag(player, 'Leg Spinner')
+  ) {
+    return true;
+  }
   return Number(player.bowl || 0) >= 55;
 }
 
@@ -31,6 +41,13 @@ export function isBowlingOption(player) {
  */
 export function getBowlingType(player) {
   if (!isBowlingOption(player)) return null;
+  if (hasRoleTag(player, 'Off Spinner') || hasRoleTag(player, 'Leg Spinner')) {
+    return 'SPIN';
+  }
+  if (hasRoleTag(player, 'Fast Bowler') || hasRoleTag(player, 'Medium Pacer')) {
+    return 'PACE';
+  }
+
   const hay = `${player.sub_role || ''} ${player.archetype || ''} ${
     player.special_attribute || ''
   }`.toLowerCase();
@@ -42,13 +59,17 @@ export function getBowlingType(player) {
 }
 
 /**
- * Evaluates a Playing XI's Squad Balance, Pace/Spin mix, and Archetype Synergy.
+ * Evaluates a Playing XI's Squad Balance, Pace/Spin mix, and multi-valued Role Tag Synergy.
  */
 export function evaluateSquadBalance(playingXI) {
   let anchors = 0;
   let powerplayAttackers = 0;
-  let powerHitters = 0;
-  let radicals = 0;
+  let powerHitters = 0; // Finishers
+  let allRounders = 0;
+  let fastBowlers = 0;
+  let mediumPacers = 0;
+  let offSpinners = 0;
+  let legSpinners = 0;
   let pureBowlers = 0;
   let bowlingOptions = 0;
   let pacers = 0;
@@ -58,44 +79,17 @@ export function evaluateSquadBalance(playingXI) {
   let deathBowlers = 0;
 
   for (const p of playingXI) {
-    const arch = String(p.archetype || '').trim();
+    const tags = new Set(parseRoleTags(p));
+    const bowl = Number(p.bowl || 0);
 
-    switch (arch) {
-      case 'Anchor':
-        anchors++;
-        break;
-      case 'Powerplay Attacker':
-        powerplayAttackers++;
-        break;
-      case 'Power Hitter / Finisher':
-        powerHitters++;
-        break;
-      case 'Radical 360':
-        radicals++;
-        break;
-      case 'Powerplay Bowler':
-        powerplayBowlers++;
-        break;
-      case 'Middle-Overs Spinner':
-        middleSpinners++;
-        break;
-      case 'Death Bowler':
-        deathBowlers++;
-        break;
-      case 'All-Phase Pace':
-        powerplayBowlers++;
-        deathBowlers++;
-        break;
-      case 'Pace All-Rounder':
-        powerplayBowlers++;
-        if (Number(p.bowl || 0) >= 78) deathBowlers++;
-        break;
-      case 'Spin All-Rounder':
-        middleSpinners++;
-        break;
-      default:
-        break;
-    }
+    if (tags.has('Anchor')) anchors++;
+    if (tags.has('Powerplay Attacker')) powerplayAttackers++;
+    if (tags.has('Finisher')) powerHitters++;
+    if (tags.has('All Rounder') || p.role === 'All-Rounder') allRounders++;
+    if (tags.has('Fast Bowler')) fastBowlers++;
+    if (tags.has('Medium Pacer')) mediumPacers++;
+    if (tags.has('Off Spinner')) offSpinners++;
+    if (tags.has('Leg Spinner')) legSpinners++;
 
     if (p.role === 'Bowler') {
       pureBowlers++;
@@ -105,12 +99,17 @@ export function evaluateSquadBalance(playingXI) {
     if (bowlType === 'SPIN') {
       bowlingOptions++;
       spinners++;
-      if (arch !== 'Middle-Overs Spinner' && arch !== 'Spin All-Rounder') {
-        middleSpinners++;
-      }
+      middleSpinners++;
+      if (bowl >= 84 && tags.has('Leg Spinner')) deathBowlers++;
     } else if (bowlType === 'PACE') {
       bowlingOptions++;
       pacers++;
+      if (tags.has('Fast Bowler') || (tags.has('Medium Pacer') && bowl >= 76)) {
+        powerplayBowlers++;
+      }
+      if ((tags.has('Fast Bowler') && bowl >= 78) || (tags.has('Medium Pacer') && bowl >= 80)) {
+        deathBowlers++;
+      }
     }
   }
 
@@ -120,10 +119,9 @@ export function evaluateSquadBalance(playingXI) {
   const strengths = [];
 
   // --- Batting Synergy ---
-  const explosiveCount = radicals + powerplayAttackers;
-  if (anchors >= 1 && powerHitters >= 2 && explosiveCount >= 1) {
+  if (anchors >= 1 && powerHitters >= 2 && powerplayAttackers >= 1) {
     batSynergyBonus += 0.06;
-    strengths.push('Ideal Batting Mix (+6% synergy: Anchor + 2 Finishers + Attackers)');
+    strengths.push('Ideal Batting Mix (+6% synergy: Powerplay Attacker + Anchor + 2 Finishers)');
   } else {
     if (anchors === 0) {
       batSynergyBonus -= 0.04;
@@ -131,10 +129,10 @@ export function evaluateSquadBalance(playingXI) {
     }
     if (powerHitters < 2) {
       batSynergyBonus -= 0.04;
-      warnings.push('Thin Power Hitter / Finisher depth — overs 16–20 scoring penalty');
+      warnings.push('Thin Finisher depth — overs 16–20 scoring penalty');
     }
-    if (explosiveCount === 0) {
-      warnings.push('Lacks a Radical 360 / Powerplay Attacker');
+    if (powerplayAttackers === 0) {
+      warnings.push('Lacks a Powerplay Attacker');
     }
   }
 
@@ -157,7 +155,7 @@ export function evaluateSquadBalance(playingXI) {
       strengths.push(`Bowling depth: ${bowlingOptions} options (+4% T20 flexibility)`);
     }
   } else if (bowlingOptions === 5) {
-    warnings.push('5 bowling options — at least 6 recommended with All-Rounders for T20 cover');
+    warnings.push('5 bowling options — at least 6 recommended with All Rounders for T20 cover');
   } else {
     bowlSynergyBonus -= 0.12;
     warnings.push(
@@ -176,10 +174,10 @@ export function evaluateSquadBalance(playingXI) {
 
   if (deathBowlers === 0) {
     bowlSynergyBonus -= 0.04;
-    warnings.push('No specialist Death Bowler — higher overs 16–20 run risk');
+    warnings.push('Lacks a high-skill Fast Bowler / Death specialist for overs 16–20');
   }
   if (powerplayBowlers === 0) {
-    warnings.push('No specialist Powerplay Bowler');
+    warnings.push('No specialist new-ball Fast Bowler / Medium Pacer');
   }
 
   const bowlingDepthScore =
@@ -195,7 +193,7 @@ export function evaluateSquadBalance(playingXI) {
     64 +
     (anchors >= 1 ? 5 : -5) +
     (powerHitters >= 2 ? 5 : -5) +
-    (explosiveCount >= 1 ? 3 : 0) +
+    (powerplayAttackers >= 1 ? 3 : 0) +
     pureBowlerScore +
     bowlingDepthScore +
     (pacers >= 3 ? 4 : -6) +
@@ -207,7 +205,12 @@ export function evaluateSquadBalance(playingXI) {
     anchors,
     powerplayAttackers,
     powerHitters,
-    radicals,
+    radicals: allRounders,
+    allRounders,
+    fastBowlers,
+    mediumPacers,
+    offSpinners,
+    legSpinners,
     pureBowlers,
     bowlingOptions,
     pacers,

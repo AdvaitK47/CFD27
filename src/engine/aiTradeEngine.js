@@ -5,24 +5,25 @@ import {
   isTradeWindowOpenDay,
   loadAllStateFromDb,
 } from '../db/database.js';
+import { hasRoleTag } from './roleTags';
 import { computeInternalFairnessScore, computePlayerRosterProfile } from './tradeEngine';
 
 /**
- * Analyzes positional, archetype, and cap gaps for an AI franchise.
+ * Analyzes positional, multi-valued role, and cap gaps for an AI franchise.
  */
 export function analyzeTeamGaps(team, squad) {
   const wkCount = squad.filter((p) => p.role === 'Wicketkeeper').length;
-  const deathCount = squad.filter((p) => p.archetype === 'Death Bowler').length;
+  const deathCount = squad.filter(
+    (p) => (hasRoleTag(p, 'Fast Bowler') || hasRoleTag(p, 'Medium Pacer')) && Number(p.bowl) >= 78
+  ).length;
   const spinnerCount = squad.filter(
-    (p) => p.archetype === 'Middle-Overs Spinner' || p.archetype === 'Spin All-Rounder'
+    (p) => hasRoleTag(p, 'Off Spinner') || hasRoleTag(p, 'Leg Spinner')
   ).length;
-  const openerCount = squad.filter(
-    (p) => p.archetype === 'Powerplay Attacker' || p.sub_role.toLowerCase().includes('opener')
-  ).length;
+  const openerCount = squad.filter((p) => hasRoleTag(p, 'Powerplay Attacker')).length;
   const paceCount = squad.filter(
-    (p) => p.archetype === 'Powerplay Bowler' || p.archetype === 'All-Phase Pace'
+    (p) => hasRoleTag(p, 'Fast Bowler') || hasRoleTag(p, 'Medium Pacer')
   ).length;
-  const finisherCount = squad.filter((p) => p.archetype === 'Power Hitter / Finisher').length;
+  const finisherCount = squad.filter((p) => hasRoleTag(p, 'Finisher')).length;
 
   const avgOvr =
     squad.length > 0 ? squad.reduce((s, p) => s + p.overall, 0) / squad.length : 75;
@@ -30,27 +31,19 @@ export function analyzeTeamGaps(team, squad) {
   const scoreNeedForPlayer = (player) => {
     let score = 0;
     if (player.role === 'Wicketkeeper' && wkCount < 2) score += 20;
-    if (player.archetype === 'Death Bowler' && deathCount < 2) score += 17;
-    if (
-      (player.archetype === 'Middle-Overs Spinner' || player.archetype === 'Spin All-Rounder') &&
-      spinnerCount < 2
-    ) {
+    if ((hasRoleTag(player, 'Fast Bowler') || hasRoleTag(player, 'Medium Pacer')) && Number(player.bowl) >= 78 && deathCount < 2) {
+      score += 17;
+    }
+    if ((hasRoleTag(player, 'Off Spinner') || hasRoleTag(player, 'Leg Spinner')) && spinnerCount < 2) {
       score += 15;
     }
-    if (
-      (player.archetype === 'Powerplay Attacker' ||
-        player.sub_role.toLowerCase().includes('opener')) &&
-      openerCount < 2
-    ) {
+    if (hasRoleTag(player, 'Powerplay Attacker') && openerCount < 2) {
       score += 14;
     }
-    if (
-      (player.archetype === 'Powerplay Bowler' || player.archetype === 'All-Phase Pace') &&
-      paceCount < 2
-    ) {
+    if ((hasRoleTag(player, 'Fast Bowler') || hasRoleTag(player, 'Medium Pacer')) && paceCount < 2) {
       score += 13;
     }
-    if (player.archetype === 'Power Hitter / Finisher' && finisherCount < 2) score += 12;
+    if (hasRoleTag(player, 'Finisher') && finisherCount < 2) score += 12;
 
     if (player.overall >= avgOvr + 3) score += 14;
     else if (player.overall >= avgOvr - 1) score += 8;

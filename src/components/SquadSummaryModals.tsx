@@ -269,15 +269,15 @@ export const TeamTacticsModal: React.FC<SquadModalProps> = ({
 
             <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
               <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
-                <div className="text-[10px] font-medium text-slate-600">Anchors (≥1)</div>
-                <div className="font-mono-num font-extrabold text-slate-900">
-                  {balance.anchors}
-                </div>
-              </div>
-              <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
                 <div className="text-[10px] font-medium text-slate-600">PP Attackers</div>
                 <div className="font-mono-num font-extrabold text-slate-900">
                   {balance.powerplayAttackers}
+                </div>
+              </div>
+              <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
+                <div className="text-[10px] font-medium text-slate-600">Anchors (≥1)</div>
+                <div className="font-mono-num font-extrabold text-slate-900">
+                  {balance.anchors}
                 </div>
               </div>
               <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
@@ -287,9 +287,9 @@ export const TeamTacticsModal: React.FC<SquadModalProps> = ({
                 </div>
               </div>
               <div className="rounded border border-slate-200 bg-white px-2 py-1.5">
-                <div className="text-[10px] font-medium text-slate-600">Radical 360</div>
+                <div className="text-[10px] font-medium text-slate-600">All Rounders</div>
                 <div className="font-mono-num font-extrabold text-slate-900">
-                  {balance.radicals}
+                  {balance.allRounders}
                 </div>
               </div>
             </div>
@@ -353,13 +353,10 @@ export const TeamTacticsModal: React.FC<SquadModalProps> = ({
 
             <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-semibold">
               <span className="rounded border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-slate-700 font-semibold">
-                PP Bowlers: <strong className="font-mono-num text-slate-900">{balance.powerplayBowlers}</strong>
+                Fast: <strong className="font-mono-num text-slate-900">{balance.fastBowlers}</strong> • Med: <strong className="font-mono-num text-slate-900">{balance.mediumPacers}</strong>
               </span>
               <span className="rounded border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-slate-700 font-semibold">
-                Mid. Spinners: <strong className="font-mono-num text-slate-900">{balance.middleSpinners}</strong>
-              </span>
-              <span className="rounded border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-slate-700 font-semibold">
-                Death Bowlers: <strong className="font-mono-num text-slate-900">{balance.deathBowlers}</strong>
+                Off Spin: <strong className="font-mono-num text-slate-900">{balance.offSpinners}</strong> • Leg Spin: <strong className="font-mono-num text-slate-900">{balance.legSpinners}</strong>
               </span>
             </div>
           </div>

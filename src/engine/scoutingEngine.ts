@@ -6,10 +6,10 @@ import {
   recomputeAndSaveTeamCountsInDb,
 } from '../db/database';
 import { getScoutAssignmentCost, isScoutRole } from './financeEngine';
+import { formatRoleTags, hasRoleTag, parseRoleTags } from './roleTags';
 import { findNearestAvailableJerseyNumber } from './squadEngine';
 import type {
   Coach,
-  PlayerArchetype,
   PlayerRole,
   ScoutAssignment,
   ScoutProspect,
@@ -41,10 +41,14 @@ export const OVERSEAS_COUNTRIES = [
 export const ALL_SCOUT_REGIONS = [...INDIA_REGIONS, ...OVERSEAS_COUNTRIES] as const;
 
 export const TARGET_SCOUT_PROFILES = [
-  'Batsman',
-  'Bowler',
-  'Wicketkeeper',
-  'All-Rounder',
+  'Powerplay Attacker',
+  'Anchor',
+  'Finisher',
+  'Medium Pacer',
+  'Fast Bowler',
+  'Off Spinner',
+  'Leg Spinner',
+  'All Rounder',
 ] as const;
 
 const REGIONAL_NAMES: Record<string, { first: string[]; last: string[] }> = {
@@ -117,48 +121,90 @@ function pick<T>(arr: readonly T[], rng: () => number): T {
 function mapProfileToRoleAndArchetype(
   profile: string,
   rng: () => number
-): { role: PlayerRole; sub_role: string; archetype: PlayerArchetype } {
+): { role: PlayerRole; sub_role: string; archetype: string } {
   switch (profile) {
-    case 'Batsman': {
-      const choice = pick(
-        [
-          { sub_role: 'Opener', archetype: 'Powerplay Attacker' as const },
-          { sub_role: 'Top Order', archetype: 'Anchor' as const },
-          { sub_role: 'Finisher', archetype: 'Power Hitter / Finisher' as const },
-          { sub_role: 'Middle Order', archetype: 'Radical 360' as const },
-        ],
-        rng
-      );
-      return { role: 'Batsman', ...choice };
-    }
-    case 'Bowler': {
-      const choice = pick(
-        [
-          { sub_role: 'Fast Bowler', archetype: 'Powerplay Bowler' as const },
-          { sub_role: 'Death Pacer', archetype: 'Death Bowler' as const },
-          { sub_role: 'Leg Spinner', archetype: 'Middle-Overs Spinner' as const },
-          { sub_role: 'Right-Arm Fast', archetype: 'All-Phase Pace' as const },
-        ],
-        rng
-      );
-      return { role: 'Bowler', ...choice };
-    }
-    case 'Wicketkeeper':
-      return {
-        role: 'Wicketkeeper',
-        sub_role: 'WK-Batsman',
-        archetype: pick(['Powerplay Attacker', 'Anchor', 'Power Hitter / Finisher'], rng),
-      };
-    case 'All-Rounder':
+    case 'Powerplay Attacker':
       return pick(
         [
-          { role: 'All-Rounder' as const, sub_role: 'Pace AR', archetype: 'Pace All-Rounder' as const },
-          { role: 'All-Rounder' as const, sub_role: 'Spin AR', archetype: 'Spin All-Rounder' as const },
+          { role: 'Batsman' as const, sub_role: 'Powerplay Attacker', archetype: 'Powerplay Attacker' },
+          { role: 'Batsman' as const, sub_role: 'Powerplay Attacker', archetype: 'Powerplay Attacker, Anchor' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Powerplay Attacker', archetype: 'Powerplay Attacker' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Powerplay Attacker, Off Spinner' },
         ],
         rng
       );
-    default:
-      return { role: 'Batsman', sub_role: 'Middle Order', archetype: 'Anchor' };
+    case 'Anchor':
+      return pick(
+        [
+          { role: 'Batsman' as const, sub_role: 'Anchor', archetype: 'Anchor' },
+          { role: 'Batsman' as const, sub_role: 'Anchor', archetype: 'Anchor, Finisher' },
+          { role: 'Batsman' as const, sub_role: 'Anchor', archetype: 'Powerplay Attacker, Anchor' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Anchor', archetype: 'Anchor' },
+        ],
+        rng
+      );
+    case 'Finisher':
+      return pick(
+        [
+          { role: 'Batsman' as const, sub_role: 'Finisher', archetype: 'Finisher' },
+          { role: 'Batsman' as const, sub_role: 'Finisher', archetype: 'Anchor, Finisher' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Finisher', archetype: 'Finisher' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Medium Pacer' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Off Spinner' },
+        ],
+        rng
+      );
+    case 'Medium Pacer':
+      return pick(
+        [
+          { role: 'Bowler' as const, sub_role: 'Medium Pacer', archetype: 'Medium Pacer' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Medium Pacer' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Anchor, Medium Pacer' },
+        ],
+        rng
+      );
+    case 'Fast Bowler':
+      return pick(
+        [
+          { role: 'Bowler' as const, sub_role: 'Fast Bowler', archetype: 'Fast Bowler' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Fast Bowler' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Fast Bowler' },
+        ],
+        rng
+      );
+    case 'Off Spinner':
+      return pick(
+        [
+          { role: 'Bowler' as const, sub_role: 'Off Spinner', archetype: 'Off Spinner' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Off Spinner' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Off Spinner' },
+        ],
+        rng
+      );
+    case 'Leg Spinner':
+      return pick(
+        [
+          { role: 'Bowler' as const, sub_role: 'Leg Spinner', archetype: 'Leg Spinner' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Leg Spinner' },
+          { role: 'Bowler' as const, sub_role: 'Leg Spinner', archetype: 'Leg Spinner, Finisher' },
+        ],
+        rng
+      );
+    case 'All Rounder':
+      return pick(
+        [
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Medium Pacer' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Off Spinner' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Powerplay Attacker, Medium Pacer' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Anchor, Fast Bowler' },
+          { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Leg Spinner' },
+        ],
+        rng
+      );
+    default: {
+      const normalized = formatRoleTags(parseRoleTags(profile));
+      return { role: 'Batsman', sub_role: normalized || 'Anchor', archetype: normalized || 'Anchor' };
+    }
   }
 }
 
@@ -316,10 +362,8 @@ export function generateProspectsForAssignment({
     let bowl = 30;
     const field = clamp(overall - 2 + Math.floor(rng() * 10), 50, 92);
     const aggression =
-      archetype === 'Radical 360'
-        ? clamp(86 + Math.floor(rng() * 10), 82, 97)
-        : archetype === 'Power Hitter / Finisher' || archetype === 'Powerplay Attacker'
-        ? clamp(76 + Math.floor(rng() * 14), 72, 92)
+      hasRoleTag(archetype, 'Powerplay Attacker') || hasRoleTag(archetype, 'Finisher')
+        ? clamp(78 + Math.floor(rng() * 15), 74, 95)
         : clamp(58 + Math.floor(rng() * 22), 52, 85);
 
     if (role === 'Batsman' || role === 'Wicketkeeper') {

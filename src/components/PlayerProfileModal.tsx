@@ -17,6 +17,7 @@ import { getScoutObservation } from '../engine/progressionEngine';
 import { getFormPillClasses, getOvrTierClasses, ROLE_STYLE } from '../engine/squadEngine';
 import { useGame } from '../store/GameContext';
 import type { Player, Team } from '../types/game';
+import { RoleTags } from './RoleTags';
 
 interface PlayerProfileModalProps {
   player: Player;
@@ -153,10 +154,8 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                   {player.age} yrs • {player.nationality}
                 </span>
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1">
-                <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-sky-300">
-                  {player.archetype}
-                </span>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                <RoleTags player={player} tone="dark" />
                 <span
                   className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                     player.is_capped !== false

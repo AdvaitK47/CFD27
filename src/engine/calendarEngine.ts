@@ -112,12 +112,12 @@ export interface SmartAdvanceResult {
   day: number;
   phase: string;
   stopReason:
-    | 'retention'
-    | 'auction'
-    | 'match'
-    | 'inbox'
-    | 'season_complete'
-    | 'idle';
+  | 'retention'
+  | 'auction'
+  | 'match'
+  | 'inbox'
+  | 'season_complete'
+  | 'idle';
   pendingUserMatch: Fixture | null;
   aiResults: AroundLeagueResult[];
   acceptedCounterTrade: {
@@ -545,8 +545,7 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
 
     if (cutCount > 0) {
       aiSummaryLines.push(
-        `${team.short_code} released ${
-          cutNames.length > 5 ? `${cutCount} players` : cutNames.join(', ')
+        `${team.short_code} released ${cutNames.length > 5 ? `${cutCount} players` : cutNames.join(', ')
         } (+₹${clubFreed.toFixed(1)} Cr)`
       );
     }
@@ -586,16 +585,14 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
         day,
         season.season_number
       )})`,
-      `${userTeam.team_name} retained ${retainedCount} players${
-        isMegaAuction && userMegaPlan
-          ? ` (${userMegaPlan.cappedCount} Capped, ${userMegaPlan.uncappedCount} Uncapped • ₹${userMegaPlan.totalRetainedSalaryCr.toFixed(
-              1
-            )} Cr slabs under ₹${capDisplay} Cr Mega cap)`
-          : ` and freed ₹${totalPurseFreed.toFixed(2)} Cr`
-      } ahead of Auction Day.${
-        aiSummaryLines.length > 0
-          ? `\n\nLeague Retentions:\n• ${aiSummaryLines.join('\n• ')}`
-          : ''
+      `${userTeam.team_name} retained ${retainedCount} players${isMegaAuction && userMegaPlan
+        ? ` (${userMegaPlan.cappedCount} Capped, ${userMegaPlan.uncappedCount} Uncapped • ₹${userMegaPlan.totalRetainedSalaryCr.toFixed(
+          1
+        )} Cr slabs under ₹${capDisplay} Cr Mega cap)`
+        : ` and freed ₹${totalPurseFreed.toFixed(2)} Cr`
+      } ahead of Auction Day.${aiSummaryLines.length > 0
+        ? `\n\nLeague Retentions:\n• ${aiSummaryLines.join('\n• ')}`
+        : ''
       }`,
       'RELEASE_NEWS',
     ]
@@ -603,11 +600,10 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
 
   return {
     ok: true,
-    message: `Retained ${retainedCount} players${
-      isMegaAuction
-        ? ` (Mega Auction ₹${capDisplay} Cr cap & slabs applied).`
-        : ` and freed ₹${totalPurseFreed.toFixed(2)} Cr.`
-    }`,
+    message: `Retained ${retainedCount} players${isMegaAuction
+      ? ` (Mega Auction ₹${capDisplay} Cr cap & slabs applied).`
+      : ` and freed ₹${totalPurseFreed.toFixed(2)} Cr.`
+      }`,
     userReleased,
     headlinePlayer,
     headlineTeam,
@@ -737,9 +733,8 @@ export function shopPlayerToClubsInDb({
 
   return {
     ok: true,
-    message: `Circulated ${player.name} to rival franchises (${
-      mode === 'cash_only' ? 'All-Cash Only' : 'Swaps or Cash'
-    }). Expect responses in 1–3 simulated days.`,
+    message: `Circulated ${player.name} to rival franchises (${mode === 'cash_only' ? 'All-Cash Only' : 'Swaps or Cash'
+      }). Expect responses in 1–3 simulated days.`,
   };
 }
 
@@ -933,8 +928,7 @@ function processDailyTransferEvents(
           `ctr-walk-${off.offer_id}-${day}`,
           day,
           `${aiTeam.team_name} Walked Away from Counter`,
-          `${aiTeam.team_name} ended negotiations: ${
-            evalRes.legalityError ?? 'Trade terms or window no longer viable.'
+          `${aiTeam.team_name} ended negotiations: ${evalRes.legalityError ?? 'Trade terms or window no longer viable.'
           }`,
           'BOARD',
         ]
@@ -964,10 +958,9 @@ function processDailyTransferEvents(
           `ctr-acc-${off.offer_id}-${day}`,
           day,
           `Counter-Offer ACCEPTED by ${aiTeam.team_name}!`,
-          `${aiTeam.team_name} agreed to your counter! ${aiNames} joined ${userTeam.team_name} for ${userNames}${
-            cashFromAiCr !== 0
-              ? ` (${cashFromAiCr > 0 ? '+' : '-'}₹${Math.abs(cashFromAiCr).toFixed(1)} Cr)`
-              : ''
+          `${aiTeam.team_name} agreed to your counter! ${aiNames} joined ${userTeam.team_name} for ${userNames}${cashFromAiCr !== 0
+            ? ` (${cashFromAiCr > 0 ? '+' : '-'}₹${Math.abs(cashFromAiCr).toFixed(1)} Cr)`
+            : ''
           }.`,
           'BOARD',
         ]
@@ -1025,12 +1018,11 @@ function processDailyTransferEvents(
           `Revised Counter-Offer from ${aiTeam.team_name}`,
           `${aiTeam.team_name} countered back: ${aiOutPlayers
             .map((p) => p.name)
-            .join(', ')} ${
-            compromisedCash >= 0
+            .join(', ')} ${compromisedCash >= 0
               ? `+ ₹${compromisedCash.toFixed(1)} Cr`
               : `for ${userOutPlayers.map((p) => p.name).join(', ')} + ₹${Math.abs(
-                  compromisedCash
-                ).toFixed(1)} Cr cash`
+                compromisedCash
+              ).toFixed(1)} Cr cash`
           } (for ${userOutPlayers.map((p) => p.name).join(', ')}). Expires ${revExpDate}.`,
           'TRADE_OFFER',
           JSON.stringify({ offer_id: revId }),
@@ -1048,8 +1040,7 @@ function processDailyTransferEvents(
           `ctr-walk-${off.offer_id}-${day}`,
           day,
           `${aiTeam.team_name} Walked Away`,
-          `${aiTeam.team_name} rejected your counter-offer ("${
-            evalRes.reasons[0] ?? 'Asking price is too steep.'
+          `${aiTeam.team_name} rejected your counter-offer ("${evalRes.reasons[0] ?? 'Asking price is too steep.'
           }") and closed talks.`,
           'BOARD',
         ]
@@ -1386,8 +1377,7 @@ export async function finalizeLiveAuctionInDb({
         `auction-done-s${seasonNum}-${Date.now()}`,
         nextDay,
         `${isMega ? 'Mega' : 'Mini'} Auction Complete — Post-Auction Trade Window Open!`,
-        `The gavel has fallen on the Season ${seasonNum} ${
-          isMega ? 'Mega' : 'Mini'
+        `The gavel has fallen on the Season ${seasonNum} ${isMega ? 'Mega' : 'Mini'
         } Auction (${totalSigned + emergencySigned} total signings across 10 franchises; ${userClubName} signed ${userSignedCount}).\n\nAll 10 Playing XIs have been updated. The Post-Auction Trade Window is now open through Feb 10 before the season starts on March 10!`,
         'BOARD',
       ]
@@ -1605,15 +1595,15 @@ export function buildChampionCelebrationFromDb(
 
   const orangeCap = orangeLeader
     ? {
-        player_id: orangeLeader.player_id,
-        player_name: orangeLeader.player_name,
-        club: orangeLeader.club,
-        short_code: orangeLeader.short_code,
-        runs: orangeLeader.runs,
-        strikeRate: orangeLeader.strikeRate,
-      }
+      player_id: orangeLeader.player_id,
+      player_name: orangeLeader.player_name,
+      club: orangeLeader.club,
+      short_code: orangeLeader.short_code,
+      runs: orangeLeader.runs,
+      strikeRate: orangeLeader.strikeRate,
+    }
     : hist
-    ? {
+      ? {
         player_id: '',
         player_name: hist.orange_cap_player,
         club: hist.orange_cap_team,
@@ -1621,19 +1611,19 @@ export function buildChampionCelebrationFromDb(
         runs: hist.orange_cap_runs,
         strikeRate: 0,
       }
-    : null;
+      : null;
 
   const purpleCap = purpleLeader
     ? {
-        player_id: purpleLeader.player_id,
-        player_name: purpleLeader.player_name,
-        club: purpleLeader.club,
-        short_code: purpleLeader.short_code,
-        wickets: purpleLeader.wickets,
-        economy: purpleLeader.economy,
-      }
+      player_id: purpleLeader.player_id,
+      player_name: purpleLeader.player_name,
+      club: purpleLeader.club,
+      short_code: purpleLeader.short_code,
+      wickets: purpleLeader.wickets,
+      economy: purpleLeader.economy,
+    }
     : hist
-    ? {
+      ? {
         player_id: '',
         player_name: hist.purple_cap_player,
         club: hist.purple_cap_team,
@@ -1641,20 +1631,20 @@ export function buildChampionCelebrationFromDb(
         wickets: hist.purple_cap_wickets,
         economy: 0,
       }
-    : null;
+      : null;
 
   const mvp = mvpLeader
     ? {
-        player_id: mvpLeader.player_id,
-        player_name: mvpLeader.player_name,
-        club: mvpLeader.club,
-        short_code: mvpLeader.short_code,
-        runs: mvpLeader.runs,
-        wickets: mvpLeader.wickets,
-        points: mvpLeader.mvpPoints,
-      }
+      player_id: mvpLeader.player_id,
+      player_name: mvpLeader.player_name,
+      club: mvpLeader.club,
+      short_code: mvpLeader.short_code,
+      runs: mvpLeader.runs,
+      wickets: mvpLeader.wickets,
+      points: mvpLeader.mvpPoints,
+    }
     : hist
-    ? {
+      ? {
         player_id: '',
         player_name: hist.mvp_player,
         club: hist.mvp_team,
@@ -1664,7 +1654,7 @@ export function buildChampionCelebrationFromDb(
         wickets: 0,
         points: 0,
       }
-    : null;
+      : null;
 
   return {
     seasonNumber: sNum,
@@ -1839,8 +1829,7 @@ function runSingleFixtureAndSave({
             `yb-${u.player_id}-${fx.day}-${seasonNumber}`,
             fx.day,
             `Youth Breakthrough: ${u.name} (+${u.ovrDelta} OVR)`,
-            `Live match exposure paid off! ${u.name} impressed against ${
-              homeTeam.team_name === userClubName ? awayTeam.team_name : homeTeam.team_name
+            `Live match exposure paid off! ${u.name} impressed against ${homeTeam.team_name === userClubName ? awayTeam.team_name : homeTeam.team_name
             } and improved mid-season from ${u.oldOverall} to ${u.nextOverall} OVR.`,
             'GENERAL',
             null,
@@ -2014,8 +2003,7 @@ function runSingleFixtureAndSave({
         `champ-s${seasonNumber}-${fx.day}`,
         fx.day,
         `CHAMPIONS: ${sim.winner} win the Season ${seasonNumber} IPL Title!`,
-        `${sim.scorecard.result_text}! ${sim.scorecard.mom_name} (${sim.scorecard.mom_summary}) starred in the Final.\n• Orange Cap: ${orangeWinner?.player_name ?? '-'} (${orangeWinner?.runs ?? 0} runs)\n• Purple Cap: ${purpleWinner?.player_name ?? '-'} (${purpleWinner?.wickets ?? 0} wkts)${
-          sim.winner === userClubName ? '\n\nChampionship Bonus: +₹25.00 Cr Ops Budget credited!' : ''
+        `${sim.scorecard.result_text}! ${sim.scorecard.mom_name} (${sim.scorecard.mom_summary}) starred in the Final.\n• Orange Cap: ${orangeWinner?.player_name ?? '-'} (${orangeWinner?.runs ?? 0} runs)\n• Purple Cap: ${purpleWinner?.player_name ?? '-'} (${purpleWinner?.wickets ?? 0} wkts)${sim.winner === userClubName ? '\n\nChampionship Bonus: +₹25.00 Cr Ops Budget credited!' : ''
         }`,
         'BOARD',
       ]
@@ -2291,12 +2279,12 @@ export interface SingleDayStepResult {
   date: string;
   phase: string;
   stopReason:
-    | 'none'
-    | 'retention'
-    | 'auction'
-    | 'match'
-    | 'inbox'
-    | 'season_complete';
+  | 'none'
+  | 'retention'
+  | 'auction'
+  | 'match'
+  | 'inbox'
+  | 'season_complete';
   pendingUserMatch: Fixture | null;
   aiResults: AroundLeagueResult[];
   acceptedCounterTrade: {
@@ -2644,13 +2632,13 @@ export async function startNextSeasonInDb(): Promise<{
     }
   }
 
-  const matchStatsRows = queryAll<{ player_id: string; matches: number }>(
-    'SELECT player_id, SUM(matches) AS matches FROM season_player_stats WHERE season_number = ? GROUP BY player_id',
-    [currentSeasonNum]
-  );
   const matchesPlayedById = new Map<string, number>();
-  for (const row of matchStatsRows) {
-    matchesPlayedById.set(String(row.player_id), Number(row.matches || 0));
+  const statsById = new Map<string, (typeof seasonPlayerStats)[number]>();
+  for (const st of seasonPlayerStats) {
+    if (st.season_number === currentSeasonNum) {
+      matchesPlayedById.set(st.player_id, st.matches);
+      statsById.set(st.player_id, st);
+    }
   }
 
   const remainingPlayers = players.filter((p) => !retiredIds.has(p.player_id));
@@ -2660,7 +2648,8 @@ export async function startNextSeasonInDb(): Promise<{
     coaches,
     Math.random,
     academyNetCountsByClub,
-    matchesPlayedById
+    matchesPlayedById,
+    statsById
   );
 
   let growthCount = 0;
@@ -2897,8 +2886,7 @@ export async function startNextSeasonInDb(): Promise<{
         [
           `ret-wire-s${currentSeasonNum}-${Date.now()}`,
           `Retirement Wire: ${retiredEntries.length} Veterans Hang Up Their Boots`,
-          `End-of-Season Retirements (${currentSeasonNum}):\n• ${
-            retLines.length > 0 ? retLines.join('\n• ') : `${retiredEntries.length} veterans retired.`
+          `End-of-Season Retirements (${currentSeasonNum}):\n• ${retLines.length > 0 ? retLines.join('\n• ') : `${retiredEntries.length} veterans retired.`
           }`,
           'RELEASE_NEWS',
         ]
@@ -2912,23 +2900,20 @@ export async function startNextSeasonInDb(): Promise<{
         `Welcome to Season ${nextSeason} (Nov 1, ${2025 + nextSeason})`,
         `Annual Purse Inflation: League Salary Cap rose +₹5.00 Cr to ₹${newLeagueSalaryCap.toFixed(
           0
-        )} Cr${
-          isMegaAuctionSeason(nextSeason) ? ' (MEGA AUCTION SEASON!)' : ''
+        )} Cr${isMegaAuctionSeason(nextSeason) ? ' (MEGA AUCTION SEASON!)' : ''
         }.\nAnnual Operations Grant Credited: +₹${userOpsGrant.toFixed(
           2
-        )} Cr added for facility upgrades, scouting & staff contracts.\n\nAnnual Player Development, Aging & Retirements complete:\n• ${growthCount} players improved toward their potential.\n• ${declineCount} veterans declined.\n• ${retiredEntries.length} players retired (${userRetirements.length} from your club) — ${regensCreated.length} next-gen youth regens entered the Auction Pool.${
-          cappedPromotions.length > 0
-            ? `\n• International Call-Ups (${cappedPromotions.length} Uncapped → Capped): ${cappedPromotions
-                .slice(0, 5)
-                .map((cp) => `${cp.name} (${cp.club})`)
-                .join(', ')}.`
-            : ''
-        }${
-          academyProg.grownCount > 0
-            ? `\n• Youth Academy Net Practisers developed (${academyProg.grownCount} grew): ${academyProg.names
-                .slice(0, 4)
-                .join(', ')}.`
-            : ''
+        )} Cr added for facility upgrades, scouting & staff contracts.\n\nAnnual Player Development, Aging & Retirements complete:\n• ${growthCount} players improved toward their potential.\n• ${declineCount} veterans declined.\n• ${retiredEntries.length} players retired (${userRetirements.length} from your club) — ${regensCreated.length} next-gen youth regens entered the Auction Pool.${cappedPromotions.length > 0
+          ? `\n• International Call-Ups (${cappedPromotions.length} Uncapped → Capped): ${cappedPromotions
+            .slice(0, 5)
+            .map((cp) => `${cp.name} (${cp.club})`)
+            .join(', ')}.`
+          : ''
+        }${academyProg.grownCount > 0
+          ? `\n• Youth Academy Net Practisers developed (${academyProg.grownCount} grew): ${academyProg.names
+            .slice(0, 4)
+            .join(', ')}.`
+          : ''
         }\n\nPre-Auction Trade Window is open through Dec 9!`,
         'BOARD',
       ]
@@ -2939,11 +2924,11 @@ export async function startNextSeasonInDb(): Promise<{
   const finalUserTeam = loadAllStateFromDb().teams.find((t) => t.team_id === userTeam.team_id);
   const opsGrantCredited = finalUserTeam
     ? Number(
-        Math.max(
-          0,
-          finalUserTeam.club_wealth_cr - userTeam.club_wealth_cr
-        ).toFixed(2)
-      )
+      Math.max(
+        0,
+        finalUserTeam.club_wealth_cr - userTeam.club_wealth_cr
+      ).toFixed(2)
+    )
     : 20.0;
   const rolloverSummary: SeasonRolloverSummary = {
     newSeason: currentSeasonNum + 1,

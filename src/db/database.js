@@ -1,6 +1,7 @@
 import initSqlJs from 'sql.js';
 import { pickBestPlayingXI } from '../engine/battingOrder.js';
 import { pickDefaultCaptain } from '../engine/captainEngine';
+import { formatRoleTags, parseRoleTags } from '../engine/roleTags.js';
 
 export const DB_VERSION = 15;
 const IDB_NAME = 'cfd_sqlite_db';
@@ -637,6 +638,30 @@ function migrateAndAcceptCandidate(candidate) {
     );
   }
 
+  // One-time non-destructive migration from legacy single archetypes to the 8 canonical multi-valued roles
+  const metaStmt = candidate.prepare("SELECT value FROM db_meta WHERE key = 'roles_v2_migrated'");
+  const hasRolesV2 = metaStmt.step();
+  metaStmt.free();
+  if (!hasRolesV2) {
+    const pStmt = candidate.prepare('SELECT player_id, role, sub_role, archetype FROM players');
+    const updates = [];
+    while (pStmt.step()) {
+      const row = pStmt.getAsObject();
+      const norm = formatRoleTags(parseRoleTags(row)) || 'Anchor';
+      const primary = norm.split(',')[0]?.trim() || 'Anchor';
+      updates.push([norm, primary, row.player_id]);
+    }
+    pStmt.free();
+    for (const [norm, primary, pid] of updates) {
+      candidate.run('UPDATE players SET archetype = ?, sub_role = ? WHERE player_id = ?', [
+        norm,
+        primary,
+        pid,
+      ]);
+    }
+    candidate.run("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('roles_v2_migrated', '1')");
+  }
+
   const coachColsStmt = candidate.prepare('PRAGMA table_info(coaches)');
   const coachColNames = new Set();
   while (coachColsStmt.step()) {
@@ -1077,9 +1102,17 @@ export function mapTeamRow(r) {
 }
 
 export function mapPlayerRow(r) {
+  const normalizedArch =
+    formatRoleTags(
+      parseRoleTags({
+        role: r.role,
+        sub_role: r.sub_role,
+        archetype: r.archetype,
+      })
+    ) || 'Anchor';
   return {
     ...r,
-    archetype: String(r.archetype || 'Anchor'),
+    archetype: normalizedArch,
     is_overseas: Boolean(r.is_overseas),
     age: Number(r.age),
     overall: Number(r.overall),

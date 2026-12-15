@@ -1,38 +1,35 @@
 // @ts-nocheck
+import { hasRoleTag } from './roleTags.js';
 import { getBowlingType, isBowlingOption } from './squadBalance.js';
 
 /**
  * Assigns a cricket batting-order tier to a player:
- * 1: Top Order (#1-#2) — Powerplay Attackers & Openers
- * 2: Upper-Middle Order (#3-#4) — Anchors, Radical 360 & Top/Middle-Order batters/WKs
- * 3: Lower-Middle Order (#5-#7) — Power Hitters / Finishers & All-Rounders
+ * 1: Top Order (#1-#2) — Powerplay Attackers
+ * 2: Upper-Middle Order (#3-#4) — Anchors & middle-order batters/WKs
+ * 3: Lower-Middle Order (#5-#7) — Finishers & All Rounders
  * 4: Lower Order / Tail (#8-#11) — Specialist Bowlers last, sorted by bat desc
  */
 export function getBattingOrderTier(player) {
   const role = String(player.role || '');
-  const subRole = String(player.sub_role || '').toLowerCase();
-  const arch = String(player.archetype || '').trim();
 
   if (role === 'Bowler') {
     return 4;
   }
 
-  if (subRole.includes('opener') || arch === 'Powerplay Attacker') {
+  if (hasRoleTag(player, 'Powerplay Attacker')) {
     return 1;
   }
 
-  if (role === 'All-Rounder' || arch === 'Power Hitter / Finisher' || subRole.includes('finisher')) {
-    return 3;
+  if (hasRoleTag(player, 'Anchor') && role !== 'All-Rounder' && !hasRoleTag(player, 'All Rounder')) {
+    return 2;
   }
 
   if (
-    arch === 'Anchor' ||
-    arch === 'Radical 360' ||
-    subRole.includes('top order') ||
-    subRole.includes('middle order') ||
-    subRole.includes('anchor')
+    role === 'All-Rounder' ||
+    hasRoleTag(player, 'All Rounder') ||
+    hasRoleTag(player, 'Finisher')
   ) {
-    return 2;
+    return 3;
   }
 
   return 2;

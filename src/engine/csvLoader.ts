@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { formatRoleTags, parseRoleTags } from './roleTags';
 import type { Coach, MoraleStatus, Player, PlayerRole, StaffRole, Team } from '../types/game';
 
 function toNum(value: unknown, fallback = 0): number {
@@ -176,12 +177,25 @@ export async function loadInitialGameData(): Promise<{
           ? false
           : isOverseas || hiddenNote === 'Legend' || overall >= 80 || (age >= 30 && basePrice >= 1.0);
 
+      const rawRole = toStr(row.role) as PlayerRole;
+      const rawSubRole = toStr(row.sub_role);
+      const rawArch = toStr(row.archetype) || 'Anchor';
+      const normalizedArch =
+        formatRoleTags(parseRoleTags({ role: rawRole, sub_role: rawSubRole, archetype: rawArch })) ||
+        'Anchor';
+      const normalizedSub =
+        formatRoleTags(parseRoleTags({ role: rawRole, sub_role: rawSubRole, archetype: rawSubRole }))
+          .split(',')[0]
+          ?.trim() ||
+        normalizedArch.split(',')[0]?.trim() ||
+        'Anchor';
+
       return {
         player_id: toStr(row.player_id),
         name: toStr(row.name),
-        role: toStr(row.role) as PlayerRole,
-        sub_role: toStr(row.sub_role),
-        archetype: toStr(row.archetype) || 'Anchor',
+        role: rawRole,
+        sub_role: normalizedSub,
+        archetype: normalizedArch,
         nationality: toStr(row.nationality),
         is_overseas: isOverseas,
         age,

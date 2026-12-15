@@ -28,6 +28,7 @@ import { useGame } from '../store/GameContext';
 import type { TransferOffer } from '../types/game';
 import { CricketJerseySvg } from './CricketJerseySvg';
 import { NegotiateOfferModal } from './NegotiateOfferModal';
+import { RoleTags } from './RoleTags';
 import { TeamLogo } from './TeamLogo';
 
 type TransferSubTab = 'club_squad' | 'sent_offers' | 'received_offers';
@@ -743,11 +744,12 @@ export const TransfersScreen: React.FC = () => {
                       </div>
 
                       <div className="space-y-1.5">
-                        <HexBadge
-                          label={targetPlayer.archetype}
-                          sub="Archetype"
-                          accent="#38BDF8"
-                        />
+                        <div className="rounded border border-slate-700 bg-slate-900/75 p-2">
+                          <div className="mb-1 text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                            Roles
+                          </div>
+                          <RoleTags player={targetPlayer} tone="dark" />
+                        </div>
                         <HexBadge
                           label={targetPlayer.attribute}
                           sub={targetPlayer.special_attribute || 'Personality'}

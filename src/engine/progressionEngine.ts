@@ -77,13 +77,74 @@ export function evaluatePlayerRetirement(
 }
 
 /**
- * Computes one season of player aging, youth growth, and end-of-season OVR decline
- * driven by Age (32+/33+), Poor Form, and Low Morale.
- * - Young players aged 17-24 grow toward potential ONLY when given match appearances.
- * - Age-based decline (32+, steeper at 33+/35+) scales with aging_decay_multiplier and softens in elite form.
- * - Poor season form (< 6.0) triggers -1 to -2 OVR regression (youths are slightly more resilient).
- * - Low morale (< 42 or unhappy transfer state) triggers -1 to -2 OVR regression.
- * - Combined single-season decline is capped cleanly (-3 to -4 max) with a 45 OVR floor.
+ * Evaluates a player's just-completed season statistical output (-1.2 poor to +1.5 elite).
+ * Returns null if the player did not play enough matches for stat-based evaluation.
+ */
+export function evaluateLastSeasonPerformance(
+  player: Player,
+  stat?: SeasonPlayerStat
+): number | null {
+  if (!stat || stat.matches < 3) return null;
+
+  let batScore: number | null = null;
+  if (
+    (player.role === 'Batsman' || player.role === 'Wicketkeeper' || player.role === 'All-Rounder') &&
+    stat.innings_bat >= 3
+  ) {
+    const avg = stat.runs / Math.max(1, stat.innings_bat);
+    const sr = stat.balls_faced > 0 ? (stat.runs / stat.balls_faced) * 100 : 120;
+    if (stat.runs >= 475 || (stat.innings_bat >= 6 && avg >= 38 && sr >= 136)) {
+      batScore = 1.25;
+    } else if (stat.runs >= 320 || (stat.innings_bat >= 5 && avg >= 28 && sr >= 124)) {
+      batScore = 0.7;
+    } else if (stat.innings_bat >= 5 && (avg < 16 || (avg < 21 && sr < 112))) {
+      batScore = avg < 12 ? -1.05 : -0.7;
+    } else {
+      batScore = 0.05;
+    }
+  }
+
+  let bowlScore: number | null = null;
+  if (
+    (player.role === 'Bowler' || player.role === 'All-Rounder') &&
+    stat.overs_bowled >= 6
+  ) {
+    const econ = stat.runs_conceded / Math.max(1, stat.overs_bowled);
+    const wktRate = stat.wickets / Math.max(1, stat.matches);
+    if (stat.wickets >= 17 || (stat.matches >= 6 && wktRate >= 1.3 && econ <= 7.8)) {
+      bowlScore = 1.25;
+    } else if (stat.wickets >= 12 || (stat.matches >= 6 && (wktRate >= 0.9 || econ <= 7.6))) {
+      bowlScore = 0.7;
+    } else if (stat.matches >= 6 && (econ >= 10.2 || (stat.wickets <= 3 && econ >= 9.0))) {
+      bowlScore = econ >= 11.0 ? -1.05 : -0.7;
+    } else {
+      bowlScore = 0.05;
+    }
+  }
+
+  let combined = 0;
+  if (batScore !== null && bowlScore !== null) {
+    combined = (batScore + bowlScore) * 0.62;
+  } else if (batScore !== null) {
+    combined = batScore;
+  } else if (bowlScore !== null) {
+    combined = bowlScore;
+  } else {
+    return null;
+  }
+
+  if (player.form >= 8.0) combined += 0.25;
+  else if (player.form <= 5.8) combined -= 0.3;
+
+  return Number(Math.max(-1.3, Math.min(1.5, combined)).toFixed(2));
+}
+
+/**
+ * Computes one season of player aging, youth growth, and performance-based OVR changes:
+ * - Young players (17-24) grow massively toward potential when playing well (+1 to +5 OVR).
+ * - Prime players (25-31) grow (+1 to +2 OVR) from strong seasons and drop (-1 to -2) after bad seasons.
+ * - Older players (32+) can earn a small +1 performance boost/offset at most, while facing age decay.
+ * - Poor stats, poor form (< 6.0), and low morale trigger -1 to -3 OVR regression.
  */
 export function progressPlayerOneSeason(
   player: Player,
@@ -91,7 +152,8 @@ export function progressPlayerOneSeason(
   teamCoaches: Coach[],
   rng: () => number = Math.random,
   academyNetCount = 0,
-  matchesPlayed = 6
+  matchesPlayed = 6,
+  seasonStat?: SeasonPlayerStat
 ): Player {
   const nextAge = player.age + 1;
   let growthDelta = 0;
@@ -99,6 +161,11 @@ export function progressPlayerOneSeason(
   const trainingLvl = team?.training_facility_lvl ?? 3;
   const coachQuality = getAverageCoachQuality(teamCoaches, player.role);
   const netSparringBonus = academyNetCount >= 2 ? 0.35 : academyNetCount === 1 ? 0.15 : 0;
+
+  const perfScore = evaluateLastSeasonPerformance(player, seasonStat);
+  const playedWell = (perfScore !== null && perfScore >= 0.55) || (perfScore === null && player.form >= 7.8 && matchesPlayed >= 5);
+  const playedElite = (perfScore !== null && perfScore >= 1.05) || (perfScore === null && player.form >= 8.4 && matchesPlayed >= 6);
+  const playedBadly = (perfScore !== null && perfScore <= -0.55) || (player.form < 5.9 && matchesPlayed >= 4);
 
   // Game-time requirement: youth players benched for 0 appearances stall with 0 OVR growth
   const hasMatchExposure = matchesPlayed > 0;
@@ -113,10 +180,13 @@ export function progressPlayerOneSeason(
     const facilityBoost = (trainingLvl - 1) * 0.4; // 0 to +1.6
     const coachBoost = (coachQuality - 2.5) * 0.45; // -0.67 to +1.12
     const wonderkidBoost = player.hidden_note === 'Wonderkid' ? 0.9 : 0;
+    const perfBoost = playedElite ? 1.5 : playedWell ? 0.85 : playedBadly ? -1.1 : 0;
     const rawGrowth =
-      1.5 + facilityBoost + coachBoost + wonderkidBoost + netSparringBonus + rng() * 1.0;
-    const matchCap = matchesPlayed < 5 ? 1 : 4;
-    growthDelta = Math.min(gap, Math.max(1, Math.min(matchCap, Math.round(rawGrowth))));
+      1.6 + facilityBoost + coachBoost + wonderkidBoost + netSparringBonus + perfBoost + rng() * 1.1;
+    const matchCap = matchesPlayed < 4 ? 1 : playedElite ? 5 : 4;
+    growthDelta = playedBadly
+      ? Math.max(0, Math.min(1, Math.round(rawGrowth)))
+      : Math.min(gap, Math.max(1, Math.min(matchCap, Math.round(rawGrowth))));
   } else if (
     hasMatchExposure &&
     player.age >= 22 &&
@@ -127,26 +197,46 @@ export function progressPlayerOneSeason(
     const gap = player.potential - player.overall;
     const facilityBoost = (trainingLvl - 1) * 0.28;
     const coachBoost = (coachQuality - 2.5) * 0.3;
-    const rawGrowth = 0.9 + facilityBoost + coachBoost + netSparringBonus + rng() * 0.8;
-    const matchCap = matchesPlayed < 5 ? 1 : 2;
-    growthDelta = Math.min(gap, Math.max(1, Math.min(matchCap, Math.round(rawGrowth))));
-  } else if (
-    hasMatchExposure &&
-    player.age === 25 &&
-    player.potential !== null &&
-    player.overall < player.potential
-  ) {
-    const lateBloomerBonus = player.hidden_note === 'Late Bloomer' ? 0.35 : 0;
-    const chance = 0.25 + trainingLvl * 0.06 + lateBloomerBonus;
-    if (rng() < chance) {
+    const perfBoost = playedElite ? 1.2 : playedWell ? 0.65 : playedBadly ? -0.9 : 0;
+    const rawGrowth =
+      1.0 + facilityBoost + coachBoost + netSparringBonus + perfBoost + rng() * 0.9;
+    const matchCap = matchesPlayed < 4 ? 1 : playedElite ? 3 : 2;
+    growthDelta = playedBadly
+      ? Math.max(0, Math.min(1, Math.round(rawGrowth)))
+      : Math.min(gap, Math.max(1, Math.min(matchCap, Math.round(rawGrowth))));
+  } else if (hasMatchExposure && player.age >= 25 && player.age <= 31) {
+    // Prime-age players grow from strong last-season performance
+    const ceiling = Math.max(Number(player.potential ?? player.overall + 3), player.overall + 3, 94);
+    const gap = Math.max(0, Math.min(ceiling, 96) - player.overall);
+    if (gap > 0) {
+      if (playedElite) {
+        growthDelta = Math.min(gap, rng() < 0.55 && player.overall < 90 ? 2 : 1);
+      } else if (playedWell && rng() < 0.78) {
+        growthDelta = 1;
+      } else if (
+        player.age === 25 &&
+        player.potential !== null &&
+        player.overall < player.potential &&
+        !playedBadly &&
+        rng() < 0.3 + trainingLvl * 0.05
+      ) {
+        growthDelta = 1;
+      }
+    }
+  } else if (hasMatchExposure && player.age >= 32 && player.age <= 36) {
+    // Older players grow only a little bit (+1 max) if they delivered an elite/strong season
+    if (playedElite && player.overall < 94 && rng() < 0.72) {
+      growthDelta = 1;
+    } else if (playedWell && player.age <= 34 && player.overall < 90 && rng() < 0.4) {
       growthDelta = 1;
     }
   }
 
-  // 1. Age-Based Decline (progressively steeper at 33+, softened by elite form >= 8.2)
+  // 1. Age-Based Decline (progressively steeper at 33+, softened by strong/elite season & form)
   let ageDecline = 0;
   if (player.age >= 32) {
-    const eliteFormSoftener = player.form >= 8.2 ? 0.65 : player.form >= 7.7 ? 0.3 : 0;
+    const eliteFormSoftener =
+      playedElite || player.form >= 8.2 ? 0.95 : playedWell || player.form >= 7.7 ? 0.5 : 0;
     const ageRamp =
       player.age >= 36
         ? 2.4 + (player.age - 35) * 0.35 + rng() * 0.9
@@ -159,29 +249,32 @@ export function progressPlayerOneSeason(
     const scaledAge = Math.max(0, ageRamp * player.aging_decay_multiplier - eliteFormSoftener);
 
     if (player.hidden_note === 'Legend' || player.aging_decay_multiplier <= 0.35) {
-      // Legends decline slowly (0–1 OVR, or rare 0–2 past 36 without elite form)
-      ageDecline = Math.min(player.age >= 36 ? 2 : 1, Math.round(scaledAge));
+      ageDecline = playedWell ? (player.age >= 37 ? 1 : 0) : Math.min(player.age >= 36 ? 2 : 1, Math.round(scaledAge));
     } else if (player.hidden_note === 'Fitness Freak' || player.aging_decay_multiplier <= 0.5) {
-      ageDecline = Math.min(2, Math.round(scaledAge));
+      ageDecline = playedWell ? 0 : Math.min(2, Math.round(scaledAge));
     } else {
-      const minDrop = player.age >= 33 && player.form < 8.2 ? 1 : 0;
+      const minDrop = player.age >= 33 && !playedWell && player.form < 8.0 ? 1 : 0;
       ageDecline = Math.min(3, Math.max(minDrop, Math.round(scaledAge)));
     }
   }
 
-  // 2. Poor Form Decline (-1 to -2 OVR; youth/high-potential players are more resilient)
+  // 2. Poor Season Performance / Poor Form Decline (-1 to -2 OVR)
   let formDecline = 0;
   const isResilientYouth =
     player.age <= 23 ||
     player.hidden_note === 'Wonderkid' ||
     (player.potential !== null && player.potential >= 86 && player.age <= 24);
-  if (player.form < 6.0) {
-    const slumpSeverity = 6.0 - player.form; // e.g., 0.1 to 2.5
+  if (playedBadly || player.form < 6.0) {
+    const perfDropSeverity = perfScore !== null && perfScore < 0 ? Math.abs(perfScore) : 0;
+    const slumpSeverity = Math.max(0, 6.0 - player.form) + perfDropSeverity;
     const formProb = isResilientYouth
-      ? Math.min(0.65, 0.2 + slumpSeverity * 0.28)
-      : Math.min(0.95, 0.42 + slumpSeverity * 0.35 + (player.age >= 31 ? 0.12 : 0));
+      ? Math.min(0.6, 0.18 + slumpSeverity * 0.24)
+      : Math.min(0.95, 0.45 + slumpSeverity * 0.32 + (player.age >= 31 ? 0.12 : 0));
     if (rng() < formProb) {
-      const severeSlump = player.form < 5.2 && !isResilientYouth && rng() < 0.45;
+      const severeSlump =
+        ((perfScore !== null && perfScore <= -0.9) || player.form < 5.2) &&
+        !isResilientYouth &&
+        rng() < 0.48;
       formDecline = severeSlump ? 2 : 1;
     }
   }
@@ -256,7 +349,8 @@ export function applySeasonProgression(
   coaches: Coach[],
   rng: () => number = Math.random,
   academyNetCountsByClub?: Map<string, number>,
-  matchesPlayedById?: Map<string, number>
+  matchesPlayedById?: Map<string, number>,
+  statsById?: Map<string, SeasonPlayerStat>
 ): Player[] {
   const teamByName = new Map(teams.map((t) => [t.team_name, t]));
   const coachesByTeam = new Map<string, Coach[]>();
@@ -280,14 +374,20 @@ export function applySeasonProgression(
       }
       return { ...p, age: p.age + 1 };
     }
-    const matchesPlayed = matchesPlayedById ? (matchesPlayedById.get(p.player_id) ?? 0) : 6;
+    const stat = statsById?.get(p.player_id);
+    const matchesPlayed = stat
+      ? stat.matches
+      : matchesPlayedById
+      ? matchesPlayedById.get(p.player_id) ?? 0
+      : 6;
     return progressPlayerOneSeason(
       p,
       teamByName.get(p.club),
       coachesByTeam.get(p.club) ?? [],
       rng,
       academyNetCountsByClub?.get(p.club) ?? 0,
-      matchesPlayed
+      matchesPlayed,
+      stat
     );
   });
 }

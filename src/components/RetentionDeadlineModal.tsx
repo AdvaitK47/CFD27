@@ -22,6 +22,7 @@ import {
 } from '../engine/retentionEngine';
 import { getOvrTierClasses, ROLE_STYLE } from '../engine/squadEngine';
 import { useGame } from '../store/GameContext';
+import { RoleTags } from './RoleTags';
 
 export const RetentionDeadlineModal: React.FC = () => {
   const {
@@ -315,9 +316,7 @@ export const RetentionDeadlineModal: React.FC = () => {
                             OS
                           </span>
                         )}
-                        <span className="rounded bg-sky-500/20 px-1.5 py-0.2 text-[10px] font-bold text-sky-200">
-                          {p.archetype}
-                        </span>
+                        <RoleTags player={p} tone="dark" />
                         {p.inPlayingXI && (
                           <span className="rounded bg-emerald-600/80 px-1 py-0.2 text-[9px] font-extrabold text-white">
                             XI

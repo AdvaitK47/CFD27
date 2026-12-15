@@ -43,6 +43,7 @@ import { getOvrTierClasses, getPlayerJerseyNumber, ROLE_STYLE } from '../engine/
 import { executeSql, loadAllStateFromDb } from '../db/database';
 import { useGame } from '../store/GameContext';
 import type { Player, Team } from '../types/game';
+import { RoleTags } from './RoleTags';
 import { CricketJerseySvg } from './CricketJerseySvg';
 import { TeamLogo } from './TeamLogo';
 
@@ -1424,11 +1425,9 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                     </div>
                   </div>
 
-                  {/* Archetype + Personality + Special Attribute + Potential */}
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
-                    <span className="rounded border border-sky-500/40 bg-sky-950/60 px-2 py-0.5 font-extrabold text-sky-200">
-                      {activePlayer.archetype}
-                    </span>
+                  {/* Role Tags + Personality + Special Attribute + Potential */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <RoleTags player={activePlayer} tone="dark" size="sm" />
                     <span className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-semibold text-slate-200">
                       {activePlayer.attribute}
                     </span>

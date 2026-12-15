@@ -38,16 +38,14 @@ export type SeasonPhase =
   | 'Season Complete';
 
 export type PlayerArchetype =
-  | 'Anchor'
   | 'Powerplay Attacker'
-  | 'Power Hitter / Finisher'
-  | 'Radical 360'
-  | 'Powerplay Bowler'
-  | 'Middle-Overs Spinner'
-  | 'Death Bowler'
-  | 'All-Phase Pace'
-  | 'Pace All-Rounder'
-  | 'Spin All-Rounder';
+  | 'Anchor'
+  | 'Finisher'
+  | 'Medium Pacer'
+  | 'Fast Bowler'
+  | 'Off Spinner'
+  | 'Leg Spinner'
+  | 'All Rounder';
 
 export interface Team {
   team_id: string;
@@ -384,7 +382,7 @@ export interface ScoutProspect {
   age: number;
   role: PlayerRole;
   sub_role: string;
-  archetype: PlayerArchetype;
+  archetype: string;
   overall: number;
   bat: number;
   bowl: number;

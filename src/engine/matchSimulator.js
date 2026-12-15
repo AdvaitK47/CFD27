@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { pickBestPlayingXI, sortPlayingXIByBattingOrder } from './battingOrder.js';
 import { isPlayerLeader, pickDefaultCaptain } from './captainEngine';
+import { hasRoleTag } from './roleTags.js';
 import {
   evaluateSquadBalance,
   getBowlingType,
@@ -219,8 +220,8 @@ export function computeTeamMatchProfile(
     captainId === 'NONE'
       ? null
       : (captainId ? xi.find((p) => p.player_id === captainId) : null) ??
-        (captainId ? squad.find((p) => p.player_id === captainId) : null) ??
-        pickDefaultCaptain(xi);
+      (captainId ? squad.find((p) => p.player_id === captainId) : null) ??
+      pickDefaultCaptain(xi);
   const captainHasLeadership = appointedCaptain ? isPlayerLeader(appointedCaptain) : false;
 
   return {
@@ -241,15 +242,87 @@ export function computeTeamMatchProfile(
   };
 }
 
+function getBowlerPitchMultipliers(player, pitchCondition) {
+  const bType = getBowlingType(player);
+  const isFast = hasRoleTag(player, 'Fast Bowler');
+  const isLeg = hasRoleTag(player, 'Leg Spinner');
+  if (!bType) return { wicketMult: 0.75, econMult: 1.12 };
+
+  if (pitchCondition === 'Spin Track') {
+    if (bType === 'SPIN') {
+      // Wrist/leg spin and finger/off spin both thrive on turning tracks
+      return isLeg
+        ? { wicketMult: 1.34, econMult: 0.85 }
+        : { wicketMult: 1.3, econMult: 0.84 };
+    }
+    return hasRoleTag(player, 'Medium Pacer')
+      ? { wicketMult: 0.88, econMult: 1.04 }
+      : { wicketMult: 0.8, econMult: 1.09 };
+  }
+
+  if (pitchCondition === 'Pace & Bounce') {
+    if (bType === 'PACE') {
+      return isFast
+        ? { wicketMult: 1.32, econMult: 0.86 }
+        : { wicketMult: 1.24, econMult: 0.88 };
+    }
+    return { wicketMult: 0.78, econMult: 1.1 };
+  }
+
+  if (pitchCondition === 'Batting Paradise') {
+    return (isFast && Number(player?.bowl || 0) >= 85) || isLeg
+      ? { wicketMult: 0.94, econMult: 1.04 }
+      : { wicketMult: 0.88, econMult: 1.1 };
+  }
+
+  // Balanced surface
+  return { wicketMult: 1.0, econMult: 1.0 };
+}
+
+function computeBatterMatchStrength(entry, pitchCondition, bowlingProfile) {
+  const p = entry.player;
+  const effBat = entry.eff.bat;
+  const form = Number(p.form ?? 7.0);
+  const morale = Number(p.morale ?? 70);
+  const agg = Number(entry.eff.aggression ?? 75);
+
+  const formMult = Math.max(0.78, Math.min(1.22, 1 + (form - 7.0) * 0.065));
+  const moraleMult = Math.max(0.82, Math.min(1.12, 1 + (morale - 65) * 0.003));
+  const unhappinessMult = p.wantsToLeave && p.transferRequestRejected ? 0.72 : 1.0;
+
+  let pitchMult = 1.0;
+  if (pitchCondition === 'Batting Paradise') {
+    pitchMult =
+      agg >= 82 || hasRoleTag(p, 'Powerplay Attacker') || hasRoleTag(p, 'Finisher')
+        ? 1.08
+        : 1.04;
+  } else if (pitchCondition === 'Spin Track') {
+    const oppSpinners = bowlingProfile?.balance?.middleSpinners ?? 1;
+    const isTechnical = hasRoleTag(p, 'Anchor') || Number(p.bat) >= 85;
+    pitchMult = isTechnical ? 1.04 : oppSpinners >= 2 ? 0.91 : 0.96;
+  } else if (pitchCondition === 'Pace & Bounce') {
+    const oppPacers = bowlingProfile?.balance?.powerplayBowlers ?? 1;
+    pitchMult = Number(p.bat) >= 85 ? 1.03 : oppPacers >= 2 ? 0.92 : 0.96;
+  }
+
+  const baseSkill = Math.pow(Math.max(25, effBat) / 74, 1.35);
+  return Math.max(0.2, baseSkill * formMult * moraleMult * unhappinessMult * pitchMult);
+}
+
 function buildDynamicBatterScores({
   battingOrder,
   batterCount,
   wickets,
   batterPool,
   totalRuns,
+  pitchCondition,
+  bowlingProfile,
   rng,
 }) {
   const slice = battingOrder.slice(0, batterCount);
+  const strengths = slice.map((x) =>
+    computeBatterMatchStrength(x, pitchCondition, bowlingProfile)
+  );
   const shapeRoll = rng();
   const shape =
     shapeRoll < 0.38
@@ -277,16 +350,16 @@ function buildDynamicBatterScores({
     const topPool = slice
       .map((_, i) => i)
       .filter((i) => i <= Math.min(3, slice.length - 1));
-    heroIndexes.add(pickWeightedIndex(topPool, (x) => Math.pow(x.eff.bat / 60, 2.2)));
+    heroIndexes.add(pickWeightedIndex(topPool, (_, idx) => Math.pow(strengths[idx], 2.1)));
   } else if (shape === 'TWIN_FIFTY') {
     const topPool = slice
       .map((_, i) => i)
       .filter((i) => i <= Math.min(4, slice.length - 1));
-    const h1 = pickWeightedIndex(topPool, (x) => Math.pow(x.eff.bat / 60, 2.0));
+    const h1 = pickWeightedIndex(topPool, (_, idx) => Math.pow(strengths[idx], 1.9));
     heroIndexes.add(h1);
     const remPool = topPool.filter((i) => i !== h1);
     if (remPool.length > 0) {
-      heroIndexes.add(pickWeightedIndex(remPool, (x) => Math.pow(x.eff.bat / 60, 1.8)));
+      heroIndexes.add(pickWeightedIndex(remPool, (_, idx) => Math.pow(strengths[idx], 1.8)));
     }
   } else if (shape === 'COLLAPSE_RECOVERY') {
     const midPool = slice
@@ -295,12 +368,12 @@ function buildDynamicBatterScores({
     heroIndexes.add(
       pickWeightedIndex(
         midPool.length > 0 ? midPool : slice.map((_, i) => i),
-        (x) => Math.pow(x.eff.bat / 60, 2.0)
+        (_, idx) => Math.pow(strengths[idx], 1.85)
       )
     );
   }
 
-  // Track cheap dismissals (ducks and single digits) for dismissed non-hero batters
+  // Track cheap dismissals (ducks and single digits) driven by batter form, morale, rating & pitch
   const lockedRuns = new Map();
   let remainingPool = batterPool;
   let activeWeights = new Array(slice.length).fill(0);
@@ -309,10 +382,29 @@ function buildDynamicBatterScores({
     const x = slice[idx];
     const isOut = idx < wickets;
     const isHero = heroIndexes.has(idx);
+    const strength = strengths[idx];
 
     if (isOut && !isHero) {
-      const duckChance = idx >= 7 ? 0.24 : shape === 'COLLAPSE_RECOVERY' && idx <= 2 ? 0.22 : 0.13;
-      const cheapOutChance = idx >= 7 ? 0.34 : shape === 'COLLAPSE_RECOVERY' && idx <= 2 ? 0.35 : 0.22;
+      const form = Number(x.player.form ?? 7.0);
+      const morale = Number(x.player.morale ?? 70);
+      const formRisk = Math.max(0.55, Math.min(1.65, 1 + (7.0 - form) * 0.22));
+      const moraleRisk = Math.max(0.65, Math.min(1.5, 1 + (65 - morale) * 0.01));
+      const pitchHazard =
+        pitchCondition === 'Batting Paradise'
+          ? 0.72
+          : pitchCondition === 'Pace & Bounce' && idx <= 2
+            ? 1.2
+            : pitchCondition === 'Spin Track' && idx >= 2 && idx <= 5
+              ? 1.15
+              : 1.0;
+      const skillShield = Math.max(0.55, Math.min(1.45, 78 / Math.max(35, x.eff.bat)));
+      const riskMult = formRisk * moraleRisk * pitchHazard * skillShield;
+
+      const baseDuck = idx >= 7 ? 0.22 : shape === 'COLLAPSE_RECOVERY' && idx <= 2 ? 0.19 : 0.1;
+      const baseCheap = idx >= 7 ? 0.3 : shape === 'COLLAPSE_RECOVERY' && idx <= 2 ? 0.3 : 0.18;
+      const duckChance = Math.min(0.45, baseDuck * riskMult);
+      const cheapOutChance = Math.min(0.45, baseCheap * riskMult);
+
       const roll = rng();
       if (roll < duckChance && slice.length - lockedRuns.size > 1) {
         lockedRuns.set(idx, 0);
@@ -327,32 +419,33 @@ function buildDynamicBatterScores({
     }
 
     const orderFactor = Math.max(0.14, 1.35 - idx * 0.13);
-    const skillFactor = Math.pow(Math.max(25, x.eff.bat) / 75, 1.35);
 
     if (shape === 'SINGLE_STAR') {
       if (isHero) {
-        const centuryBlitz = totalRuns >= 195 && rng() < 0.28;
-        activeWeights[idx] = centuryBlitz ? 3.5 + rng() * 1.1 : 2.35 + rng() * 1.05;
+        const centuryBlitz = totalRuns >= 195 && strength >= 1.15 && rng() < 0.32;
+        activeWeights[idx] =
+          (centuryBlitz ? 3.3 + rng() * 1.0 : 2.25 + rng() * 0.95) *
+          Math.max(0.85, Math.min(1.35, strength));
       } else {
-        activeWeights[idx] = skillFactor * orderFactor * (0.4 + rng() * 0.95);
+        activeWeights[idx] = strength * orderFactor * (0.52 + rng() * 0.72);
       }
     } else if (shape === 'TWIN_FIFTY') {
       if (isHero) {
-        activeWeights[idx] = 2.15 + rng() * 0.9;
+        activeWeights[idx] = (2.05 + rng() * 0.85) * Math.max(0.85, Math.min(1.3, strength));
       } else {
-        activeWeights[idx] = skillFactor * orderFactor * (0.35 + rng() * 0.85);
+        activeWeights[idx] = strength * orderFactor * (0.48 + rng() * 0.7);
       }
     } else if (shape === 'COLLAPSE_RECOVERY') {
       if (isHero) {
-        activeWeights[idx] = 2.55 + rng() * 1.15;
+        activeWeights[idx] = (2.4 + rng() * 1.0) * Math.max(0.85, Math.min(1.3, strength));
       } else if (idx <= 2) {
-        activeWeights[idx] = 0.25 + rng() * 0.45;
+        activeWeights[idx] = strength * (0.28 + rng() * 0.38);
       } else {
-        activeWeights[idx] = skillFactor * (0.45 + rng() * 0.9);
+        activeWeights[idx] = strength * (0.55 + rng() * 0.72);
       }
     } else {
-      // BALANCED team effort (30s-50s + cameos) so not every match is hero-ball
-      activeWeights[idx] = skillFactor * orderFactor * (0.65 + rng() * 0.85);
+      // BALANCED team effort driven cleanly by batter strength (bat + morale + form + pitch)
+      activeWeights[idx] = strength * orderFactor * (0.7 + rng() * 0.6);
     }
 
     if (idx >= 7 && !isHero) {
@@ -556,9 +649,9 @@ function simulateInnings(
   let wickets = allOutTriggered
     ? 10
     : Math.max(
-        1,
-        Math.min(9, Math.round(baseWickets + (battingProfile.mentalityWicketMod || 0)))
-      );
+      1,
+      Math.min(9, Math.round(baseWickets + (battingProfile.mentalityWicketMod || 0)))
+    );
   let overs = 20.0;
 
   if (wickets === 10) {
@@ -606,26 +699,41 @@ function simulateInnings(
     wickets,
     batterPool,
     totalRuns: runs,
+    pitchCondition,
+    bowlingProfile,
     rng,
   });
 
+  const scoreBowlerForConditions = (entry) => {
+    const pm = getBowlerPitchMultipliers(entry.player, pitchCondition);
+    const form = Number(entry.player.form ?? 7.0);
+    const morale = Number(entry.player.morale ?? 70);
+    const formBoost = (form - 7.0) * 3.0;
+    const moraleBoost = (morale - 65) * 0.14;
+    const unhappinessPenalty =
+      entry.player.wantsToLeave && entry.player.transferRequestRejected ? -18 : 0;
+    return (entry.eff.bowl + formBoost + moraleBoost + unhappinessPenalty) * pm.wicketMult;
+  };
+
   const eligibleBowlers = [...bowlingProfile.effList]
     .filter((x) => isBowlingOption(x.player))
-    .sort((a, b) => b.eff.bowl - a.eff.bowl);
-  const fallbackPool = [...bowlingProfile.effList].sort((a, b) => b.eff.bowl - a.eff.bowl);
+    .sort((a, b) => scoreBowlerForConditions(b) - scoreBowlerForConditions(a));
+  const fallbackPool = [...bowlingProfile.effList].sort(
+    (a, b) => scoreBowlerForConditions(b) - scoreBowlerForConditions(a)
+  );
   const bowlingPool = eligibleBowlers.length >= 5 ? eligibleBowlers : fallbackPool;
 
   const targetBowlerCount =
-    eligibleBowlers.length >= 7 && rng() < 0.35
+    eligibleBowlers.length >= 7 && rng() < 0.32
       ? 7
-      : eligibleBowlers.length >= 6 && rng() < 0.78
+      : eligibleBowlers.length >= 6 && rng() < 0.76
         ? 6
         : Math.min(5, bowlingPool.length);
 
   const bowlingOrder = bowlingPool.slice(0, Math.max(1, targetBowlerCount));
   const totalWholeOvers = Math.min(20, Math.floor(overs) + (overs % 1 > 0 ? 1 : 0));
 
-  // Distribute overs cleanly across 5-7 bowlers (max 4 overs each, summing to totalWholeOvers)
+  // Distribute overs across 5-7 bowlers prioritizing higher match-day skill/form/morale/pitch fit
   const overAlloc = new Array(bowlingOrder.length).fill(1);
   let remainingOvers = Math.max(0, totalWholeOvers - bowlingOrder.length);
   let ptr = 0;
@@ -639,32 +747,122 @@ function simulateInnings(
     allocGuard++;
   }
 
+  // Compute per-bowler wicket-taking and economy multipliers from bowl skill, morale, form, pitch & overs
+  const bowlerFactors = bowlingOrder.map((x, idx) => {
+    const ov = Math.min(4, Math.max(1, overAlloc[idx]));
+    const p = x.player;
+    const pm = getBowlerPitchMultipliers(p, pitchCondition);
+    const form = Number(p.form ?? 7.0);
+    const morale = Number(p.morale ?? 70);
+    const arch = String(p.archetype || '');
+    const unhappiness = p.wantsToLeave && p.transferRequestRejected ? 0.65 : 1.0;
+
+    const oversFactor = Math.pow(ov / 4, 1.15);
+    const skillFactor = Math.pow(Math.max(30, x.eff.bowl) / 72, 1.75);
+    const formFactor = Math.max(0.68, Math.min(1.28, 1 + (form - 7.0) * 0.085));
+    const moraleFactor = Math.max(0.75, Math.min(1.15, 1 + (morale - 65) * 0.0045));
+    const phaseBonus =
+      hasRoleTag(p, 'Fast Bowler') || hasRoleTag(p, 'Leg Spinner') ? 1.07 : 1.0;
+
+    const wicketWeight = Math.max(
+      0.05,
+      oversFactor *
+      skillFactor *
+      formFactor *
+      moraleFactor *
+      pm.wicketMult *
+      phaseBonus *
+      unhappiness *
+      (0.75 + rng() * 0.5)
+    );
+
+    const econSkillMult = Math.max(0.78, Math.min(1.22, 1 - (x.eff.bowl - 76) * 0.0065));
+    const econFormMult = Math.max(0.84, Math.min(1.16, 1 - (form - 7.0) * 0.03));
+    const econMoraleMult = Math.max(0.88, Math.min(1.12, 1 - (morale - 65) * 0.002));
+    const runShareWeight = Math.max(
+      0.1,
+      ov *
+      econSkillMult *
+      econFormMult *
+      econMoraleMult *
+      pm.econMult *
+      (unhappiness < 1 ? 1.18 : 1.0) *
+      (0.85 + rng() * 0.3)
+    );
+
+    return { ov, wicketWeight, runShareWeight };
+  });
+
+  // Allocate wickets via weighted draw (cap at 5 wickets per bowler; best performers on matching pitch strike most)
+  const wicketsPerBowler = new Array(bowlingOrder.length).fill(0);
+  let wRemain = wickets;
+  let wGuard = 0;
+  while (wRemain > 0 && wGuard < 60) {
+    const eligibleIdx = [];
+    let totalWicketWeight = 0;
+    for (let i = 0; i < bowlingOrder.length; i++) {
+      if (wicketsPerBowler[i] < 5) {
+        eligibleIdx.push(i);
+        totalWicketWeight += bowlerFactors[i].wicketWeight;
+      }
+    }
+    if (eligibleIdx.length === 0 || totalWicketWeight <= 0) break;
+    let roll = rng() * totalWicketWeight;
+    let chosen = eligibleIdx[eligibleIdx.length - 1];
+    for (const i of eligibleIdx) {
+      roll -= bowlerFactors[i].wicketWeight;
+      if (roll <= 0) {
+        chosen = i;
+        break;
+      }
+    }
+    wicketsPerBowler[chosen]++;
+    wRemain--;
+    wGuard++;
+  }
+
+  // Slight correlation: wicket-taking spells tighten runs slightly, wicketless spells leak slightly
+  const adjustedRunWeights = bowlerFactors.map((f, idx) => {
+    const wk = wicketsPerBowler[idx];
+    const wicketTightener = wk >= 3 ? 0.88 : wk >= 2 ? 0.94 : wk === 0 ? 1.06 : 1.0;
+    return f.runShareWeight * wicketTightener;
+  });
+  const totalRunWeight = adjustedRunWeights.reduce((s, w) => s + w, 0) || 1;
+  const bowlerTargetRuns = Math.max(
+    bowlingOrder.length * 4,
+    runs - Math.min(4, Math.floor(extras * 0.35))
+  );
+
   const bowlers = bowlingOrder.map((x, idx) => {
-    const ov = overAlloc[idx];
-    const ovShare = ov / Math.max(1, totalWholeOvers);
-    const conceded = Math.max(4, Math.round(runs * ovShare * (0.78 + rng() * 0.44)));
+    const ov = bowlerFactors[idx].ov;
+    const wk = wicketsPerBowler[idx];
+    const rawRuns = Math.round((adjustedRunWeights[idx] / totalRunWeight) * bowlerTargetRuns);
+    const conceded = Math.max(ov * 3, rawRuns);
     return {
       player_id: x.player.player_id,
       name: x.player.name,
-      overs: Math.min(4, Math.max(1, ov)),
+      overs: ov,
       runs: conceded,
-      wickets: 0,
-      economy: 0,
+      wickets: wk,
+      economy: Number((conceded / Math.max(1, ov)).toFixed(2)),
     };
   });
 
-  let wRemain = wickets;
-  let guard = 0;
-  while (wRemain > 0 && guard < 40) {
-    const idx = Math.floor(rng() * bowlers.length);
-    if (bowlers[idx].wickets < 4) {
-      bowlers[idx].wickets++;
-      wRemain--;
+  // Reconcile bowler conceded runs sum cleanly to bowlerTargetRuns
+  const bowlerRunSum = bowlers.reduce((s, b) => s + b.runs, 0);
+  const bDiff = bowlerTargetRuns - bowlerRunSum;
+  if (bDiff !== 0 && bowlers.length > 0) {
+    let adjustIdx = 0;
+    for (let i = 1; i < bowlers.length; i++) {
+      if (bowlers[i].runs > bowlers[adjustIdx].runs) adjustIdx = i;
     }
-    guard++;
-  }
-  for (const b of bowlers) {
-    b.economy = Number((b.runs / Math.max(1, b.overs)).toFixed(2));
+    bowlers[adjustIdx].runs = Math.max(
+      bowlers[adjustIdx].overs * 3,
+      bowlers[adjustIdx].runs + bDiff
+    );
+    bowlers[adjustIdx].economy = Number(
+      (bowlers[adjustIdx].runs / Math.max(1, bowlers[adjustIdx].overs)).toFixed(2)
+    );
   }
 
   const topBatters = [...batters].sort((a, b) => b.runs - a.runs).slice(0, 3);
@@ -969,8 +1167,8 @@ export function simulateT20Match({
           (Number(p.potential) >= 88
             ? 0.28
             : Number(p.potential) >= 84
-            ? 0.2
-            : 0.12) +
+              ? 0.2
+              : 0.12) +
           (p.hidden_note === 'Wonderkid' ? 0.08 : 0) +
           (nextForm >= 7.8 ? 0.06 : 0) +
           (batGreat || bowlGreat ? 0.26 : batGood || bowlGood ? 0.12 : 0) +

@@ -3,6 +3,7 @@ import { Cross, Frown, Meh, Smile } from 'lucide-react';
 import { getEffectivePerformanceModifier } from '../engine/moraleEngine';
 import { getFormPillClasses, getOvrTierClasses, ROLE_STYLE } from '../engine/squadEngine';
 import type { Player, Team } from '../types/game';
+import { RoleTags } from './RoleTags';
 
 interface PlayerRowProps {
   player: Player;
@@ -124,9 +125,7 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
                 OS
               </span>
             )}
-            <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.2 text-[10px] font-bold text-sky-800">
-              {player.archetype}
-            </span>
+            <RoleTags player={player} tone="light" />
             {hasPenalty && (
               <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono-num text-[9px] font-bold text-red-700">
                 -25% PERF

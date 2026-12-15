@@ -1,4 +1,5 @@
 import { evaluateCaptainStatus } from './captainEngine';
+import { hasRoleTag } from './roleTags';
 import { getBowlingType, isBowlingOption } from './squadBalance';
 import type { Player } from '../types/game';
 
@@ -94,24 +95,19 @@ export function generateTacticalHints(params: {
 
   // 3. Batting Order & Role Fit Checks
   const topTwo = xiPlayers.slice(0, 2);
-  const hasTopOrderOpener = topTwo.some(
-    (p) =>
-      p.archetype === 'Powerplay Attacker' ||
-      String(p.sub_role || '').toLowerCase().includes('opener')
-  );
+  const hasTopOrderOpener = topTwo.some((p) => hasRoleTag(p, 'Powerplay Attacker'));
   if (xiPlayers.length >= 2 && !hasTopOrderOpener) {
     const benchOpeners = squad.filter(
       (p) =>
         !xiIds.has(p.player_id) &&
         p.injuredMatchesLeft === 0 &&
-        (p.archetype === 'Powerplay Attacker' ||
-          String(p.sub_role || '').toLowerCase().includes('opener'))
+        hasRoleTag(p, 'Powerplay Attacker')
     );
     hints.push({
       id: 'bat-no-opener',
       category: 'Batting Order',
       severity: 'warning',
-      title: 'Missing Powerplay Attacker / Opener in Slots 1–2',
+      title: 'Missing Powerplay Attacker in Slots 1–2',
       detail:
         benchOpeners.length > 0
           ? `Use Auto-Order XI or bring in ${benchOpeners[0].name} (${benchOpeners[0].overall}) to maximize overs 1–6 scoring.`
@@ -120,9 +116,7 @@ export function generateTacticalHints(params: {
   }
 
   const finishersInTopTwo = topTwo.filter(
-    (p) =>
-      p.archetype === 'Power Hitter / Finisher' ||
-      String(p.sub_role || '').toLowerCase().includes('finisher')
+    (p) => hasRoleTag(p, 'Finisher') && !hasRoleTag(p, 'Powerplay Attacker') && !hasRoleTag(p, 'Anchor')
   );
   if (finishersInTopTwo.length > 0) {
     hints.push({
@@ -131,7 +125,7 @@ export function generateTacticalHints(params: {
       severity: 'warning',
       title: `Finisher Batting Too High (${finishersInTopTwo[0].name})`,
       detail:
-        'A Power Hitter / Finisher is slotted in the Top 2. Run Auto-Order XI to drop them to Slots 5–7 for overs 16–20 impact.',
+        'A Finisher is slotted in the Top 2. Run Auto-Order XI to drop them to Slots 5–7 for overs 16–20 impact.',
     });
   }
 
@@ -149,7 +143,7 @@ export function generateTacticalHints(params: {
     });
   }
 
-  const finisherCount = xiPlayers.filter((p) => p.archetype === 'Power Hitter / Finisher').length;
+  const finisherCount = xiPlayers.filter((p) => hasRoleTag(p, 'Finisher')).length;
   if (finisherCount < 2) {
     hints.push({
       id: 'bat-thin-finishers',
@@ -157,11 +151,11 @@ export function generateTacticalHints(params: {
       severity: 'warning',
       title: `Thin Death-Batting Depth (${finisherCount}/2 Finishers)`,
       detail:
-        'Fewer than 2 Power Hitter / Finishers in the XI risks stalling in overs 16–20. Consider adding a hard-hitting finisher or all-rounder.',
+        'Fewer than 2 Finishers in the XI risks stalling in overs 16–20. Consider adding a Finisher or All Rounder.',
     });
   }
 
-  const hasAnchor = xiPlayers.some((p) => p.archetype === 'Anchor');
+  const hasAnchor = xiPlayers.some((p) => hasRoleTag(p, 'Anchor'));
   if (!hasAnchor) {
     hints.push({
       id: 'bat-no-anchor',
@@ -179,15 +173,13 @@ export function generateTacticalHints(params: {
   const spinners = bowlingOptions.filter((p) => getBowlingType(p) === 'SPIN');
   const deathBowlers = xiPlayers.filter(
     (p) =>
-      p.archetype === 'Death Bowler' ||
-      p.archetype === 'All-Phase Pace' ||
-      (p.archetype === 'Pace All-Rounder' && p.bowl >= 78)
+      (hasRoleTag(p, 'Fast Bowler') && p.bowl >= 78) ||
+      (hasRoleTag(p, 'Medium Pacer') && p.bowl >= 80)
   );
   const ppBowlers = xiPlayers.filter(
     (p) =>
-      p.archetype === 'Powerplay Bowler' ||
-      p.archetype === 'All-Phase Pace' ||
-      p.archetype === 'Pace All-Rounder'
+      hasRoleTag(p, 'Fast Bowler') ||
+      (hasRoleTag(p, 'Medium Pacer') && p.bowl >= 74)
   );
 
   if (pureBowlers.length < 3) {

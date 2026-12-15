@@ -27,6 +27,7 @@ import { useGame } from '../store/GameContext';
 import type { Player, Team } from '../types/game';
 import { CricketJerseySvg } from './CricketJerseySvg';
 import { JerseyNumberModal } from './JerseyNumberModal';
+import { RoleTags } from './RoleTags';
 
 interface PlayerDossierViewProps {
   player: Player;
@@ -430,11 +431,9 @@ export const PlayerDossierView: React.FC<PlayerDossierViewProps> = ({
               ))}
             </div>
 
-            {/* Archetype, Attribute, Special Attribute */}
+            {/* Role Tags, Attribute, Special Attribute */}
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="rounded border border-sky-400/40 bg-sky-500/20 px-2 py-0.5 font-bold text-sky-200">
-                {player.archetype}
-              </span>
+              <RoleTags player={player} tone="dark" size="sm" />
               <span className="rounded border border-white/15 bg-white/10 px-2 py-0.5 font-semibold text-slate-200">
                 {player.attribute}
               </span>
