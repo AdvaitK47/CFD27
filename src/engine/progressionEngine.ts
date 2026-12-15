@@ -619,7 +619,10 @@ export function generateRegenForRetiredPlayer(
     name: regenName,
     role: retired.role,
     sub_role: retired.sub_role,
-    archetype: retired.archetype,
+    archetype:
+      retired.role === 'Wicketkeeper' && !String(retired.archetype || '').includes('Wicketkeeper')
+        ? ['Wicketkeeper', ...String(retired.archetype || '').split(',').map((s) => s.trim()).filter(Boolean)].join(', ')
+        : retired.archetype,
     nationality: retired.nationality,
     is_overseas: retired.is_overseas,
     age,

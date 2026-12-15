@@ -184,7 +184,7 @@ export async function loadInitialGameData(): Promise<{
         formatRoleTags(parseRoleTags({ role: rawRole, sub_role: rawSubRole, archetype: rawArch })) ||
         'Anchor';
       const normalizedSub =
-        formatRoleTags(parseRoleTags({ role: rawRole, sub_role: rawSubRole, archetype: rawSubRole }))
+        formatRoleTags(parseRoleTags({ sub_role: rawSubRole, archetype: rawSubRole }))
           .split(',')[0]
           ?.trim() ||
         normalizedArch.split(',')[0]?.trim() ||

@@ -44,6 +44,7 @@ export const TARGET_SCOUT_PROFILES = [
   'Powerplay Attacker',
   'Anchor',
   'Finisher',
+  'Wicketkeeper',
   'Medium Pacer',
   'Fast Bowler',
   'Off Spinner',
@@ -128,7 +129,7 @@ function mapProfileToRoleAndArchetype(
         [
           { role: 'Batsman' as const, sub_role: 'Powerplay Attacker', archetype: 'Powerplay Attacker' },
           { role: 'Batsman' as const, sub_role: 'Powerplay Attacker', archetype: 'Powerplay Attacker, Anchor' },
-          { role: 'Wicketkeeper' as const, sub_role: 'Powerplay Attacker', archetype: 'Powerplay Attacker' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Powerplay Attacker', archetype: 'Wicketkeeper, Powerplay Attacker' },
           { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Powerplay Attacker, Off Spinner' },
         ],
         rng
@@ -139,7 +140,7 @@ function mapProfileToRoleAndArchetype(
           { role: 'Batsman' as const, sub_role: 'Anchor', archetype: 'Anchor' },
           { role: 'Batsman' as const, sub_role: 'Anchor', archetype: 'Anchor, Finisher' },
           { role: 'Batsman' as const, sub_role: 'Anchor', archetype: 'Powerplay Attacker, Anchor' },
-          { role: 'Wicketkeeper' as const, sub_role: 'Anchor', archetype: 'Anchor' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Anchor', archetype: 'Wicketkeeper, Anchor' },
         ],
         rng
       );
@@ -148,9 +149,20 @@ function mapProfileToRoleAndArchetype(
         [
           { role: 'Batsman' as const, sub_role: 'Finisher', archetype: 'Finisher' },
           { role: 'Batsman' as const, sub_role: 'Finisher', archetype: 'Anchor, Finisher' },
-          { role: 'Wicketkeeper' as const, sub_role: 'Finisher', archetype: 'Finisher' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Finisher', archetype: 'Wicketkeeper, Finisher' },
           { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Medium Pacer' },
           { role: 'All-Rounder' as const, sub_role: 'All Rounder', archetype: 'All Rounder, Finisher, Off Spinner' },
+        ],
+        rng
+      );
+    case 'Wicketkeeper':
+      return pick(
+        [
+          { role: 'Wicketkeeper' as const, sub_role: 'Powerplay Attacker', archetype: 'Wicketkeeper, Powerplay Attacker' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Anchor', archetype: 'Wicketkeeper, Anchor' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Finisher', archetype: 'Wicketkeeper, Finisher' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Anchor', archetype: 'Wicketkeeper, Anchor, Finisher' },
+          { role: 'Wicketkeeper' as const, sub_role: 'Powerplay Attacker', archetype: 'Wicketkeeper, Powerplay Attacker, Finisher' },
         ],
         rng
       );

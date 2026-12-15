@@ -648,7 +648,10 @@ function migrateAndAcceptCandidate(candidate) {
     while (pStmt.step()) {
       const row = pStmt.getAsObject();
       const norm = formatRoleTags(parseRoleTags(row)) || 'Anchor';
-      const primary = norm.split(',')[0]?.trim() || 'Anchor';
+      const primary =
+        formatRoleTags(parseRoleTags({ sub_role: row.sub_role, archetype: row.sub_role || row.archetype }))
+          .split(',')[0]
+          ?.trim() || 'Anchor';
       updates.push([norm, primary, row.player_id]);
     }
     pStmt.free();
@@ -660,6 +663,43 @@ function migrateAndAcceptCandidate(candidate) {
       ]);
     }
     candidate.run("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('roles_v2_migrated', '1')");
+  }
+
+  // Non-destructive migration adding Wicketkeeper canonical tag to WK players/prospects
+  const wkMetaStmt = candidate.prepare("SELECT value FROM db_meta WHERE key = 'roles_v3_wk_migrated'");
+  const hasRolesV3 = wkMetaStmt.step();
+  wkMetaStmt.free();
+  if (!hasRolesV3) {
+    const wkStmt = candidate.prepare("SELECT player_id, role, sub_role, archetype FROM players WHERE role = 'Wicketkeeper'");
+    const wkUpdates = [];
+    while (wkStmt.step()) {
+      const row = wkStmt.getAsObject();
+      const existing = parseRoleTags({ sub_role: row.sub_role, archetype: row.archetype }).filter((t) => t !== 'Wicketkeeper');
+      const norm = formatRoleTags(['Wicketkeeper', ...existing]) || 'Wicketkeeper, Anchor';
+      wkUpdates.push([norm, row.player_id]);
+    }
+    wkStmt.free();
+    for (const [norm, pid] of wkUpdates) {
+      candidate.run('UPDATE players SET archetype = ? WHERE player_id = ?', [norm, pid]);
+    }
+
+    try {
+      const spStmt = candidate.prepare("SELECT prospect_id, role, sub_role, archetype FROM scout_prospects WHERE role = 'Wicketkeeper'");
+      const spUpdates = [];
+      while (spStmt.step()) {
+        const row = spStmt.getAsObject();
+        const existing = parseRoleTags({ sub_role: row.sub_role, archetype: row.archetype }).filter((t) => t !== 'Wicketkeeper');
+        const norm = formatRoleTags(['Wicketkeeper', ...existing]) || 'Wicketkeeper, Anchor';
+        spUpdates.push([norm, row.prospect_id]);
+      }
+      spStmt.free();
+      for (const [norm, spId] of spUpdates) {
+        candidate.run('UPDATE scout_prospects SET archetype = ? WHERE prospect_id = ?', [norm, spId]);
+      }
+    } catch {
+      // Ignore if scout_prospects doesn't exist yet on older snapshots
+    }
+    candidate.run("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('roles_v3_wk_migrated', '1')");
   }
 
   const coachColsStmt = candidate.prepare('PRAGMA table_info(coaches)');

@@ -41,6 +41,7 @@ export type PlayerArchetype =
   | 'Powerplay Attacker'
   | 'Anchor'
   | 'Finisher'
+  | 'Wicketkeeper'
   | 'Medium Pacer'
   | 'Fast Bowler'
   | 'Off Spinner'
