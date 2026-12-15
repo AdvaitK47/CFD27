@@ -8,6 +8,7 @@ import {
   isTradeWindowOpenDay,
   loadAllStateFromDb,
   persistDb,
+  pruneExcessAuctionPoolPlayersInDb,
   queryAll,
   queryOne,
   reconcileTeamCaptainInDb,
@@ -2754,7 +2755,13 @@ export async function startNextSeasonInDb(): Promise<{
       const oldP = remainingPlayers[i];
       if (nextP.overall > oldP.overall) growthCount++;
       if (nextP.overall < oldP.overall) declineCount++;
-      const nextIsCapped = nextP.is_capped || promotedIdSet.has(nextP.player_id) ? 1 : 0;
+      const nextIsCapped =
+        nextP.is_capped ||
+        Number(nextP.overall) >= 80 ||
+        nextP.is_overseas ||
+        promotedIdSet.has(nextP.player_id)
+          ? 1
+          : 0;
       const nextAttribute = captainPromoIdSet.has(nextP.player_id) ? 'Leader' : nextP.attribute;
 
       executeSql(
@@ -2824,6 +2831,9 @@ export async function startNextSeasonInDb(): Promise<{
         ]
       );
     }
+
+    // Keep total active player pool capped at <= 350 by removing lowest-rated unwanted Auction Pool players
+    pruneExcessAuctionPoolPlayersInDb(350);
 
     const finalChampion =
       loadAllStateFromDb().fixtures.find((f) => f.match_id === 'PO-FIN')?.winner ?? '';

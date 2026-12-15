@@ -886,7 +886,48 @@ function migrateAndAcceptCandidate(candidate) {
     );
   `);
 
+  pruneExcessPlayersOnDb(candidate, 350);
   dbInstance = candidate;
+}
+
+function pruneExcessPlayersOnDb(db, maxActivePlayers = 350) {
+  if (!db) return 0;
+  const cntStmt = db.prepare('SELECT COUNT(*) AS cnt FROM players WHERE COALESCE(is_retired, 0) = 0');
+  let activeCount = 0;
+  if (cntStmt.step()) {
+    activeCount = Number(cntStmt.getAsObject().cnt || 0);
+  }
+  cntStmt.free();
+  if (activeCount <= maxActivePlayers) return 0;
+
+  const excess = activeCount - maxActivePlayers;
+  const pickStmt = db.prepare(
+    `SELECT player_id FROM players
+     WHERE club = 'Auction Pool' AND COALESCE(is_retired, 0) = 0
+     ORDER BY overall ASC,
+              COALESCE(potential, overall) ASC,
+              CASE WHEN hidden_note IN ('Legend', 'Wonderkid') THEN 1 ELSE 0 END ASC,
+              COALESCE(scouted_prospect, 0) ASC,
+              age DESC,
+              player_id ASC
+     LIMIT ?`
+  );
+  pickStmt.bind([excess]);
+  const victims = [];
+  while (pickStmt.step()) {
+    victims.push(String(pickStmt.getAsObject().player_id));
+  }
+  pickStmt.free();
+
+  for (const pid of victims) {
+    db.run('DELETE FROM players WHERE player_id = ?', [pid]);
+  }
+  return victims.length;
+}
+
+export function pruneExcessAuctionPoolPlayersInDb(maxActivePlayers = 350) {
+  if (!dbInstance) return 0;
+  return pruneExcessPlayersOnDb(dbInstance, maxActivePlayers);
 }
 
 export async function initDatabaseFromBlob(snapshot) {
@@ -1158,6 +1199,7 @@ export async function createNewCareerDatabase({
       ]
     );
 
+    pruneExcessPlayersOnDb(dbInstance, 350);
     dbInstance.run('COMMIT');
   } catch (err) {
     dbInstance.run('ROLLBACK');
@@ -1518,6 +1560,7 @@ export function recomputeAndSaveTeamCountsInDb(teamName) {
     `UPDATE teams SET remaining_purse_cr = ?, current_squad_size = ?, overseas_players = ?, slots_available = ?, overseas_slots_available = ?, captain_player_id = ?, regular_captain_player_id = ? WHERE team_name = ?`,
     [exactRemainingPurse, total, os, slots, osSlots, captainId, regularCaptainId, teamName]
   );
+  pruneExcessAuctionPoolPlayersInDb(350);
 }
 
 export function getRivalryIntensity(teamA, teamB) {

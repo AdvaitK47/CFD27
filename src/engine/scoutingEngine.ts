@@ -2,6 +2,7 @@ import {
   dayToDateString,
   executeSql,
   loadAllStateFromDb,
+  pruneExcessAuctionPoolPlayersInDb,
   queryOne,
   recomputeAndSaveTeamCountsInDb,
 } from '../db/database';
@@ -677,6 +678,7 @@ export function nominateProspectToAuctionInDb(prospectId: string): {
     "UPDATE scout_prospects SET status = 'ADDED_TO_AUCTION' WHERE prospect_id = ?",
     [prospectId]
   );
+  pruneExcessAuctionPoolPlayersInDb(350);
 
   const aiInterest = Number(row.ai_interest_count || 0);
   const poolTargetText = auctionDone

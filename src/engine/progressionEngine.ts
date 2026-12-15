@@ -672,8 +672,8 @@ export function generateRegenForRetiredPlayer(
 
 /**
  * End-of-season Uncapped -> Capped promotion:
- * Promotes 15%-25% of high-performing / grown uncapped players (OVR >= 78 or standout season stats)
- * to Capped status, reflecting international call-ups.
+ * - Any uncapped player who reaches 80+ OVR (or is overseas) is ALWAYS capped for their country.
+ * - Additionally promotes 15%-25% of standout 75-79 OVR domestic performers (international call-ups).
  */
 export function selectUncappedPromotions(
   players: Player[],
@@ -688,10 +688,16 @@ export function selectUncappedPromotions(
     }
   }
 
-  const allUncapped = players.filter((p) => !p.is_retired && !p.is_capped && !p.is_overseas);
+  const allUncapped = players.filter((p) => !p.is_retired && !p.is_capped);
   if (allUncapped.length === 0) return [];
 
+  const mandatory80Plus = allUncapped.filter(
+    (p) => Number(p.overall) >= 80 || p.is_overseas
+  );
+  const mandatoryIds = new Set(mandatory80Plus.map((p) => p.player_id));
+
   const eligible = allUncapped
+    .filter((p) => !mandatoryIds.has(p.player_id) && !p.is_overseas)
     .map((p) => {
       const st = statsByPlayer.get(p.player_id);
       const runs = st?.runs ?? 0;
@@ -711,12 +717,15 @@ export function selectUncappedPromotions(
     .filter((x) => x.qualified)
     .sort((a, b) => b.score - a.score);
 
-  if (eligible.length === 0) return [];
+  const callUps =
+    eligible.length > 0
+      ? eligible.slice(
+          0,
+          Math.max(1, Math.min(eligible.length, Math.round(eligible.length * (0.16 + rng() * 0.08))))
+        ).map(({ player }) => player)
+      : [];
 
-  const promoRate = 0.16 + rng() * 0.08; // 16%-24% (within 15%-25%)
-  const targetCount = Math.max(1, Math.min(eligible.length, Math.round(eligible.length * promoRate)));
-
-  return eligible.slice(0, targetCount).map(({ player }) => ({
+  return [...mandatory80Plus, ...callUps].map((player) => ({
     player_id: player.player_id,
     name: player.name,
     club: player.club,
