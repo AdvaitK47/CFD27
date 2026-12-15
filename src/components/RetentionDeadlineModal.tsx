@@ -317,6 +317,14 @@ export const RetentionDeadlineModal: React.FC = () => {
                           </span>
                         )}
                         <RoleTags player={p} tone="dark" />
+                        {p.age <= 26 && p.potential !== null && (
+                          <span
+                            title={`Young player potential: ${p.potential}`}
+                            className="rounded border border-emerald-500/50 bg-emerald-500/20 px-1.5 py-0.2 font-mono-num text-[9px] font-black text-emerald-300 uppercase"
+                          >
+                            POT {p.potential}
+                          </span>
+                        )}
                         {p.inPlayingXI && (
                           <span className="rounded bg-emerald-600/80 px-1 py-0.2 text-[9px] font-extrabold text-white">
                             XI
