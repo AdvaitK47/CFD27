@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -122,6 +122,13 @@ export const MatchDayScreen: React.FC = () => {
   const [simulating, setSimulating] = useState(false);
   const [activeInningsTab, setActiveInningsTab] = useState<1 | 2>(1);
   const [showRulesModal, setShowRulesModal] = useState(false);
+  const postMatchScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!postMatchResult) return;
+    postMatchScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo(0, 0);
+  }, [postMatchResult]);
 
   const leagueRankByTeam = useMemo(() => {
     const sorted = [...teams].sort((a, b) => {
@@ -271,7 +278,10 @@ export const MatchDayScreen: React.FC = () => {
     const bowlers = activeInnings.all_bowlers ?? activeInnings.top_bowlers;
 
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-[#0B1324] text-white">
+      <div
+        key="post-match-center"
+        className="fixed inset-0 z-50 flex flex-col bg-[#0B1324] text-white"
+      >
         {/* Top Match Center Header */}
         <div className="shrink-0 border-b border-slate-800 bg-[#111827] px-4 py-3">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
@@ -288,7 +298,11 @@ export const MatchDayScreen: React.FC = () => {
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5">
+        <div
+          key="post-match-scroll"
+          ref={postMatchScrollRef}
+          className="flex-1 overflow-y-auto p-3 sm:p-5"
+        >
           <div className="mx-auto max-w-6xl space-y-4">
             {/* Result Hero Banner */}
             <div
@@ -708,7 +722,10 @@ export const MatchDayScreen: React.FC = () => {
   const awayRank = leagueRankByTeam.get(awayTeam.team_name) ?? 2;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#0B1324] text-white">
+    <div
+      key="pre-match-center"
+      className="fixed inset-0 z-50 flex flex-col bg-[#0B1324] text-white"
+    >
       {/* Matchup Header */}
       <div className="shrink-0 border-b border-slate-800 bg-[#111827] px-3 py-3 sm:px-5">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
