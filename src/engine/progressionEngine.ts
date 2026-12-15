@@ -585,7 +585,7 @@ export function generateRegenForRetiredPlayer(
     Number(retired.potential ?? retired.overall ?? 75),
     retired.hidden_note === 'Legend' ? 89 : 76
   );
-  const startOvr = 79 + Math.floor(rng() * 3); // Strictly 79–81 OVR
+  const startOvr = 77 + Math.floor(rng() * 4); // Strictly 77–80 OVR
   const potential = clamp(
     Math.max(startOvr + 6, Math.round(peakTier + (rng() * 3 - 1))),
     startOvr + 6,
@@ -595,16 +595,16 @@ export function generateRegenForRetiredPlayer(
   let bat = startOvr;
   let bowl = 25;
   if (retired.role === 'Batsman' || retired.role === 'Wicketkeeper') {
-    bat = clamp(startOvr + Math.floor(rng() * 4), 78, 84);
+    bat = clamp(startOvr + Math.floor(rng() * 4), 76, 83);
     bowl = retired.role === 'Wicketkeeper' ? 12 + Math.floor(rng() * 10) : 18 + Math.floor(rng() * 18);
   } else if (retired.role === 'Bowler') {
     bat = 18 + Math.floor(rng() * 20);
-    bowl = clamp(startOvr + Math.floor(rng() * 4), 78, 84);
+    bowl = clamp(startOvr + Math.floor(rng() * 4), 76, 83);
   } else {
-    bat = clamp(startOvr - 2 + Math.floor(rng() * 5), 76, 83);
-    bowl = clamp(startOvr - 2 + Math.floor(rng() * 5), 76, 83);
+    bat = clamp(startOvr - 2 + Math.floor(rng() * 5), 74, 82);
+    bowl = clamp(startOvr - 2 + Math.floor(rng() * 5), 74, 82);
   }
-  const field = clamp(startOvr - 2 + Math.floor(rng() * 7), 74, 86);
+  const field = clamp(startOvr - 2 + Math.floor(rng() * 7), 72, 85);
   const aggression = clamp(Number(retired.aggression || 75) + Math.floor(rng() * 11 - 5), 55, 95);
   const rawJersey = 1 + Math.floor(rng() * 98);
 
@@ -634,7 +634,7 @@ export function generateRegenForRetiredPlayer(
     form: 7.4,
     fan_likeness: Math.min(72, Math.max(50, Math.round(startOvr * 0.8))),
     current_salary_cr: 0,
-    base_price_cr: startOvr >= 81 ? 1.0 : 0.75,
+    base_price_cr: startOvr >= 80 ? 1.0 : 0.75,
     contract_years: 0,
     injury_status: 'Fit',
     hidden_note: potential >= 87 ? 'Wonderkid' : '-',
