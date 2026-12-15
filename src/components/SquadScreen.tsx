@@ -939,7 +939,7 @@ export const SquadScreen: React.FC = () => {
                         </span>
 
                         <div className="hidden sm:col-span-3 sm:block pr-1">
-                          <RoleTags player={p} tone={isSelected ? 'light' : 'dark'} maxTags={2} />
+                          <RoleTags player={p} tone={isSelected ? 'light' : 'dark'} />
                         </div>
 
                         <span className="col-span-1 text-center font-mono-num text-[11px]">

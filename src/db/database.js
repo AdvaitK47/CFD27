@@ -702,6 +702,47 @@ function migrateAndAcceptCandidate(candidate) {
     candidate.run("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('roles_v3_wk_migrated', '1')");
   }
 
+  // Non-destructive migration ensuring All-Rounders carry explicit bowling tag & sub_role
+  const arMetaStmt = candidate.prepare("SELECT value FROM db_meta WHERE key = 'roles_v4_ar_bowl_migrated'");
+  const hasRolesV4 = arMetaStmt.step();
+  arMetaStmt.free();
+  if (!hasRolesV4) {
+    const bowlTags = ['Medium Pacer', 'Fast Bowler', 'Off Spinner', 'Leg Spinner'];
+    const arBowlOverrides = new Map([
+      ['Shivam Dubey', 'Medium Pacer'],
+      ['Jacob Bethelle', 'Off Spinner'],
+      ['Vihaan Malhotrra', 'Off Spinner'],
+      ['Kanishk Chouhaan', 'Off Spinner'],
+      ['Rahul Tewatiya', 'Leg Spinner'],
+      ['Musheer Khaun', 'Off Spinner'],
+      ['Deepak Hoodaa', 'Off Spinner'],
+    ]);
+    const arStmt = candidate.prepare("SELECT player_id, name, role, sub_role, archetype FROM players WHERE role = 'All-Rounder'");
+    const arUpdates = [];
+    while (arStmt.step()) {
+      const row = arStmt.getAsObject();
+      let tags = parseRoleTags({ sub_role: row.sub_role, archetype: row.archetype });
+      const forced = arBowlOverrides.get(row.name);
+      if (forced) {
+        tags = tags.filter((t) => !bowlTags.includes(t));
+        tags.push(forced);
+      }
+      const bowlTag = tags.find((t) => bowlTags.includes(t)) || 'Medium Pacer';
+      if (!tags.includes(bowlTag)) tags.push(bowlTag);
+      if (!tags.includes('All Rounder')) tags.unshift('All Rounder');
+      arUpdates.push([formatRoleTags(tags), bowlTag, row.player_id]);
+    }
+    arStmt.free();
+    for (const [normArch, bowlSub, pid] of arUpdates) {
+      candidate.run('UPDATE players SET archetype = ?, sub_role = ? WHERE player_id = ?', [
+        normArch,
+        bowlSub,
+        pid,
+      ]);
+    }
+    candidate.run("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('roles_v4_ar_bowl_migrated', '1')");
+  }
+
   const coachColsStmt = candidate.prepare('PRAGMA table_info(coaches)');
   const coachColNames = new Set();
   while (coachColsStmt.step()) {
