@@ -174,8 +174,8 @@ export const MatchDayScreen: React.FC = () => {
   const matchCaptain =
     userTeam.captain_player_id === 'NONE'
       ? null
-      : userSquad.find((p) => p.player_id === userTeam.captain_player_id) ??
-        pickDefaultCaptain(userSquad);
+      : xiPlayers.find((p) => p.player_id === userTeam.captain_player_id) ??
+        pickDefaultCaptain(xiPlayers);
   const matchCaptainEval = evaluateCaptainStatus(matchCaptain, userSquad);
 
   // T20 XI Rules Check
@@ -871,9 +871,10 @@ export const MatchDayScreen: React.FC = () => {
             {/* Team Captain (C) & Leadership Hint (Read-only; assigned in Squad Player Profile) */}
             <div
               className={`rounded-md border p-3 text-xs ${
-                !matchCaptainEval.isLeader || matchCaptainEval.fanTier === 'backlash'
+                (!matchCaptainEval.isLeader && matchCaptainEval.winChancePenaltyPct >= 30) ||
+                matchCaptainEval.fanTier === 'backlash'
                   ? 'border-red-500/60 bg-red-950/35'
-                  : matchCaptainEval.fanTier === 'mixed'
+                  : matchCaptainEval.winChancePenaltyPct > 0 || matchCaptainEval.fanTier === 'mixed'
                   ? 'border-amber-500/60 bg-amber-950/30'
                   : 'border-slate-700 bg-[#1E293B]'
               }`}
@@ -887,13 +888,15 @@ export const MatchDayScreen: React.FC = () => {
                   className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
                     matchCaptainEval.isLeader
                       ? 'bg-emerald-600/80 text-white'
+                      : matchCaptainEval.winChancePenaltyPct <= 5
+                      ? 'bg-amber-600/90 text-white'
                       : 'bg-red-600 text-white'
                   }`}
                 >
                   {matchCaptainEval.isLeader
                     ? 'Leader'
                     : matchCaptain
-                    ? 'No Leader (-30%)'
+                    ? `${matchCaptain.attribute} (-${matchCaptainEval.winChancePenaltyPct}%)`
                     : 'Unassigned (-30%)'}
                 </span>
               </div>

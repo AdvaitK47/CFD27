@@ -82,5 +82,6 @@ export function loadAllStateFromDb(): {
   seasonPlayerStats: SeasonPlayerStat[];
   seasonHistory: SeasonHistoryEntry[];
 };
+export function reconcileTeamCaptainInDb(teamName: string): Player | null;
 export function recomputeAndSaveTeamCountsInDb(teamName: string): void;
 export function getRivalryIntensity(teamA: string, teamB: string): number;

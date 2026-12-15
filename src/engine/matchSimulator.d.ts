@@ -42,6 +42,8 @@ export function computeTeamMatchProfile(
   pitchFitLabel: string;
   mentality: TacticalMentality;
   captainHasLeadership: boolean;
+  captainPenaltyPct: number;
+  captainId: string | null;
 };
 
 export interface PlayerMatchUpdate {
@@ -85,6 +87,8 @@ export function simulateT20Match(args: {
   awaySummary: InningsSummary;
   winner: string;
   loser: string;
+  homeCaptainId: string | null;
+  awayCaptainId: string | null;
   scorecard: MatchScorecard;
   playerUpdates: PlayerMatchUpdate[];
   recoveryUpdates: {

@@ -11,6 +11,7 @@ import {
   loadAllStateFromDb,
   persistDb,
   queryOne,
+  reconcileTeamCaptainInDb,
   setPersistCallback,
 } from '../db/database';
 import {
@@ -1132,6 +1133,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         player.inPlayingXI ? 0 : 1,
         playerId,
       ]);
+      reconcileTeamCaptainInDb(team.team_name);
       await persistDb();
       refreshFromDb();
       return { ok: true };
@@ -1165,6 +1167,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           p.player_id,
         ]);
       });
+      reconcileTeamCaptainInDb(team.team_name);
 
       await persistDb();
       refreshFromDb();

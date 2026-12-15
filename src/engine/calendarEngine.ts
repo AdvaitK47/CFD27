@@ -10,11 +10,16 @@ import {
   persistDb,
   queryAll,
   queryOne,
+  reconcileTeamCaptainInDb,
   recomputeAndSaveTeamCountsInDb,
 } from '../db/database';
 import { isMegaAuctionSeason, MIN_SQUAD_TARGET, roundCr } from './auctionEngine';
 import { pickBestPlayingXI, sortPlayingXIByBattingOrder } from './battingOrder';
-import { evaluateCaptainStatus, getCaptainFanBaselineShift } from './captainEngine';
+import {
+  evaluateCaptainStatus,
+  getCaptainFanBaselineShift,
+  isPlayerCalmOrBigEgo,
+} from './captainEngine';
 import {
   getOrangeCapLeaderboard,
   getPurpleCapLeaderboard,
@@ -174,6 +179,7 @@ export function ensureFullPlayingXIInDb(teamName: string) {
       p.player_id,
     ]);
   });
+  reconcileTeamCaptainInDb(teamName);
 }
 
 function resolveJerseyNumberForClubInDb(
@@ -1362,6 +1368,7 @@ export async function finalizeLiveAuctionInDb({
           p.player_id,
         ]);
       });
+      reconcileTeamCaptainInDb(t.team_name);
     }
 
     const nextDay = Math.max(Number(season.current_day), a.POST_TRADE_START_DAY);
@@ -1783,13 +1790,21 @@ function runSingleFixtureAndSave({
     );
   }
 
-  // Apply captain supporter-approval drag if captain has poor fan likeness (< 70)
-  for (const [club, clubSquad] of [
-    [homeTeam, homeSquad],
-    [awayTeam, awaySquad],
+  // Track captaincy record (matches & wins) and apply supporter-approval drag if fan likeness < 70
+  for (const [club, clubSquad, capId, teamWon] of [
+    [homeTeam, homeSquad, sim.homeCaptainId, homeWon],
+    [awayTeam, awaySquad, sim.awayCaptainId, !homeWon],
   ] as const) {
     const cap =
-      clubSquad.find((p) => p.player_id === club.captain_player_id) ?? null;
+      (capId ? clubSquad.find((p) => p.player_id === capId) : null) ??
+      clubSquad.find((p) => p.player_id === club.captain_player_id) ??
+      null;
+    if (cap) {
+      executeSql(
+        'UPDATE players SET captain_matches = COALESCE(captain_matches, 0) + 1, captain_wins = COALESCE(captain_wins, 0) + ? WHERE player_id = ?',
+        [teamWon ? 1 : 0, cap.player_id]
+      );
+    }
     const capEval = evaluateCaptainStatus(cap, clubSquad);
     if (capEval.perMatchFanDelta < 0) {
       executeSql(
@@ -1858,6 +1873,18 @@ function runSingleFixtureAndSave({
       'UPDATE players SET injured_matches_left = ?, injury_status = ? WHERE player_id = ?',
       [r.injured_matches_left, r.injury_status, r.player_id]
     );
+  }
+
+  // If any match injury occurred (especially to a captain), remove from active XI and reassign XI captain if needed
+  const newlyInjured = sim.playerUpdates.filter((u) => u.injured_matches_left > 0);
+  if (newlyInjured.length > 0) {
+    for (const u of newlyInjured) {
+      executeSql('UPDATE players SET in_playing_xi = 0, xi_order = 99 WHERE player_id = ?', [
+        u.player_id,
+      ]);
+    }
+    reconcileTeamCaptainInDb(homeTeam.team_name);
+    reconcileTeamCaptainInDb(awayTeam.team_name);
   }
 
   // Record cumulative Orange Cap, Purple Cap & MVP batting/bowling stats for all 22 XI players
@@ -2079,6 +2106,7 @@ export async function playUserMatchDayInDb({
       pid,
     ]);
   });
+  reconcileTeamCaptainInDb(userTeam.team_name);
 
   const orderedXI = orderedXIIds
     .map((id) => players.find((p) => p.player_id === id))
@@ -2695,10 +2723,28 @@ export async function startNextSeasonInDb(): Promise<{
       )
       .sort((a, b) => b.rawPlayer.overall - a.rawPlayer.overall)[0] ?? null;
 
+  // Promote Calm / Big Ego captains who achieved >= 60% win rate (min 5 matches captained) to Leader
+  const captainPromotions: { name: string; club: string; fromAttr: string; wins: number; matches: number }[] = [];
+  const captainPromoIdSet = new Set<string>();
+  for (const p of remainingPlayers) {
+    const cm = Number(p.captain_matches || 0);
+    const cw = Number(p.captain_wins || 0);
+    if (isPlayerCalmOrBigEgo(p) && cm >= 5 && cw / cm >= 0.6) {
+      captainPromoIdSet.add(p.player_id);
+      captainPromotions.push({
+        name: p.name,
+        club: p.club,
+        fromAttr: p.attribute,
+        wins: cw,
+        matches: cm,
+      });
+    }
+  }
+
   dbRunTransaction(() => {
     for (const r of retiredEntries) {
       executeSql(
-        `UPDATE players SET is_retired = 1, retired_season = ?, club = 'Retired', current_salary_cr = 0, contract_years = 0, in_playing_xi = 0, xi_order = 99 WHERE player_id = ?`,
+        `UPDATE players SET is_retired = 1, retired_season = ?, club = 'Retired', current_salary_cr = 0, contract_years = 0, in_playing_xi = 0, xi_order = 99, captain_matches = 0, captain_wins = 0 WHERE player_id = ?`,
         [currentSeasonNum, r.entry.player_id]
       );
     }
@@ -2709,9 +2755,10 @@ export async function startNextSeasonInDb(): Promise<{
       if (nextP.overall > oldP.overall) growthCount++;
       if (nextP.overall < oldP.overall) declineCount++;
       const nextIsCapped = nextP.is_capped || promotedIdSet.has(nextP.player_id) ? 1 : 0;
+      const nextAttribute = captainPromoIdSet.has(nextP.player_id) ? 'Leader' : nextP.attribute;
 
       executeSql(
-        `UPDATE players SET age = ?, overall = ?, bat = ?, bowl = ?, field = ?, injury_status = ?, form = 7.2, recently_acquired = 0, is_capped = ? WHERE player_id = ?`,
+        `UPDATE players SET age = ?, overall = ?, bat = ?, bowl = ?, field = ?, injury_status = ?, form = 7.2, recently_acquired = 0, is_capped = ?, attribute = ?, captain_matches = 0, captain_wins = 0 WHERE player_id = ?`,
         [
           nextP.age,
           nextP.overall,
@@ -2720,6 +2767,7 @@ export async function startNextSeasonInDb(): Promise<{
           nextP.field,
           nextP.injury_status,
           nextIsCapped,
+          nextAttribute,
           nextP.player_id,
         ]
       );
@@ -2728,7 +2776,7 @@ export async function startNextSeasonInDb(): Promise<{
     // Insert retired-player youth regens directly into upcoming Auction Pool
     for (const { player: rp } of regens) {
       executeSql(
-        'INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         [
           rp.player_id,
           rp.name,
@@ -2764,6 +2812,8 @@ export async function startNextSeasonInDb(): Promise<{
           0,
           99,
           rp.jersey_number,
+          0,
+          0,
           0,
           0,
           0,
@@ -2809,6 +2859,7 @@ export async function startNextSeasonInDb(): Promise<{
           p.player_id,
         ]);
       });
+      reconcileTeamCaptainInDb(t.team_name);
     }
 
     const nextSeason = currentSeasonNum + 1;
@@ -2914,6 +2965,11 @@ export async function startNextSeasonInDb(): Promise<{
             .slice(0, 4)
             .join(', ')}.`
           : ''
+        }${captainPromotions.length > 0
+          ? `\n• Captaincy Leadership Earned (60%+ Win Rate → Leader): ${captainPromotions
+            .map((cp) => `${cp.name} (${cp.club}: ${cp.wins}W/${cp.matches}M)`)
+            .join(', ')}.`
+          : ''
         }\n\nPre-Auction Trade Window is open through Dec 9!`,
         'BOARD',
       ]
@@ -2982,6 +3038,12 @@ export function setTeamCaptainInDb(playerId: string): {
   if (!newCap) {
     return { ok: false, message: 'Selected player does not belong to your franchise.' };
   }
+  if (!newCap.inPlayingXI || Number(newCap.injuredMatchesLeft || 0) > 0) {
+    return {
+      ok: false,
+      message: `${newCap.name} is not in your active Playing XI. Select them into the Playing XI first before appointing Captain (C).`,
+    };
+  }
 
   const fanShift = getCaptainFanBaselineShift(newCap) - getCaptainFanBaselineShift(oldCap);
 
@@ -2991,9 +3053,12 @@ export function setTeamCaptainInDb(playerId: string): {
   );
 
   const evalRes = evaluateCaptainStatus(newCap, squad);
-  const warningNote = !evalRes.isLeader
-    ? ' Warning: Not a natural Leader — expect ~30% win chance penalty.'
-    : '';
+  const warningNote =
+    evalRes.winChancePenaltyPct === 5
+      ? ` Note: ${newCap.attribute} trait carries a mild ~5% win-chance dip (60%+ win rate unlocks Leader next season).`
+      : evalRes.winChancePenaltyPct > 0
+      ? ' Warning: Not a natural Leader — expect ~30% win chance penalty.'
+      : '';
   const fanNote =
     evalRes.fanTier === 'backlash'
       ? ` Fan backlash! (${newCap.fan_likeness}% fan likeness).`

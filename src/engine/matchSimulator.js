@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { pickBestPlayingXI, sortPlayingXIByBattingOrder } from './battingOrder.js';
-import { isPlayerLeader, pickDefaultCaptain } from './captainEngine';
+import { getCaptainWinPenaltyPct, isPlayerLeader, pickDefaultCaptain } from './captainEngine';
 import { hasRoleTag } from './roleTags.js';
 import {
   evaluateSquadBalance,
@@ -220,9 +220,9 @@ export function computeTeamMatchProfile(
     captainId === 'NONE'
       ? null
       : (captainId ? xi.find((p) => p.player_id === captainId) : null) ??
-      (captainId ? squad.find((p) => p.player_id === captainId) : null) ??
       pickDefaultCaptain(xi);
   const captainHasLeadership = appointedCaptain ? isPlayerLeader(appointedCaptain) : false;
+  const captainPenaltyPct = getCaptainWinPenaltyPct(appointedCaptain);
 
   return {
     team,
@@ -239,6 +239,8 @@ export function computeTeamMatchProfile(
     mentality,
     mentalityWicketMod,
     captainHasLeadership,
+    captainPenaltyPct,
+    captainId: appointedCaptain?.player_id ?? null,
   };
 }
 
@@ -598,9 +600,11 @@ function simulateInnings(
           ? -1
           : 2;
 
-  // Non-Leader captain hurts tactical field placement, bowling changes & composure (~30% win hit)
-  const captainBatShift = battingProfile.captainHasLeadership === false ? -0.21 : 0;
-  const captainBowlShift = bowlingProfile.captainHasLeadership === false ? 0.21 : 0;
+  // Leader = 0% penalty, Calm / Big Ego = mild ~5% hit, other non-Leader / unassigned = ~30% win hit
+  const batPenPct = battingProfile.captainPenaltyPct ?? (battingProfile.captainHasLeadership === false ? 30 : 0);
+  const bowlPenPct = bowlingProfile.captainPenaltyPct ?? (bowlingProfile.captainHasLeadership === false ? 30 : 0);
+  const captainBatShift = -(batPenPct / 30) * 0.21;
+  const captainBowlShift = (bowlPenPct / 30) * 0.21;
 
   // High-scoring modern T20 distribution:
   // ~65% in 180-220, ~10-12% 221+, very rare low scores (<155 ~7%, <130 ~2%)
@@ -1239,6 +1243,8 @@ export function simulateT20Match({
     awaySummary,
     winner: winnerTeam.team_name,
     loser: winnerTeam.team_name === homeTeam.team_name ? awayTeam.team_name : homeTeam.team_name,
+    homeCaptainId: homeProfile.captainId,
+    awayCaptainId: awayProfile.captainId,
     scorecard,
     playerUpdates,
     recoveryUpdates,

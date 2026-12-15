@@ -17,7 +17,7 @@ import {
 import { getCalendarAnchors, isTradeWindowOpenDay } from '../db/database';
 import { sortPlayingXIByBattingOrder } from '../engine/battingOrder';
 import { RoleTags } from './RoleTags';
-import { isPlayerLeader } from '../engine/captainEngine';
+import { isPlayerCalmOrBigEgo, isPlayerLeader } from '../engine/captainEngine';
 import { getLiveCapHolders } from '../engine/capsEngine';
 import { getScoutObservation } from '../engine/progressionEngine';
 import {
@@ -490,6 +490,10 @@ export const SquadScreen: React.FC = () => {
             {(() => {
               const isCaptain = activeTeam.captain_player_id === player.player_id;
               const isLeader = isPlayerLeader(player);
+              const isCalmOrEgo = isPlayerCalmOrBigEgo(player);
+              const canCaptain = player.inPlayingXI && player.injuredMatchesLeft === 0;
+              const capMatches = Number(player.captain_matches || 0);
+              const capWins = Number(player.captain_wins || 0);
               const fanOk = player.fan_likeness >= 70;
               return (
                 <div
@@ -505,11 +509,17 @@ export const SquadScreen: React.FC = () => {
                         className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
                           isLeader
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            : isCalmOrEgo
+                            ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
                             : 'bg-red-500/15 text-red-300 border border-red-500/30'
                         }`}
                       >
                         <Crown className="h-3 w-3" />
-                        {isLeader ? 'Leader Trait' : `Not Leader (${player.attribute})`}
+                        {isLeader
+                          ? 'Leader Trait'
+                          : isCalmOrEgo
+                          ? `${player.attribute} (-5% • 60%+ WR → Leader)`
+                          : `Not Leader (${player.attribute})`}
                       </span>
                       <span
                         className={`rounded px-1.5 py-0.5 font-mono-num text-[10px] font-bold border ${
@@ -522,11 +532,22 @@ export const SquadScreen: React.FC = () => {
                       >
                         Fan Likeness {player.fan_likeness}%
                       </span>
+                      {capMatches > 0 && (
+                        <span className="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-slate-200">
+                          Capt: {capWins}W/{capMatches}M ({Math.round((capWins / capMatches) * 100)}%)
+                        </span>
+                      )}
                     </div>
 
                     {!isInspectingOtherTeam && (
                       <button
                         type="button"
+                        disabled={!isCaptain && !canCaptain}
+                        title={
+                          !isCaptain && !canCaptain
+                            ? 'Only fit Playing XI players can be appointed Captain (C)'
+                            : undefined
+                        }
                         onClick={async () => {
                           const res = await setTeamCaptain(
                             isCaptain ? '' : player.player_id
@@ -534,13 +555,19 @@ export const SquadScreen: React.FC = () => {
                           setPreviewFeedback(res.message ?? null);
                         }}
                         className={`inline-flex shrink-0 items-center gap-1 rounded px-2.5 py-1 text-[10px] font-extrabold uppercase transition ${
-                          isCaptain
+                          !isCaptain && !canCaptain
+                            ? 'cursor-not-allowed border border-slate-700 bg-slate-800 text-slate-500'
+                            : isCaptain
                             ? 'border border-red-400/50 bg-red-950/70 text-red-200 hover:bg-red-900/80'
                             : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
                         }`}
                       >
                         <Crown className="h-3 w-3" />
-                        {isCaptain ? 'Remove Captain' : 'Make Captain (C)'}
+                        {isCaptain
+                          ? 'Remove Captain'
+                          : canCaptain
+                          ? 'Make Captain (C)'
+                          : 'XI Required'}
                       </button>
                     )}
                   </div>

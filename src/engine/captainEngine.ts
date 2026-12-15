@@ -3,6 +3,7 @@ import type { Player } from '../types/game';
 export interface CaptainEvaluation {
   captain: Player | null;
   isLeader: boolean;
+  isCalmOrBigEgo: boolean;
   fanLikeness: number;
   fanTier: 'positive' | 'mixed' | 'backlash';
   fanBaselineShift: number;
@@ -19,21 +20,43 @@ export function isPlayerLeader(player: Pick<Player, 'attribute'> | null | undefi
   return String(player?.attribute ?? '').trim().toLowerCase() === 'leader';
 }
 
+export function isPlayerCalmOrBigEgo(player: Pick<Player, 'attribute'> | null | undefined): boolean {
+  const attr = String(player?.attribute ?? '').trim().toLowerCase();
+  return attr === 'calm' || attr === 'big ego';
+}
+
+export function getCaptainWinPenaltyPct(player: Pick<Player, 'attribute'> | null | undefined): number {
+  if (!player) return 30;
+  if (isPlayerLeader(player)) return 0;
+  if (isPlayerCalmOrBigEgo(player)) return 5;
+  return 30;
+}
+
 /**
- * Picks the club's default captain:
- * Highest-OVR player with attribute === 'Leader' (tiebroken by Playing XI & Fan Likeness).
- * Falls back to highest-OVR squad player if no Leader exists.
+ * Picks the club's default captain strictly from active Playing XI players first:
+ * 1) Leader trait, 2) Calm / Big Ego (~5% minor penalty), 3) Highest OVR & Fan Likeness.
+ * Falls back to full squad only if no Playing XI has been selected yet.
  */
 export function pickDefaultCaptain(squad: Player[]): Player | null {
   if (!squad || squad.length === 0) return null;
-  const leaders = squad.filter((p) => isPlayerLeader(p));
-  const pool = leaders.length > 0 ? leaders : squad;
+  const fitXI = squad.filter((p) => p.inPlayingXI && Number(p.injuredMatchesLeft || 0) === 0);
+  const xi = fitXI.length > 0 ? fitXI : squad.filter((p) => p.inPlayingXI);
+  const basePool = xi.length > 0 ? xi : squad;
 
-  return [...pool].sort((a, b) => {
-    if (b.overall !== a.overall) return b.overall - a.overall;
-    if (a.inPlayingXI !== b.inPlayingXI) return a.inPlayingXI ? -1 : 1;
-    return b.fan_likeness - a.fan_likeness;
-  })[0] ?? null;
+  const rankTier = (p: Player): number => {
+    if (isPlayerLeader(p)) return 2;
+    if (isPlayerCalmOrBigEgo(p)) return 1;
+    return 0;
+  };
+
+  return (
+    [...basePool].sort((a, b) => {
+      const tDiff = rankTier(b) - rankTier(a);
+      if (tDiff !== 0) return tDiff;
+      if (b.overall !== a.overall) return b.overall - a.overall;
+      return b.fan_likeness - a.fan_likeness;
+    })[0] ?? null
+  );
 }
 
 export function getCaptainFanBaselineShift(player: Player | null): number {
@@ -49,13 +72,22 @@ export function evaluateCaptainStatus(
   squad: Player[]
 ): CaptainEvaluation {
   const recommendedLeaders = squad
-    .filter((p) => isPlayerLeader(p))
-    .sort((a, b) => b.overall - a.overall || b.fan_likeness - a.fan_likeness);
+    .filter((p) => isPlayerLeader(p) && p.inPlayingXI && Number(p.injuredMatchesLeft || 0) === 0)
+    .concat(
+      squad.filter(
+        (p) => isPlayerLeader(p) && (!p.inPlayingXI || Number(p.injuredMatchesLeft || 0) > 0)
+      )
+    )
+    .sort((a, b) => {
+      if (a.inPlayingXI !== b.inPlayingXI) return a.inPlayingXI ? -1 : 1;
+      return b.overall - a.overall || b.fan_likeness - a.fan_likeness;
+    });
 
   if (!captain) {
     return {
       captain: null,
       isLeader: false,
+      isCalmOrBigEgo: false,
       fanLikeness: 70,
       fanTier: 'positive',
       fanBaselineShift: 0,
@@ -65,13 +97,15 @@ export function evaluateCaptainStatus(
       hints: [
         {
           severity: 'danger',
-          text: 'No captain assigned — assign a Leader to avoid a ~30% match win penalty.',
+          text: 'No captain assigned — appoint a Leader in your Playing XI to avoid a ~30% match win penalty.',
         },
       ],
     };
   }
 
   const isLeader = isPlayerLeader(captain);
+  const calmOrEgo = isPlayerCalmOrBigEgo(captain);
+  const winChancePenaltyPct = getCaptainWinPenaltyPct(captain);
   const fanLikeness = captain.fan_likeness;
   const fanTier: CaptainEvaluation['fanTier'] =
     fanLikeness < 50 ? 'backlash' : fanLikeness < 70 ? 'mixed' : 'positive';
@@ -82,6 +116,11 @@ export function evaluateCaptainStatus(
     hints.push({
       severity: 'ok',
       text: `${captain.name} possesses the Leader trait — full tactical command on the field.`,
+    });
+  } else if (calmOrEgo) {
+    hints.push({
+      severity: 'warning',
+      text: `Tactical Hint: ${captain.name} (${captain.attribute}) incurs only a mild ~5% win-chance penalty. Achieve ≥60% win rate across 5+ matches as Captain to unlock the Leader trait next season!`,
     });
   } else {
     const recText =
@@ -117,11 +156,12 @@ export function evaluateCaptainStatus(
   return {
     captain,
     isLeader,
+    isCalmOrBigEgo: calmOrEgo,
     fanLikeness,
     fanTier,
     fanBaselineShift: getCaptainFanBaselineShift(captain),
     perMatchFanDelta,
-    winChancePenaltyPct: isLeader ? 0 : 30,
+    winChancePenaltyPct,
     recommendedLeaders,
     hints,
   };

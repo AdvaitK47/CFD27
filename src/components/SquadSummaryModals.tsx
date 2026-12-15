@@ -199,9 +199,10 @@ export const TeamTacticsModal: React.FC<SquadModalProps> = ({
           {/* Read-Only Current Captain Summary */}
           <div
             className={`rounded-md border p-3 ${
-              !captainEval.isLeader || captainEval.fanTier === 'backlash'
+              (!captainEval.isLeader && captainEval.winChancePenaltyPct >= 30) ||
+              captainEval.fanTier === 'backlash'
                 ? 'border-red-300 bg-red-50/70'
-                : captainEval.fanTier === 'mixed'
+                : captainEval.winChancePenaltyPct > 0 || captainEval.fanTier === 'mixed'
                 ? 'border-amber-300 bg-amber-50/60'
                 : 'border-emerald-300 bg-emerald-50/50'
             }`}
@@ -219,13 +220,15 @@ export const TeamTacticsModal: React.FC<SquadModalProps> = ({
                   className={`rounded px-2 py-0.5 uppercase ${
                     captainEval.isLeader
                       ? 'bg-emerald-600 text-white'
+                      : captainEval.winChancePenaltyPct <= 5
+                      ? 'bg-amber-600 text-white'
                       : 'bg-red-600 text-white'
                   }`}
                 >
                   {captainEval.isLeader
                     ? 'Leader Trait'
                     : activeCaptain
-                    ? `Not Leader (${activeCaptain.attribute})`
+                    ? `${activeCaptain.attribute} (-${captainEval.winChancePenaltyPct}%)`
                     : 'No Captain (-30%)'}
                 </span>
                 {activeCaptain && (

@@ -232,6 +232,8 @@ export async function loadInitialGameData(): Promise<{
         retired_season: 0,
         scouted_prospect: false,
         is_capped: isCapped,
+        captain_matches: 0,
+        captain_wins: 0,
       };
     });
 

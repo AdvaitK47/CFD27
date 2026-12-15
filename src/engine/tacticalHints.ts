@@ -36,15 +36,27 @@ export function generateTacticalHints(params: {
     });
   } else if (!captainEval.isLeader) {
     const rec = captainEval.recommendedLeaders.slice(0, 2).map((p) => `${p.name} (${p.overall})`);
-    hints.push({
-      id: 'cap-non-leader',
-      category: 'Captaincy',
-      severity: 'danger',
-      title: `${captain.name} Lacks Leadership Trait`,
-      detail: `Appointing a non-Leader captain cuts tactical efficiency and winning chances by ~30%.${
-        rec.length > 0 ? ` Consider assigning ${rec.join(' or ')} from Squad.` : ''
-      }`,
-    });
+    if (captainEval.winChancePenaltyPct <= 5) {
+      hints.push({
+        id: 'cap-calm-ego',
+        category: 'Captaincy',
+        severity: 'warning',
+        title: `${captain.name} (${captain.attribute}) — Minor Captaincy Dip (~5%)`,
+        detail: `Calm and Big Ego captains only take a small ~5% tactical penalty. Reach a 60%+ win rate across 5+ matches as Captain to earn the Leader trait next season.${
+          rec.length > 0 ? ` Natural Leaders available: ${rec.join(' or ')}.` : ''
+        }`,
+      });
+    } else {
+      hints.push({
+        id: 'cap-non-leader',
+        category: 'Captaincy',
+        severity: 'danger',
+        title: `${captain.name} Lacks Leadership Trait`,
+        detail: `Appointing a ${captain.attribute} captain cuts tactical efficiency and winning chances by ~30%.${
+          rec.length > 0 ? ` Consider assigning ${rec.join(' or ')} from Squad.` : ''
+        }`,
+      });
+    }
   }
 
   if (captain && captainEval.fanTier !== 'positive') {

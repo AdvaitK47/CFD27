@@ -128,6 +128,8 @@ export interface Player {
   retired_season?: number;
   scouted_prospect?: boolean;
   is_capped?: boolean;
+  captain_matches?: number;
+  captain_wins?: number;
 }
 
 export interface Coach {
