@@ -205,29 +205,27 @@ export function progressPlayerOneSeason(
       ? Math.max(0, Math.min(1, Math.round(rawGrowth)))
       : Math.min(gap, Math.max(1, Math.min(matchCap, Math.round(rawGrowth))));
   } else if (hasMatchExposure && player.age >= 25 && player.age <= 31) {
-    // Prime-age players grow from strong last-season performance
-    const ceiling = Math.max(Number(player.potential ?? player.overall + 3), player.overall + 3, 94);
+    // Prime-age performers across all teams grow reliably from strong seasons
+    const ceiling = Math.max(Number(player.potential ?? player.overall + 4), player.overall + 3, 94);
     const gap = Math.max(0, Math.min(ceiling, 96) - player.overall);
     if (gap > 0) {
       if (playedElite) {
-        growthDelta = Math.min(gap, rng() < 0.55 && player.overall < 90 ? 2 : 1);
-      } else if (playedWell && rng() < 0.78) {
+        growthDelta = Math.min(gap, rng() < 0.65 && player.overall < 91 ? 2 : 1);
+      } else if (playedWell) {
         growthDelta = 1;
       } else if (
-        player.age === 25 &&
-        player.potential !== null &&
-        player.overall < player.potential &&
         !playedBadly &&
-        rng() < 0.3 + trainingLvl * 0.05
+        ((perfScore !== null && perfScore >= 0.2) || (player.form >= 7.5 && matchesPlayed >= 5)) &&
+        rng() < 0.45 + trainingLvl * 0.05
       ) {
         growthDelta = 1;
       }
     }
   } else if (hasMatchExposure && player.age >= 32 && player.age <= 36) {
-    // Older players grow only a little bit (+1 max) if they delivered an elite/strong season
-    if (playedElite && player.overall < 94 && rng() < 0.72) {
+    // Older performers earn a small +1 boost/offset if they delivered a strong season
+    if (playedElite && player.overall < 95) {
       growthDelta = 1;
-    } else if (playedWell && player.age <= 34 && player.overall < 90 && rng() < 0.4) {
+    } else if (playedWell && player.age <= 34 && player.overall < 91 && rng() < 0.6) {
       growthDelta = 1;
     }
   }
@@ -587,30 +585,26 @@ export function generateRegenForRetiredPlayer(
     Number(retired.potential ?? retired.overall ?? 75),
     retired.hidden_note === 'Legend' ? 89 : 76
   );
-  const startOvr =
-    peakTier >= 88
-      ? 72 + Math.floor(rng() * 4) // 72-75
-      : peakTier >= 82
-      ? 70 + Math.floor(rng() * 4) // 70-73
-      : 67 + Math.floor(rng() * 4); // 67-70
-  const potential = Math.max(
+  const startOvr = 79 + Math.floor(rng() * 3); // Strictly 79–81 OVR
+  const potential = clamp(
+    Math.max(startOvr + 6, Math.round(peakTier + (rng() * 3 - 1))),
     startOvr + 6,
-    Math.min(95, Math.round(peakTier + (rng() * 3 - 1)))
+    95
   );
 
   let bat = startOvr;
   let bowl = 25;
   if (retired.role === 'Batsman' || retired.role === 'Wicketkeeper') {
-    bat = clamp(startOvr + Math.floor(rng() * 5), 62, 82);
+    bat = clamp(startOvr + Math.floor(rng() * 4), 78, 84);
     bowl = retired.role === 'Wicketkeeper' ? 12 + Math.floor(rng() * 10) : 18 + Math.floor(rng() * 18);
   } else if (retired.role === 'Bowler') {
     bat = 18 + Math.floor(rng() * 20);
-    bowl = clamp(startOvr + Math.floor(rng() * 5), 64, 82);
+    bowl = clamp(startOvr + Math.floor(rng() * 4), 78, 84);
   } else {
-    bat = clamp(startOvr - 2 + Math.floor(rng() * 5), 60, 80);
-    bowl = clamp(startOvr - 2 + Math.floor(rng() * 5), 60, 80);
+    bat = clamp(startOvr - 2 + Math.floor(rng() * 5), 76, 83);
+    bowl = clamp(startOvr - 2 + Math.floor(rng() * 5), 76, 83);
   }
-  const field = clamp(startOvr - 3 + Math.floor(rng() * 8), 60, 85);
+  const field = clamp(startOvr - 2 + Math.floor(rng() * 7), 74, 86);
   const aggression = clamp(Number(retired.aggression || 75) + Math.floor(rng() * 11 - 5), 55, 95);
   const rawJersey = 1 + Math.floor(rng() * 98);
 
@@ -640,7 +634,7 @@ export function generateRegenForRetiredPlayer(
     form: 7.4,
     fan_likeness: Math.min(72, Math.max(50, Math.round(startOvr * 0.8))),
     current_salary_cr: 0,
-    base_price_cr: startOvr >= 73 ? 0.5 : 0.3,
+    base_price_cr: startOvr >= 81 ? 1.0 : 0.75,
     contract_years: 0,
     injury_status: 'Fit',
     hidden_note: potential >= 87 ? 'Wonderkid' : '-',

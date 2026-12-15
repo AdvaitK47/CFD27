@@ -1149,14 +1149,18 @@ export function simulateT20Match({
       });
     }
 
-    // Game-time-driven mid-season youth progression (only XI starters qualify; benched youth stall)
+    // Game-time-driven mid-season progression across ALL 10 clubs (benched players stall)
     let ovrDelta = 0;
-    if (
+    const isYouthGrower =
       Number(p.age) <= 24 &&
       p.potential !== null &&
       p.potential !== undefined &&
-      Number(p.overall) < Number(p.potential)
-    ) {
+      Number(p.overall) < Number(p.potential);
+    const primeCeiling = Math.min(94, Math.max(Number(p.potential ?? 0), Number(p.overall) + 3));
+    const isPrimeGrower =
+      Number(p.age) >= 25 && Number(p.age) <= 30 && Number(p.overall) < primeCeiling;
+
+    if (isYouthGrower) {
       const gap = Number(p.potential) - Number(p.overall);
       const isMom = p.player_id === mom.id;
       const batGood = batPerf && batPerf.runs >= 25;
@@ -1182,6 +1186,16 @@ export function simulateT20Match({
           ovrDelta =
             isMom && gap >= 2 && Number(p.potential) >= 86 && rng() < 0.35 ? 2 : 1;
           ovrDelta = Math.min(gap, ovrDelta);
+        }
+      }
+    } else if (isPrimeGrower) {
+      const isMom = p.player_id === mom.id;
+      const batStar = batPerf && batPerf.runs >= 58;
+      const bowlStar = bowlPerf && bowlPerf.wickets >= 3 && bowlPerf.economy <= 7.8;
+      if ((isMom || batStar || bowlStar) && nextForm >= 8.0) {
+        const rate = 0.14 + (isMom ? 0.16 : 0) + (nextForm >= 8.6 ? 0.1 : 0);
+        if (rng() < rate) {
+          ovrDelta = 1;
         }
       }
     }
