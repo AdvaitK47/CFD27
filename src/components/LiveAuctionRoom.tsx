@@ -1469,11 +1469,11 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                       )}
                   </div>
 
-                  {/* Auction Strategy Target Note Banner */}
+                  {/* Auction Strategy Target Banner */}
                   {activeTarget && (
-                    <div className="rounded-md border border-amber-400/60 bg-amber-500/15 px-3 py-2 text-xs">
+                    <div className="rounded-md border border-cyan-400/60 bg-cyan-500/15 px-3 py-2 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-1.5 font-black tracking-wide text-amber-300 uppercase">
+                        <div className="inline-flex items-center gap-1.5 font-black tracking-wide text-cyan-300 uppercase">
                           <Crosshair className="h-3.5 w-3.5" />
                           Target Player • Strategy Cap ₹{activeTarget.max_bid_cr.toFixed(2)} Cr
                         </div>
@@ -1482,7 +1482,7 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                             highestBidder === userTeam?.team_name
                               ? 'bg-emerald-600 text-white'
                               : nextBidCr <= activeTarget.max_bid_cr
-                                ? 'bg-amber-400 text-slate-950'
+                                ? 'bg-cyan-400 text-slate-950'
                                 : 'bg-rose-600 text-white'
                           }`}
                         >
@@ -1493,11 +1493,6 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                               : `Over Cap (Next ₹${nextBidCr.toFixed(2)}Cr)`}
                         </span>
                       </div>
-                      {activeTarget.note && (
-                        <div className="mt-1 text-[11px] font-medium text-amber-100">
-                          Note: {activeTarget.note}
-                        </div>
-                      )}
                     </div>
                   )}
 
