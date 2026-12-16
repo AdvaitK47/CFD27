@@ -12,7 +12,9 @@ import {
   persistDb,
   queryOne,
   reconcileTeamCaptainInDb,
+  removeAuctionTargetInDb,
   setPersistCallback,
+  upsertAuctionTargetInDb,
 } from '../db/database';
 import {
   clearGuestCareerLocal,
@@ -80,6 +82,7 @@ import {
   type TradeRollOutcome,
 } from '../engine/tradeEngine';
 import type {
+  AuctionTarget,
   AuthSession,
   CareerSaveSummary,
   ChampionCelebrationData,
@@ -183,6 +186,7 @@ interface GameContextValue {
   scoutProspects: ScoutProspect[];
   seasonPlayerStats: SeasonPlayerStat[];
   seasonHistory: SeasonHistoryEntry[];
+  auctionTargets: AuctionTarget[];
   activeChampionCelebration: ChampionCelebrationData | null;
   dismissChampionCelebration: () => void;
   continueChampionToRollover: () => Promise<void>;
@@ -263,6 +267,8 @@ interface GameContextValue {
   upgradeFacility: (facility: FacilityKey) => Promise<ActionResult>;
   markInboxRead: (messageId: string) => Promise<void>;
   markAllInboxRead: () => Promise<void>;
+  setAuctionTarget: (args: { playerId: string; maxBidCr: number; note?: string }) => Promise<ActionResult>;
+  removeAuctionTarget: (playerId: string) => Promise<void>;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -320,6 +326,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     scoutProspects: ScoutProspect[];
     seasonPlayerStats: SeasonPlayerStat[];
     seasonHistory: SeasonHistoryEntry[];
+    auctionTargets: AuctionTarget[];
   } | null>(null);
 
   const refreshFromDb = useCallback(() => {
@@ -1891,6 +1898,46 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshFromDb();
   }, [refreshFromDb]);
 
+  const setAuctionTarget = useCallback(
+    async ({
+      playerId,
+      maxBidCr,
+      note = '',
+    }: {
+      playerId: string;
+      maxBidCr: number;
+      note?: string;
+    }): Promise<ActionResult> => {
+      if (!dbState) return { ok: false, message: 'Career not loaded.' };
+      const player = dbState.players.find((p) => p.player_id === playerId);
+      if (!player || player.club !== 'Auction Pool' || player.is_retired) {
+        return { ok: false, message: 'Player is not currently in the Auction Pool.' };
+      }
+      const minBase = Math.max(0.3, Number(player.base_price_cr || 0.3));
+      const cleanMax = Math.round(Math.max(minBase, Number(maxBidCr || minBase)) * 100) / 100;
+      upsertAuctionTargetInDb({
+        playerId,
+        clubId: dbState.manager.club_id,
+        maxBidCr: cleanMax,
+        note,
+        seasonNumber: dbState.season.season_number,
+      });
+      await persistDb();
+      refreshFromDb();
+      return { ok: true };
+    },
+    [dbState, refreshFromDb]
+  );
+
+  const removeAuctionTarget = useCallback(
+    async (playerId: string) => {
+      removeAuctionTargetInDb(playerId);
+      await persistDb();
+      refreshFromDb();
+    },
+    [refreshFromDb]
+  );
+
   // Reactive Audio Alerts (Cricket Daily news items ONLY + Season End / Championship)
   const audioTrackerRef = useRef<{
     careerKey: string;
@@ -2033,6 +2080,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       scoutProspects: dbState?.scoutProspects ?? [],
       seasonPlayerStats: dbState?.seasonPlayerStats ?? [],
       seasonHistory: dbState?.seasonHistory ?? [],
+      auctionTargets: dbState?.auctionTargets ?? [],
       activeChampionCelebration,
       dismissChampionCelebration,
       continueChampionToRollover,
@@ -2082,6 +2130,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       upgradeFacility,
       markInboxRead,
       markAllInboxRead,
+      setAuctionTarget,
+      removeAuctionTarget,
     };
   }, [
     loading,
@@ -2163,6 +2213,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     upgradeFacility,
     markInboxRead,
     markAllInboxRead,
+    setAuctionTarget,
+    removeAuctionTarget,
   ]);
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

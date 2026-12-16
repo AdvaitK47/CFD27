@@ -1019,6 +1019,7 @@ export function resolveLotWithAI(
     seasonNumber = 1,
     plansByClub = null,
     setKey = '',
+    userTargetMaxBidCr = 0,
   } = {}
 ) {
   const basePrice = roundCr(Math.max(0.3, Number(player.base_price_cr || 0.3)));
@@ -1031,6 +1032,30 @@ export function resolveLotWithAI(
   const trackingClubs = getTrackingClubNames(player, aiTeams, scoutInterestCount);
 
   const contenders = [];
+
+  if (Number(userTargetMaxBidCr) > 0 && userClubName) {
+    const userTeam = allTeams.find((t) => t.team_name === userClubName);
+    if (userTeam) {
+      const checkBid = currentHighestBidder === userClubName ? basePrice : minNextBid;
+      const legality = getBidLegalityForTeam(userTeam, player, checkBid);
+      const userCap = snapToValidBidCeiling(
+        Math.min(roundCr(Number(userTargetMaxBidCr)), legality.maxSpendable),
+        basePrice
+      );
+      if (currentHighestBidder === userClubName) {
+        contenders.push({
+          teamName: userClubName,
+          maxBid: Math.max(roundCr(currentBid), userCap),
+        });
+      } else if (legality.canBid && userCap >= minNextBid) {
+        contenders.push({
+          teamName: userClubName,
+          maxBid: userCap,
+        });
+      }
+    }
+  }
+
   for (const club of aiTeams) {
     const rawMax = computeAIMaxBid(club, player, {
       clubSquad: squadsByClub.get(club.team_name) || [],

@@ -2898,8 +2898,9 @@ export async function startNextSeasonInDb(): Promise<{
 
     // Preserve just-completed season stats for Mega Auction game-time willingness checks while pruning older seasons
     executeSql('DELETE FROM season_player_stats WHERE season_number < ?', [currentSeasonNum]);
-    // Clear all previous-season inbox messages (and expire any stale open trade offers) at every season rollover
+    // Clear all previous-season inbox messages, auction strategy targets, and stale offers at every season rollover
     executeSql('DELETE FROM inbox_messages');
+    executeSql('DELETE FROM auction_targets');
     executeSql(
       "UPDATE transfer_offers SET status = 'expired', snoozed = 0 WHERE status IN ('pending', 'countered')"
     );

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Crosshair,
   Eye,
   FastForward,
   Gavel,
@@ -79,10 +80,16 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
     teams,
     season,
     scoutProspects,
+    auctionTargets,
     refreshFromDb,
     minimizeLiveAuctionRoom,
     finishLiveAuctionSession,
   } = useGame();
+
+  const targetByPlayerId = useMemo(
+    () => new Map(auctionTargets.map((t) => [t.player_id, t])),
+    [auctionTargets]
+  );
 
   const [sets, setSets] = useState<AuctionSet[]>([]);
   const [setIdx, setSetIdx] = useState(0);
@@ -205,6 +212,7 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
   ]);
 
   const activeOutcome = activePlayer ? outcomes.get(activePlayer.player_id) : undefined;
+  const activeTarget = activePlayer ? targetByPlayerId.get(activePlayer.player_id) : undefined;
   const basePriceCr = roundCr(Math.max(0.3, activePlayer?.base_price_cr ?? 0.3));
   const nextBidCr = activePlayer
     ? getNextBidIncrement(currentBidCr, Boolean(highestBidder), basePriceCr)
@@ -532,7 +540,8 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
       workingSquads: Map<string, Player[]>,
       workingPlans: Map<string, ClubAuctionPlan>,
       unauctionedSet: Map<string, Player>,
-      useInitialCurrentLot: boolean
+      useInitialCurrentLot: boolean,
+      userAutoBuyTargets = false
     ): {
       outcomesList: ProcessedLotOutcome[];
       updatedPlans: Map<string, ClubAuctionPlan>;
@@ -544,6 +553,7 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
       for (let idx = startIndex; idx < setMeta.players.length; idx++) {
         const p = setMeta.players[idx];
         const isCurrentAndLive = idx === startIndex && useInitialCurrentLot && lotPhase !== 'hammer';
+        const targetEntry = userAutoBuyTargets ? targetByPlayerId.get(p.player_id) : undefined;
         const resolved = resolveLotWithAI(
           p,
           isCurrentAndLive ? currentBidCr : 0,
@@ -557,6 +567,7 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
             seasonNumber,
             plansByClub: curPlans,
             setKey: setMeta.key,
+            userTargetMaxBidCr: targetEntry?.max_bid_cr ?? 0,
           }
         );
 
@@ -605,7 +616,7 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
 
       return { outcomesList: setOutcomes, updatedPlans: curPlans };
     },
-    [userTeam, lotPhase, currentBidCr, highestBidder, getScoutInterest, seasonNumber]
+    [userTeam, lotPhase, currentBidCr, highestBidder, getScoutInterest, seasonNumber, targetByPlayerId]
   );
 
   const handleSkipPool = async () => {
@@ -744,7 +755,8 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
           workingSquads,
           workingPlans,
           unauctionedSet,
-          s === setIdx
+          s === setIdx,
+          true
         );
         workingPlans = simRes.updatedPlans;
         for (const o of simRes.outcomesList) nextOutcomes.set(o.player.player_id, o);
@@ -774,7 +786,8 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
             workingSquads,
             workingPlans,
             unauctionedSet,
-            false
+            false,
+            true
           );
           workingPlans = accelRes.updatedPlans;
           for (const o of accelRes.outcomesList) nextOutcomes.set(o.player.player_id, o);
@@ -1237,6 +1250,8 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
               const proc = outcomes.get(p.player_id);
               const jerseyNum = getPlayerJerseyNumber(p);
 
+              const rowTarget = targetByPlayerId.get(p.player_id);
+
               if (isActive) {
                 return (
                   <div
@@ -1256,6 +1271,11 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                           <span className="animate-pulse rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-black tracking-wide text-slate-950 uppercase">
                             ON THE BLOCK
                           </span>
+                          {rowTarget && (
+                            <span className="rounded bg-emerald-600 px-1.5 py-0.5 font-mono-num text-[9px] font-black text-white uppercase">
+                              ★ TARGET ≤ ₹{rowTarget.max_bid_cr.toFixed(2)}Cr
+                            </span>
+                          )}
                           {p.is_overseas && (
                             <span className="rounded bg-slate-900 px-1 text-[9px] font-black text-amber-400">
                               OS
@@ -1333,6 +1353,11 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                         {p.scouted_prospect && (
                           <span className="rounded bg-cyan-500/25 px-1 text-[9px] font-black text-cyan-200 uppercase">
                             ACADEMY
+                          </span>
+                        )}
+                        {rowTarget && !proc && (
+                          <span className="rounded bg-amber-500/25 px-1 font-mono-num text-[9px] font-black text-amber-300 uppercase">
+                            ★ TARGET ₹{rowTarget.max_bid_cr.toFixed(2)}Cr
                           </span>
                         )}
                       </div>
@@ -1443,6 +1468,38 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                         </span>
                       )}
                   </div>
+
+                  {/* Auction Strategy Target Note Banner */}
+                  {activeTarget && (
+                    <div className="rounded-md border border-amber-400/60 bg-amber-500/15 px-3 py-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-1.5 font-black tracking-wide text-amber-300 uppercase">
+                          <Crosshair className="h-3.5 w-3.5" />
+                          Target Player • Strategy Cap ₹{activeTarget.max_bid_cr.toFixed(2)} Cr
+                        </div>
+                        <span
+                          className={`rounded px-2 py-0.5 font-mono-num text-[10px] font-black uppercase ${
+                            highestBidder === userTeam?.team_name
+                              ? 'bg-emerald-600 text-white'
+                              : nextBidCr <= activeTarget.max_bid_cr
+                                ? 'bg-amber-400 text-slate-950'
+                                : 'bg-rose-600 text-white'
+                          }`}
+                        >
+                          {highestBidder === userTeam?.team_name
+                            ? 'Leading Bid'
+                            : nextBidCr <= activeTarget.max_bid_cr
+                              ? `Within Cap (Next ₹${nextBidCr.toFixed(2)}Cr)`
+                              : `Over Cap (Next ₹${nextBidCr.toFixed(2)}Cr)`}
+                        </span>
+                      </div>
+                      {activeTarget.note && (
+                        <div className="mt-1 text-[11px] font-medium text-amber-100">
+                          Note: {activeTarget.note}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Compact BAT / BOWL / FIELD / AGG Stat Bars */}
                   <div className="grid grid-cols-2 gap-2 rounded-md border border-slate-800 bg-slate-900/80 p-3">

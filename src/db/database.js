@@ -501,6 +501,14 @@ function createSchema(db) {
       mvp_player TEXT NOT NULL,
       mvp_team TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS auction_targets (
+      player_id TEXT PRIMARY KEY,
+      club_id TEXT NOT NULL,
+      max_bid_cr REAL NOT NULL,
+      note TEXT DEFAULT '',
+      created_season INTEGER DEFAULT 1
+    );
   `);
 }
 
@@ -883,6 +891,14 @@ function migrateAndAcceptCandidate(candidate) {
       purple_cap_wickets INTEGER DEFAULT 0,
       mvp_player TEXT NOT NULL,
       mvp_team TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS auction_targets (
+      player_id TEXT PRIMARY KEY,
+      club_id TEXT NOT NULL,
+      max_bid_cr REAL NOT NULL,
+      note TEXT DEFAULT '',
+      created_season INTEGER DEFAULT 1
     );
   `);
 
@@ -1449,6 +1465,19 @@ export function loadAllStateFromDb() {
     seasonHistory = [];
   }
 
+  let auctionTargets = [];
+  try {
+    auctionTargets = queryAll('SELECT * FROM auction_targets').map((t) => ({
+      player_id: String(t.player_id),
+      club_id: String(t.club_id),
+      max_bid_cr: Math.round(Number(t.max_bid_cr || 0) * 100) / 100,
+      note: String(t.note || ''),
+      created_season: Number(t.created_season || 1),
+    }));
+  } catch {
+    auctionTargets = [];
+  }
+
   return {
     teams,
     players,
@@ -1464,7 +1493,26 @@ export function loadAllStateFromDb() {
     scoutProspects,
     seasonPlayerStats,
     seasonHistory,
+    auctionTargets,
   };
+}
+
+export function upsertAuctionTargetInDb({ playerId, clubId, maxBidCr, note = '', seasonNumber = 1 }) {
+  const cleanBid = Math.round(Math.max(0.3, Number(maxBidCr || 0.3)) * 100) / 100;
+  executeSql(
+    `INSERT INTO auction_targets (player_id, club_id, max_bid_cr, note, created_season)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(player_id) DO UPDATE SET
+       club_id = excluded.club_id,
+       max_bid_cr = excluded.max_bid_cr,
+       note = excluded.note,
+       created_season = excluded.created_season`,
+    [playerId, clubId, cleanBid, String(note || '').slice(0, 120), Number(seasonNumber || 1)]
+  );
+}
+
+export function removeAuctionTargetInDb(playerId) {
+  executeSql('DELETE FROM auction_targets WHERE player_id = ?', [playerId]);
 }
 
 function resolveTeamCaptains(team, clubPlayers) {

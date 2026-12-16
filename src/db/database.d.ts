@@ -1,4 +1,5 @@
 import type {
+  AuctionTarget,
   Coach,
   DirectorAvatarId,
   DirectorOutfitId,
@@ -81,7 +82,16 @@ export function loadAllStateFromDb(): {
   scoutProspects: ScoutProspect[];
   seasonPlayerStats: SeasonPlayerStat[];
   seasonHistory: SeasonHistoryEntry[];
+  auctionTargets: AuctionTarget[];
 };
+export function upsertAuctionTargetInDb(args: {
+  playerId: string;
+  clubId: string;
+  maxBidCr: number;
+  note?: string;
+  seasonNumber?: number;
+}): void;
+export function removeAuctionTargetInDb(playerId: string): void;
 export function pruneExcessAuctionPoolPlayersInDb(maxActivePlayers?: number): number;
 export function reconcileTeamCaptainInDb(teamName: string): Player | null;
 export function recomputeAndSaveTeamCountsInDb(teamName: string): void;

@@ -550,3 +550,11 @@ export interface ChampionCelebrationData {
     points: number;
   } | null;
 }
+
+export interface AuctionTarget {
+  player_id: string;
+  club_id: string;
+  max_bid_cr: number;
+  note: string;
+  created_season: number;
+}

@@ -175,6 +175,7 @@ export function resolveLotWithAI(
     seasonNumber?: number;
     plansByClub?: Map<string, ClubAuctionPlan> | null;
     setKey?: string;
+    userTargetMaxBidCr?: number;
   }
 ): {
   sold: boolean;
