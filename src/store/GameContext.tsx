@@ -3,6 +3,7 @@ import {
   clearDbInIndexedDB,
   createNewCareerDatabase,
   DB_VERSION,
+  dismissScoutedAuctionPlayerInDb,
   executeSql,
   getCalendarAnchors,
   getRivalryIntensity,
@@ -99,6 +100,8 @@ import type {
   PlayerListing,
   Rivalry,
   ScoutAssignment,
+  ScoutedAuctionPlayer,
+  ScoutMissionType,
   ScoutProspect,
   SeasonHistoryEntry,
   SeasonPlayerStat,
@@ -184,6 +187,7 @@ interface GameContextValue {
   playerListings: PlayerListing[];
   scoutAssignments: ScoutAssignment[];
   scoutProspects: ScoutProspect[];
+  scoutedAuctionPlayers: ScoutedAuctionPlayer[];
   seasonPlayerStats: SeasonPlayerStat[];
   seasonHistory: SeasonHistoryEntry[];
   auctionTargets: AuctionTarget[];
@@ -258,7 +262,9 @@ interface GameContextValue {
     staffId: string;
     region: string;
     targetRole: string;
+    missionType?: ScoutMissionType;
   }) => Promise<ActionResult>;
+  dismissScoutedAuctionPlayer: (playerId: string) => Promise<void>;
   nominateProspectToAuction: (prospectId: string) => Promise<ActionResult>;
   keepProspectInAcademy: (prospectId: string) => Promise<ActionResult>;
   discardScoutProspect: (prospectId: string) => Promise<ActionResult>;
@@ -324,6 +330,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     playerListings: PlayerListing[];
     scoutAssignments: ScoutAssignment[];
     scoutProspects: ScoutProspect[];
+    scoutedAuctionPlayers: ScoutedAuctionPlayer[];
     seasonPlayerStats: SeasonPlayerStat[];
     seasonHistory: SeasonHistoryEntry[];
     auctionTargets: AuctionTarget[];
@@ -1841,17 +1848,28 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       staffId,
       region,
       targetRole,
+      missionType = 'YOUTH',
     }: {
       staffId: string;
       region: string;
       targetRole: string;
+      missionType?: ScoutMissionType;
     }): Promise<ActionResult> => {
-      const res = dispatchScoutAssignmentInDb({ staffId, region, targetRole });
+      const res = dispatchScoutAssignmentInDb({ staffId, region, targetRole, missionType });
       if (res.ok) {
         await persistDb();
         refreshFromDb();
       }
       return res;
+    },
+    [refreshFromDb]
+  );
+
+  const dismissScoutedAuctionPlayer = useCallback(
+    async (playerId: string) => {
+      dismissScoutedAuctionPlayerInDb(playerId);
+      await persistDb();
+      refreshFromDb();
     },
     [refreshFromDb]
   );
@@ -2078,6 +2096,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       playerListings: dbState?.playerListings ?? [],
       scoutAssignments: dbState?.scoutAssignments ?? [],
       scoutProspects: dbState?.scoutProspects ?? [],
+      scoutedAuctionPlayers: dbState?.scoutedAuctionPlayers ?? [],
       seasonPlayerStats: dbState?.seasonPlayerStats ?? [],
       seasonHistory: dbState?.seasonHistory ?? [],
       auctionTargets: dbState?.auctionTargets ?? [],
@@ -2122,6 +2141,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       submitCounterOffer,
       shopPlayerToClubs,
       dispatchScoutAssignment,
+      dismissScoutedAuctionPlayer,
       nominateProspectToAuction,
       keepProspectInAcademy,
       discardScoutProspect,
@@ -2205,6 +2225,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     submitCounterOffer,
     shopPlayerToClubs,
     dispatchScoutAssignment,
+    dismissScoutedAuctionPlayer,
     nominateProspectToAuction,
     keepProspectInAcademy,
     discardScoutProspect,

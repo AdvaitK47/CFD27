@@ -54,6 +54,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
     players,
     activeCoaches,
     activePlayingXI,
+    scoutedAuctionPlayers,
     isInspectingOtherTeam,
     togglePlayingXI,
     releasePlayer,
@@ -72,7 +73,10 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   const perfMod = getEffectivePerformanceModifier(player);
   const effectiveOvr = getEffectiveOverall(player);
   const isOwnClub = Boolean(userTeam && player.club === userTeam.team_name);
-  const showPotential = isOwnClub && (player.age <= 26 || player.isScouted);
+  const isDiscoveredAuction =
+    player.club === 'Auction Pool' &&
+    scoutedAuctionPlayers.some((s) => s.player_id === player.player_id && s.status === 'DISCOVERED');
+  const showPotential = (isOwnClub && (player.age <= 26 || player.isScouted)) || isDiscoveredAuction;
 
   const chiefScout = activeCoaches.find((c) => c.role === 'Chief Scout');
   const observation = getScoutObservation(

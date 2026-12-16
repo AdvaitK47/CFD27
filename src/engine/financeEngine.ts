@@ -51,7 +51,13 @@ export function getStaffSigningFee(candidate: Pick<Coach, 'salary_cr'>): number 
   return Number(Math.max(0.5, candidate.salary_cr * 0.5).toFixed(2));
 }
 
-export function getScoutAssignmentCost(region: string): number {
+export function getScoutAssignmentCost(
+  region: string,
+  missionType: 'YOUTH' | 'AUCTION' = 'YOUTH'
+): number {
+  if (missionType === 'AUCTION') {
+    return region === 'India' ? 0.75 : 1.25;
+  }
   return region === 'India' ? 1.5 : 2.75;
 }
 

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Check,
   Compass,
+  Crosshair,
   Eye,
   Gavel,
   Globe2,
@@ -9,25 +11,33 @@ import {
   Radar,
   Send,
   Star,
+  Target,
   Trash2,
 } from 'lucide-react';
+import { roundCr } from '../engine/auctionEngine';
 import {
   getMaxScoutsForTeam,
   getScoutAssignmentCost,
   isScoutRole,
 } from '../engine/financeEngine';
 import {
+  analyzeAuctionTeamNeeds,
+  AUCTION_SCOUT_DURATION_DAYS,
+  AUCTION_SCOUT_PROFILES,
+  AUCTION_SCOUT_REGIONS,
   getYouthAcademyCapacity,
   getYouthRunwayLabel,
   INDIA_REGIONS,
   OVERSEAS_COUNTRIES,
   TARGET_SCOUT_PROFILES,
+  YOUTH_SCOUT_DURATION_DAYS,
 } from '../engine/scoutingEngine';
 import { getOvrTierClasses, ROLE_STYLE } from '../engine/squadEngine';
 import { useGame } from '../store/GameContext';
+import type { Player, ScoutedAuctionPlayer, ScoutMissionType } from '../types/game';
 import { RoleTags } from './RoleTags';
 
-type ScoutingTab = 'dispatch' | 'reports' | 'academy';
+type ScoutingTab = 'dispatch' | 'auction_reports' | 'reports' | 'academy';
 
 interface ScoutingScreenProps {
   onOpenFacilities?: () => void;
@@ -44,22 +54,64 @@ const VERDICT_STYLE: Record<string, string> = {
 export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities }) => {
   const {
     userTeam,
+    players,
     coaches,
     season,
     scoutAssignments,
     scoutProspects,
+    scoutedAuctionPlayers,
+    auctionTargets,
     isInspectingOtherTeam,
     dispatchScoutAssignment,
+    dismissScoutedAuctionPlayer,
+    setAuctionTarget,
+    removeAuctionTarget,
     keepProspectInAcademy,
     nominateProspectToAuction,
     discardScoutProspect,
   } = useGame();
 
   const [tab, setTab] = useState<ScoutingTab>('dispatch');
+  const [missionTypeByScout, setMissionTypeByScout] = useState<Record<string, ScoutMissionType>>(
+    {}
+  );
   const [regionByScout, setRegionByScout] = useState<Record<string, string>>({});
   const [profileByScout, setProfileByScout] = useState<Record<string, string>>({});
+  const [editingAuctionTargetId, setEditingAuctionTargetId] = useState<string | null>(null);
+  const [draftMaxBid, setDraftMaxBid] = useState<string>('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [reportFilter, setReportFilter] = useState<'all' | 'gems' | 'duds'>('all');
+
+  const userSquad = useMemo(() => {
+    if (!userTeam) return [];
+    return players.filter((p) => p.club === userTeam.team_name && !p.is_retired);
+  }, [players, userTeam]);
+
+  const teamNeeds = useMemo(() => {
+    if (!userTeam) return null;
+    return analyzeAuctionTeamNeeds(userTeam, userSquad);
+  }, [userTeam, userSquad]);
+
+  const discoveredAuctionItems = useMemo(() => {
+    if (!userTeam) return [];
+    const poolMap = new Map(
+      players
+        .filter((p) => p.club === 'Auction Pool' && !p.is_retired)
+        .map((p) => [p.player_id, p])
+    );
+    return scoutedAuctionPlayers
+      .filter((sp) => sp.status === 'DISCOVERED' && poolMap.has(sp.player_id))
+      .map((sp) => ({
+        scouted: sp,
+        player: poolMap.get(sp.player_id)!,
+      }))
+      .sort((a, b) => b.player.overall - a.player.overall);
+  }, [scoutedAuctionPlayers, players, userTeam]);
+
+  const targetByPlayerId = useMemo(
+    () => new Map(auctionTargets.map((t) => [t.player_id, t])),
+    [auctionTargets]
+  );
 
   const userScouts = useMemo(() => {
     const clubName = userTeam?.team_name;
@@ -120,8 +172,12 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                   label: `SCOUTS & ASSIGNMENTS (${userScouts.length}/${maxScouts})`,
                 },
                 {
+                  id: 'auction_reports',
+                  label: `AUCTION TARGETS SCOUTED (${discoveredAuctionItems.length})`,
+                },
+                {
                   id: 'reports',
-                  label: `SCOUT REPORTS (${unreviewedProspects.length})`,
+                  label: `YOUTH REPORTS (${unreviewedProspects.length})`,
                 },
                 {
                   id: 'academy',
@@ -192,10 +248,10 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                 <Radar className="h-5 w-5 text-emerald-400" />
                 <div>
                   <div className="font-extrabold text-white uppercase">
-                    90-Day Youth Scouting Operations
+                    Scouting Operations — Youth (90d) &amp; Auction Targets (20d)
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    Dispatch each scout on a 3-month search across India or Overseas. Reports return 4–7 U24 prospects shaped by Judgement & Experience.
+                    Choose <strong className="text-cyan-300">Auction Talents (20d)</strong> to uncover existing Auction Pool players’ potential &amp; team fits, or <strong className="text-emerald-300">Youth Intake (90d)</strong> for new U24 academy prospects.
                   </div>
                 </div>
               </div>
@@ -209,6 +265,20 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                 </button>
               )}
             </div>
+
+            {teamNeeds && teamNeeds.summaryNeeds.length > 0 && !season.auction_completed && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-950/30 px-3.5 py-2 text-[11px]">
+                <span className="font-black text-cyan-300 uppercase">Current Squad Needs:</span>
+                {teamNeeds.summaryNeeds.map((need) => (
+                  <span
+                    key={need}
+                    className="rounded border border-cyan-500/40 bg-cyan-900/50 px-2 py-0.5 font-bold text-cyan-100"
+                  >
+                    {need}
+                  </span>
+                ))}
+              </div>
+            )}
 
             {userScouts.length === 0 ? (
               <div className="rounded-lg border border-dashed border-slate-700 bg-[#1E293B]/60 p-8 text-center">
@@ -235,16 +305,44 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                   const activeAssign = clubAssignments.find(
                     (a) => a.staff_id === scout.staff_id && a.status === 'ACTIVE'
                   );
-                  const selectedRegion = regionByScout[scout.staff_id] ?? 'India';
-                  const selectedProfile = profileByScout[scout.staff_id] ?? 'Batsman';
+                  const defaultMission: ScoutMissionType = season.auction_completed
+                    ? 'YOUTH'
+                    : missionTypeByScout[scout.staff_id] ?? 'AUCTION';
+                  const isAuctionMission = defaultMission === 'AUCTION';
+                  const regionOptions = isAuctionMission
+                    ? AUCTION_SCOUT_REGIONS
+                    : [...INDIA_REGIONS, ...OVERSEAS_COUNTRIES];
+                  const profileOptions = isAuctionMission
+                    ? AUCTION_SCOUT_PROFILES
+                    : TARGET_SCOUT_PROFILES;
 
+                  const rawRegion = regionByScout[scout.staff_id];
+                  const selectedRegion =
+                    rawRegion && (regionOptions as readonly string[]).includes(rawRegion)
+                      ? rawRegion
+                      : isAuctionMission
+                        ? 'Any Region'
+                        : 'India';
+
+                  const rawProfile = profileByScout[scout.staff_id];
+                  const selectedProfile =
+                    rawProfile && (profileOptions as readonly string[]).includes(rawProfile)
+                      ? rawProfile
+                      : isAuctionMission
+                        ? 'Team Needs (Auto)'
+                        : TARGET_SCOUT_PROFILES[0];
+
+                  const activeDuration =
+                    activeAssign?.mission_type === 'AUCTION'
+                      ? AUCTION_SCOUT_DURATION_DAYS
+                      : YOUTH_SCOUT_DURATION_DAYS;
                   const daysElapsed = activeAssign
-                    ? Math.max(0, Math.min(90, currentDay - activeAssign.start_day))
+                    ? Math.max(0, Math.min(activeDuration, currentDay - activeAssign.start_day))
                     : 0;
                   const daysRemaining = activeAssign
                     ? Math.max(0, activeAssign.return_day - currentDay)
-                    : 90;
-                  const pct = activeAssign ? Math.round((daysElapsed / 90) * 100) : 0;
+                    : activeDuration;
+                  const pct = activeAssign ? Math.round((daysElapsed / activeDuration) * 100) : 0;
 
                   return (
                     <div
@@ -304,10 +402,21 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                       <div className="space-y-3 p-4 text-xs">
                         {activeAssign ? (
                           <div className="space-y-3 rounded border border-amber-500/30 bg-slate-900/80 p-3.5">
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 font-extrabold text-amber-300">
                                 <Globe2 className="h-4 w-4" />
                                 <span>{activeAssign.region}</span>
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                                    activeAssign.mission_type === 'AUCTION'
+                                      ? 'bg-cyan-500/20 text-cyan-300'
+                                      : 'bg-emerald-500/20 text-emerald-300'
+                                  }`}
+                                >
+                                  {activeAssign.mission_type === 'AUCTION'
+                                    ? 'Auction Talents (20d)'
+                                    : 'Youth Intake (90d)'}
+                                </span>
                               </div>
                               <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-200">
                                 Target: {activeAssign.target_role}
@@ -317,7 +426,7 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                             <div>
                               <div className="mb-1 flex items-center justify-between font-mono-num text-[11px]">
                                 <span className="font-bold text-slate-300">
-                                  {daysRemaining} / 90 days remaining
+                                  {daysRemaining} / {activeDuration} days remaining
                                 </span>
                                 <span className="text-slate-400">
                                   Returns {activeAssign.return_date}
@@ -333,10 +442,57 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                           </div>
                         ) : (
                           <>
+                            {/* Mission Type Switch */}
+                            <div>
+                              <label className="mb-1 block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
+                                Assignment Focus
+                              </label>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={Boolean(season.auction_completed)}
+                                  onClick={() =>
+                                    setMissionTypeByScout((prev) => ({
+                                      ...prev,
+                                      [scout.staff_id]: 'AUCTION',
+                                    }))
+                                  }
+                                  className={`rounded border px-2.5 py-1.5 text-[11px] font-black uppercase transition ${
+                                    isAuctionMission
+                                      ? 'border-cyan-400 bg-cyan-600 text-white'
+                                      : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                                  } disabled:cursor-not-allowed disabled:opacity-45`}
+                                >
+                                  Auction Talents (20d)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setMissionTypeByScout((prev) => ({
+                                      ...prev,
+                                      [scout.staff_id]: 'YOUTH',
+                                    }))
+                                  }
+                                  className={`rounded border px-2.5 py-1.5 text-[11px] font-black uppercase transition ${
+                                    !isAuctionMission
+                                      ? 'border-emerald-400 bg-emerald-600 text-white'
+                                      : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                                  }`}
+                                >
+                                  Youth Talents (90d)
+                                </button>
+                              </div>
+                              {season.auction_completed && (
+                                <div className="mt-1 text-[10px] text-slate-400">
+                                  Auction complete for this season — Auction scouting opens again next cycle.
+                                </div>
+                              )}
+                            </div>
+
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <div>
                                 <label className="mb-1 block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
-                                  Destination Country
+                                  Destination
                                 </label>
                                 <select
                                   value={selectedRegion}
@@ -348,14 +504,13 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                                   }
                                   className="w-full rounded border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400"
                                 >
-                                  {INDIA_REGIONS.map((r) => (
+                                  {regionOptions.map((r) => (
                                     <option key={r} value={r}>
-                                      {r}
-                                    </option>
-                                  ))}
-                                  {OVERSEAS_COUNTRIES.map((c) => (
-                                    <option key={c} value={c}>
-                                      {c} (OS)
+                                      {OVERSEAS_COUNTRIES.includes(
+                                        r as (typeof OVERSEAS_COUNTRIES)[number]
+                                      )
+                                        ? `${r} (OS)`
+                                        : r}
                                     </option>
                                   ))}
                                 </select>
@@ -375,7 +530,7 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                                   }
                                   className="w-full rounded border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400"
                                 >
-                                  {TARGET_SCOUT_PROFILES.map((p) => (
+                                  {profileOptions.map((p) => (
                                     <option key={p} value={p}>
                                       {p}
                                     </option>
@@ -386,12 +541,15 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
 
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                               {(() => {
-                                const cost = getScoutAssignmentCost(selectedRegion);
+                                const cost = getScoutAssignmentCost(selectedRegion, defaultMission);
                                 const canAfford = userTeam.club_wealth_cr >= cost;
+                                const dur = isAuctionMission
+                                  ? AUCTION_SCOUT_DURATION_DAYS
+                                  : YOUTH_SCOUT_DURATION_DAYS;
                                 return (
                                   <>
                                     <span className="text-[11px] text-slate-400">
-                                      90 Days • Cost:{' '}
+                                      {dur} Days • Cost:{' '}
                                       <strong className="font-mono-num text-amber-300">
                                         ₹{cost.toFixed(2)} Cr
                                       </strong>
@@ -404,10 +562,15 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                                           staffId: scout.staff_id,
                                           region: selectedRegion,
                                           targetRole: selectedProfile,
+                                          missionType: defaultMission,
                                         });
                                         flash(res.ok, res.message ?? '');
                                       }}
-                                      className="inline-flex items-center gap-1.5 rounded bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white uppercase shadow-sm transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+                                      className={`inline-flex items-center gap-1.5 rounded px-4 py-2 text-xs font-extrabold text-white uppercase shadow-sm transition disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 ${
+                                        isAuctionMission
+                                          ? 'bg-cyan-600 hover:bg-cyan-500'
+                                          : 'bg-emerald-600 hover:bg-emerald-500'
+                                      }`}
                                     >
                                       <Send className="h-3.5 w-3.5" />
                                       {canAfford
@@ -424,6 +587,270 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 1B: EXISTING AUCTION TARGETS SCOUTED (20-DAY MISSIONS) */}
+        {tab === 'auction_reports' && (
+          <div className="mx-auto max-w-6xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-cyan-500/30 bg-[#1E293B] px-4 py-3 text-xs">
+              <div className="flex items-center gap-2.5">
+                <Crosshair className="h-5 w-5 text-cyan-400" />
+                <div>
+                  <div className="font-extrabold text-white uppercase">
+                    Discovered Existing Auction Pool Targets ({discoveredAuctionItems.length})
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    Only players uncovered by your 20-day Auction scouts reveal their <strong className="text-cyan-300">Potential</strong>. Target players for your Auction Strategy or leave/dismiss them. Cleared automatically after the Auction ends.
+                  </div>
+                </div>
+              </div>
+              {teamNeeds && teamNeeds.summaryNeeds.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Needs:</span>
+                  {teamNeeds.summaryNeeds.map((n) => (
+                    <span
+                      key={n}
+                      className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200"
+                    >
+                      {n}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {discoveredAuctionItems.length === 0 ? (
+              <div className="rounded-lg border border-slate-700 bg-[#1E293B] p-8 text-center text-xs text-slate-400">
+                No existing Auction Pool players scouted yet. Send a scout on a 20-day{' '}
+                <strong className="text-cyan-300">Auction Talents</strong> assignment!
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-800 overflow-hidden rounded-md border border-slate-700 bg-[#1E293B]">
+                {discoveredAuctionItems.map(
+                  ({
+                    scouted,
+                    player: p,
+                  }: {
+                    scouted: ScoutedAuctionPlayer;
+                    player: Player;
+                  }) => {
+                    const existingTarget = targetByPlayerId.get(p.player_id);
+                    const isEditing = editingAuctionTargetId === p.player_id;
+                    const base = Math.max(0.3, Number(p.base_price_cr || 0.3));
+                    const potVal = scouted.potential_snapshot ?? p.potential ?? p.overall;
+
+                    return (
+                      <div key={p.player_id} className="px-3.5 py-3 transition hover:bg-slate-800/60">
+                        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xs font-mono-num text-sm font-black ${getOvrTierClasses(
+                                p.overall
+                              )}`}
+                            >
+                              {p.overall}
+                            </span>
+
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-sm font-black text-white">{p.name}</span>
+                                <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-slate-300">
+                                  {p.age}y
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                                  <MapPin className="h-3 w-3" />
+                                  {p.nationality}
+                                </span>
+                                {p.is_overseas && (
+                                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+                                    OS
+                                  </span>
+                                )}
+                                {scouted.fit_reason && (
+                                  <span className="rounded border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-extrabold text-cyan-200">
+                                    {scouted.fit_reason}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                                <span className="inline-flex items-center gap-1 font-bold">
+                                  <span
+                                    className={`h-2 w-2 rounded-full ${ROLE_STYLE[p.role].dotClass}`}
+                                  />
+                                  {p.role}
+                                </span>
+                                <span className="text-slate-500">•</span>
+                                <RoleTags player={p} tone="dark" />
+                                <span className="text-slate-500">•</span>
+                                <span className="font-mono-num">
+                                  Discovered Pot:{' '}
+                                  <strong className="text-cyan-300">{potVal}</strong>
+                                </span>
+                                <span className="text-slate-500">•</span>
+                                <span className="font-mono-num font-bold text-emerald-400">
+                                  Base ₹{base.toFixed(2)} Cr
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  • by {scouted.scout_name}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            <div className="mr-1 hidden font-mono-num text-[10px] text-slate-400 sm:flex sm:items-center sm:gap-2">
+                              <span>BAT {p.bat}</span>
+                              <span>BWL {p.bowl}</span>
+                              <span>FLD {p.field}</span>
+                            </div>
+
+                            {existingTarget ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingAuctionTargetId(p.player_id);
+                                  setDraftMaxBid(existingTarget.max_bid_cr.toFixed(2));
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-cyan-400 bg-cyan-600/30 px-2.5 py-1.5 text-[11px] font-black text-cyan-200 hover:bg-cyan-600/50"
+                              >
+                                <Crosshair className="h-3.5 w-3.5" />
+                                Targeted (₹{existingTarget.max_bid_cr.toFixed(2)}Cr)
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const suggested = roundCr(
+                                    Math.max(
+                                      base,
+                                      p.overall >= 84
+                                        ? 9.0
+                                        : p.overall >= 80
+                                          ? 5.0
+                                          : p.overall >= 76
+                                            ? 2.5
+                                            : 1.0
+                                    )
+                                  );
+                                  setEditingAuctionTargetId(p.player_id);
+                                  setDraftMaxBid(suggested.toFixed(2));
+                                }}
+                                className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-[11px] font-black text-white uppercase shadow-xs hover:bg-red-500"
+                              >
+                                <Target className="h-3.5 w-3.5" /> Target
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await dismissScoutedAuctionPlayer(p.player_id);
+                                if (editingAuctionTargetId === p.player_id) {
+                                  setEditingAuctionTargetId(null);
+                                }
+                                flash(true, `Left ${p.name} out of your scout list.`);
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 hover:bg-slate-700"
+                            >
+                              Leave
+                            </button>
+                          </div>
+                        </div>
+
+                        {isEditing && (
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-cyan-400/50 bg-cyan-950/50 p-2.5 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-extrabold text-cyan-200 uppercase">
+                                Willing Max Bid:
+                              </span>
+                              <div className="relative w-32">
+                                <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 font-mono-num text-xs font-black text-slate-400">
+                                  ₹
+                                </span>
+                                <input
+                                  type="number"
+                                  min={base}
+                                  step="0.25"
+                                  value={draftMaxBid}
+                                  onChange={(e) => setDraftMaxBid(e.target.value)}
+                                  className="w-full rounded border border-cyan-500/60 bg-slate-900 py-1 pr-6 pl-5 font-mono-num text-xs font-black text-white focus:outline-none"
+                                />
+                                <span className="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-[10px] text-slate-400">
+                                  Cr
+                                </span>
+                              </div>
+                              {[0.5, 1, 2, 5].map((inc) => (
+                                <button
+                                  key={inc}
+                                  type="button"
+                                  onClick={() => {
+                                    const cur = Number(draftMaxBid);
+                                    const next = roundCr(
+                                      Math.max(base, (Number.isFinite(cur) ? cur : base) + inc)
+                                    );
+                                    setDraftMaxBid(next.toFixed(2));
+                                  }}
+                                  className="rounded border border-cyan-500/40 bg-slate-900 px-2 py-1 font-mono-num text-[10px] font-bold text-cyan-200 hover:bg-slate-800"
+                                >
+                                  +{inc}
+                                </button>
+                              ))}
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              {existingTarget && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await removeAuctionTarget(p.player_id);
+                                    setEditingAuctionTargetId(null);
+                                  }}
+                                  className="rounded border border-rose-500/50 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-950"
+                                >
+                                  Remove Target
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setEditingAuctionTargetId(null)}
+                                className="rounded border border-slate-600 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:bg-slate-800"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const parsed = Number(draftMaxBid);
+                                  if (!Number.isFinite(parsed) || parsed < base) {
+                                    flash(false, `Max bid must be at least ₹${base.toFixed(2)} Cr.`);
+                                    return;
+                                  }
+                                  const res = await setAuctionTarget({
+                                    playerId: p.player_id,
+                                    maxBidCr: parsed,
+                                  });
+                                  if (res.ok) {
+                                    setEditingAuctionTargetId(null);
+                                    flash(true, `Added ${p.name} to Auction Strategy (Max ₹${parsed.toFixed(2)} Cr).`);
+                                  } else {
+                                    flash(false, res.message ?? 'Could not save target.');
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1 text-[11px] font-black text-white hover:bg-emerald-500"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Save Target
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+                )}
               </div>
             )}
           </div>

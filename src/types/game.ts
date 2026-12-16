@@ -363,17 +363,31 @@ export interface InboxMessage {
   action_payload: Record<string, unknown> | null;
 }
 
+export type ScoutMissionType = 'YOUTH' | 'AUCTION';
+
 export interface ScoutAssignment {
   assignment_id: string;
   staff_id: string;
   club: string;
   region: string;
   target_role: string;
+  mission_type: ScoutMissionType;
   start_day: number;
   start_date: string;
   return_day: number;
   return_date: string;
   status: 'ACTIVE' | 'COMPLETED';
+}
+
+export interface ScoutedAuctionPlayer {
+  player_id: string;
+  assignment_id: string;
+  club_id: string;
+  scout_name: string;
+  fit_reason: string;
+  potential_snapshot: number | null;
+  discovered_day: number;
+  status: 'DISCOVERED' | 'DISMISSED';
 }
 
 export interface ScoutProspect {

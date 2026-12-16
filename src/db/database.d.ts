@@ -10,6 +10,7 @@ import type {
   PlayerListing,
   Rivalry,
   ScoutAssignment,
+  ScoutedAuctionPlayer,
   ScoutProspect,
   SeasonHistoryEntry,
   SeasonPhase,
@@ -83,6 +84,7 @@ export function loadAllStateFromDb(): {
   seasonPlayerStats: SeasonPlayerStat[];
   seasonHistory: SeasonHistoryEntry[];
   auctionTargets: AuctionTarget[];
+  scoutedAuctionPlayers: ScoutedAuctionPlayer[];
 };
 export function upsertAuctionTargetInDb(args: {
   playerId: string;
@@ -92,6 +94,7 @@ export function upsertAuctionTargetInDb(args: {
   seasonNumber?: number;
 }): void;
 export function removeAuctionTargetInDb(playerId: string): void;
+export function dismissScoutedAuctionPlayerInDb(playerId: string): void;
 export function pruneExcessAuctionPoolPlayersInDb(maxActivePlayers?: number): number;
 export function reconcileTeamCaptainInDb(teamName: string): Player | null;
 export function recomputeAndSaveTeamCountsInDb(teamName: string): void;

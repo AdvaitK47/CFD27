@@ -9,8 +9,10 @@ import { getScoutAssignmentCost, isScoutRole } from './financeEngine';
 import { formatRoleTags, hasRoleTag, parseRoleTags } from './roleTags';
 import type {
   Coach,
+  Player,
   PlayerRole,
   ScoutAssignment,
+  ScoutMissionType,
   ScoutProspect,
   Team,
 } from '../types/game';
@@ -38,6 +40,26 @@ export const OVERSEAS_COUNTRIES = [
 ] as const;
 
 export const ALL_SCOUT_REGIONS = [...INDIA_REGIONS, ...OVERSEAS_COUNTRIES] as const;
+
+export const AUCTION_SCOUT_REGIONS = [
+  'Any Region',
+  'India',
+  'Overseas',
+  ...OVERSEAS_COUNTRIES,
+] as const;
+
+export const AUCTION_SCOUT_PROFILES = [
+  'Team Needs (Auto)',
+  'Powerplay Attacker',
+  'Anchor',
+  'Finisher',
+  'Wicketkeeper',
+  'Medium Pacer',
+  'Fast Bowler',
+  'Off Spinner',
+  'Leg Spinner',
+  'All Rounder',
+] as const;
 
 export const TARGET_SCOUT_PROFILES = [
   'Powerplay Attacker',
@@ -427,18 +449,226 @@ export function generateProspectsForAssignment({
   return results;
 }
 
+export const AUCTION_SCOUT_DURATION_DAYS = 20;
+export const YOUTH_SCOUT_DURATION_DAYS = 90;
+
+export function analyzeAuctionTeamNeeds(
+  userTeam: Team,
+  userSquad: Player[]
+): {
+  needOpener: boolean;
+  needAnchor: boolean;
+  needFinisher: boolean;
+  needWK: boolean;
+  needPace: boolean;
+  needSpin: boolean;
+  needAllRounder: boolean;
+  openOsSlots: number;
+  summaryNeeds: string[];
+} {
+  const openerCount = userSquad.filter((p) => hasRoleTag(p, 'Powerplay Attacker')).length;
+  const anchorCount = userSquad.filter((p) => hasRoleTag(p, 'Anchor')).length;
+  const finisherCount = userSquad.filter((p) => hasRoleTag(p, 'Finisher')).length;
+  const wkCount = userSquad.filter(
+    (p) => p.role === 'Wicketkeeper' || hasRoleTag(p, 'Wicketkeeper')
+  ).length;
+  const paceCount = userSquad.filter(
+    (p) => hasRoleTag(p, 'Fast Bowler') || hasRoleTag(p, 'Medium Pacer')
+  ).length;
+  const spinCount = userSquad.filter(
+    (p) => hasRoleTag(p, 'Off Spinner') || hasRoleTag(p, 'Leg Spinner')
+  ).length;
+  const arCount = userSquad.filter((p) => p.role === 'All-Rounder').length;
+
+  const needOpener = openerCount < 3;
+  const needAnchor = anchorCount < 2;
+  const needFinisher = finisherCount < 3;
+  const needWK = wkCount < 2;
+  const needPace = paceCount < 6;
+  const needSpin = spinCount < 4;
+  const needAllRounder = arCount < 4;
+
+  const summaryNeeds: string[] = [];
+  if (needWK) summaryNeeds.push('Wicketkeeper');
+  if (needOpener) summaryNeeds.push('Powerplay Attacker');
+  if (needFinisher) summaryNeeds.push('Finisher');
+  if (needPace) summaryNeeds.push('Pace Bowler');
+  if (needSpin) summaryNeeds.push('Spinner');
+  if (needAllRounder) summaryNeeds.push('All-Rounder');
+  if (needAnchor) summaryNeeds.push('Anchor');
+
+  return {
+    needOpener,
+    needAnchor,
+    needFinisher,
+    needWK,
+    needPace,
+    needSpin,
+    needAllRounder,
+    openOsSlots: Number(userTeam.overseas_slots_available ?? 0),
+    summaryNeeds,
+  };
+}
+
+export function findExistingAuctionScoutTargets({
+  assignment,
+  scout,
+  userTeam,
+  userSquad,
+  poolPlayers,
+  alreadyDiscoveredIds,
+  analyticsLvl,
+  rng = Math.random,
+}: {
+  assignment: Pick<ScoutAssignment, 'region' | 'target_role'>;
+  scout: Pick<Coach, 'quality_num' | 'experience_num'>;
+  userTeam: Team;
+  userSquad: Player[];
+  poolPlayers: Player[];
+  alreadyDiscoveredIds: Set<string>;
+  analyticsLvl: number;
+  rng?: () => number;
+}): { player: Player; fitReason: string; score: number }[] {
+  const needs = analyzeAuctionTeamNeeds(userTeam, userSquad);
+  const candidates = poolPlayers.filter(
+    (p) =>
+      p.club === 'Auction Pool' &&
+      !p.is_retired &&
+      !alreadyDiscoveredIds.has(p.player_id)
+  );
+
+  const regionFiltered = candidates.filter((p) => {
+    if (assignment.region === 'Any Region') return true;
+    if (assignment.region === 'India') return !p.is_overseas;
+    if (assignment.region === 'Overseas') return p.is_overseas;
+    return p.nationality === assignment.region;
+  });
+
+  const roleFiltered = regionFiltered.filter((p) => {
+    if (!assignment.target_role || assignment.target_role === 'Team Needs (Auto)') return true;
+    return hasRoleTag(p, assignment.target_role);
+  });
+
+  const workingPool =
+    roleFiltered.length >= 3
+      ? roleFiltered
+      : regionFiltered.length >= 3
+        ? regionFiltered
+        : candidates;
+
+  const qualityFactor = Math.max(1, Math.min(5, Number(scout.quality_num || 3)));
+  const targetCount = clamp(
+    4 + Math.floor(qualityFactor * 0.6) + (analyticsLvl >= 4 ? 1 : 0),
+    4,
+    8
+  );
+
+  const scored = workingPool.map((p) => {
+    const ovr = Number(p.overall || 70);
+    const pot = Number(p.potential ?? ovr);
+    let score = ovr * 2.2;
+    if (ovr >= 80) score += 16;
+    else if (ovr >= 76) score += 9;
+    else if (ovr < 70) score -= 18;
+
+    if (p.age <= 24 && pot >= 82) {
+      score += (pot - 78) * 1.6;
+    }
+
+    const needMatches: string[] = [];
+    if (needs.needWK && (p.role === 'Wicketkeeper' || hasRoleTag(p, 'Wicketkeeper'))) {
+      score += 18;
+      needMatches.push('Wicketkeeper Cover');
+    }
+    if (needs.needOpener && hasRoleTag(p, 'Powerplay Attacker')) {
+      score += 15;
+      needMatches.push('Powerplay Attacker');
+    }
+    if (needs.needFinisher && hasRoleTag(p, 'Finisher')) {
+      score += 15;
+      needMatches.push('Finisher Depth');
+    }
+    if (
+      needs.needPace &&
+      (hasRoleTag(p, 'Fast Bowler') || hasRoleTag(p, 'Medium Pacer'))
+    ) {
+      score += 15;
+      needMatches.push('Pace Attack');
+    }
+    if (
+      needs.needSpin &&
+      (hasRoleTag(p, 'Off Spinner') || hasRoleTag(p, 'Leg Spinner'))
+    ) {
+      score += 14;
+      needMatches.push('Spin Option');
+    }
+    if (needs.needAllRounder && p.role === 'All-Rounder') {
+      score += 13;
+      needMatches.push('All-Rounder Balance');
+    }
+    if (needs.needAnchor && hasRoleTag(p, 'Anchor')) {
+      score += 11;
+      needMatches.push('Middle-Order Anchor');
+    }
+
+    if (
+      assignment.target_role &&
+      assignment.target_role !== 'Team Needs (Auto)' &&
+      hasRoleTag(p, assignment.target_role)
+    ) {
+      score += 20;
+    }
+
+    // Penalize overseas players if user has 0 OS slots unless user explicitly asked for Overseas
+    if (
+      p.is_overseas &&
+      needs.openOsSlots <= 0 &&
+      assignment.region !== 'Overseas'
+    ) {
+      score -= 22;
+    }
+
+    score += (rng() - 0.5) * (7 - qualityFactor);
+
+    let fitReason = '';
+    if (needMatches.length > 0) {
+      fitReason = `Team Need: ${needMatches[0]}`;
+    } else if (ovr >= 82) {
+      fitReason = `Marquee OVR Fit (${ovr})`;
+    } else if (p.age <= 24 && pot >= 83) {
+      fitReason = `High-Ceiling Youth (${p.age}y)`;
+    } else {
+      fitReason = `Squad Depth Fit (${p.role})`;
+    }
+
+    return { player: p, fitReason, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score || b.player.overall - a.player.overall);
+  return scored.slice(0, targetCount);
+}
+
 export function dispatchScoutAssignmentInDb({
   staffId,
   region,
   targetRole,
+  missionType = 'YOUTH',
 }: {
   staffId: string;
   region: string;
   targetRole: string;
+  missionType?: ScoutMissionType;
 }): { ok: boolean; message: string } {
   const state = loadAllStateFromDb();
   const userTeam = state.teams.find((t) => t.team_id === state.manager.club_id);
   if (!userTeam) return { ok: false, message: 'Club not found.' };
+
+  if (missionType === 'AUCTION' && state.season?.auction_completed) {
+    return {
+      ok: false,
+      message: 'This season’s Auction is already complete. Existing-player scouting opens again next cycle.',
+    };
+  }
 
   const scout = state.coaches.find(
     (c) => c.staff_id === staffId && c.team === userTeam.team_name && isScoutRole(c.role)
@@ -451,10 +681,10 @@ export function dispatchScoutAssignmentInDb({
     (a) => a.staff_id === staffId && a.status === 'ACTIVE'
   );
   if (alreadyBusy) {
-    return { ok: false, message: `${scout.name} is already on an active 90-day assignment.` };
+    return { ok: false, message: `${scout.name} is already on an active scouting assignment.` };
   }
 
-  const missionCost = getScoutAssignmentCost(region);
+  const missionCost = getScoutAssignmentCost(region, missionType);
   if (userTeam.club_wealth_cr < missionCost) {
     return {
       ok: false,
@@ -470,20 +700,23 @@ export function dispatchScoutAssignmentInDb({
     userTeam.team_id,
   ]);
 
+  const durationDays =
+    missionType === 'AUCTION' ? AUCTION_SCOUT_DURATION_DAYS : YOUTH_SCOUT_DURATION_DAYS;
   const startDay = Number(state.season.current_day);
-  const returnDay = startDay + 90;
+  const returnDay = startDay + durationDays;
   const startDate = dayToDateString(startDay, state.season.season_number);
   const returnDate = dayToDateString(returnDay, state.season.season_number);
   const assignmentId = `SCOUT-${scout.staff_id}-${startDay}-${Date.now()}`;
 
   executeSql(
-    `INSERT INTO scout_assignments (assignment_id, staff_id, club, region, target_role, start_day, start_date, return_day, return_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
+    `INSERT INTO scout_assignments (assignment_id, staff_id, club, region, target_role, mission_type, start_day, start_date, return_day, return_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
     [
       assignmentId,
       scout.staff_id,
       userTeam.team_name,
       region,
       targetRole,
+      missionType,
       startDay,
       startDate,
       returnDay,
@@ -493,9 +726,14 @@ export function dispatchScoutAssignmentInDb({
 
   return {
     ok: true,
-    message: `Dispatched ${scout.name} to ${region} (${targetRole}, -₹${missionCost.toFixed(
-      2
-    )} Cr Ops Budget). Report due in 90 days (${returnDate}).`,
+    message:
+      missionType === 'AUCTION'
+        ? `Dispatched ${scout.name} to scout Auction Pool (${region}, ${targetRole}, -₹${missionCost.toFixed(
+            2
+          )} Cr). Report due in ${durationDays} days (${returnDate}).`
+        : `Dispatched ${scout.name} to ${region} (${targetRole}, -₹${missionCost.toFixed(
+            2
+          )} Cr Ops Budget). Report due in ${durationDays} days (${returnDate}).`,
   };
 }
 
@@ -515,7 +753,11 @@ export function processCompletedScoutAssignmentsForDay({
   if (dueAssignments.length === 0) return false;
 
   const userTeam = state.teams.find((t) => t.team_name === userClubName);
+  const userSquad = state.players.filter((p) => p.club === userClubName && !p.is_retired);
   const existingNames = new Set(state.players.map((p) => p.name));
+  const alreadyDiscoveredIds = new Set(
+    (state.scoutedAuctionPlayers ?? []).map((sp) => sp.player_id)
+  );
   let reportArrived = false;
 
   for (const a of dueAssignments) {
@@ -524,6 +766,73 @@ export function processCompletedScoutAssignmentsForDay({
       executeSql("UPDATE scout_assignments SET status = 'COMPLETED' WHERE assignment_id = ?", [
         a.assignment_id,
       ]);
+      continue;
+    }
+
+    if (a.mission_type === 'AUCTION') {
+      executeSql("UPDATE scout_assignments SET status = 'COMPLETED' WHERE assignment_id = ?", [
+        a.assignment_id,
+      ]);
+
+      if (!userTeam || state.season?.auction_completed) {
+        continue;
+      }
+
+      const findings = findExistingAuctionScoutTargets({
+        assignment: a,
+        scout,
+        userTeam,
+        userSquad,
+        poolPlayers: state.players,
+        alreadyDiscoveredIds,
+        analyticsLvl: userTeam.analytics_facility_lvl ?? 2,
+        rng,
+      });
+
+      for (const { player: p, fitReason } of findings) {
+        alreadyDiscoveredIds.add(p.player_id);
+        const potSnap = p.potential !== null && p.potential !== undefined ? Number(p.potential) : p.overall;
+        executeSql(
+          `INSERT INTO scouted_auction_players (player_id, assignment_id, club_id, scout_name, fit_reason, potential_snapshot, discovered_day, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'DISCOVERED')
+           ON CONFLICT(player_id) DO UPDATE SET
+             assignment_id = excluded.assignment_id,
+             club_id = excluded.club_id,
+             scout_name = excluded.scout_name,
+             fit_reason = excluded.fit_reason,
+             potential_snapshot = excluded.potential_snapshot,
+             discovered_day = excluded.discovered_day,
+             status = 'DISCOVERED'`,
+          [
+            p.player_id,
+            a.assignment_id,
+            userTeam.team_id,
+            scout.name,
+            fitReason,
+            potSnap,
+            day,
+          ]
+        );
+      }
+
+      executeSql(
+        'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, ?, ?, ?, ?, 0, ?)',
+        [
+          `auction-scout-${a.assignment_id}-${day}`,
+          day,
+          `Auction Scout Report Ready: ${scout.name} (${findings.length} Fits Found)`,
+          findings.length > 0
+            ? `${scout.name} completed the 20-day Auction Pool search (${a.region} • ${a.target_role}).\nDiscovered potential ratings and team-need fits for ${findings.length} players (${findings
+                .slice(0, 4)
+                .map((f) => `${f.player.name} ${f.player.overall} OVR`)
+                .join(', ')}${findings.length > 4 ? '...' : ''}).\n\nReview them in Scouting → Existing Auction Targets to Target or Leave them before Auction Day!`
+            : `${scout.name} completed the 20-day Auction Pool search (${a.region} • ${a.target_role}), but no new undiscovered matching targets remained in the Auction Pool.`,
+          'SCOUT_REPORT',
+          JSON.stringify({ assignment_id: a.assignment_id, mission_type: 'AUCTION' }),
+        ]
+      );
+
+      reportArrived = true;
       continue;
     }
 

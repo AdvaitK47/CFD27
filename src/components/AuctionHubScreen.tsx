@@ -17,7 +17,7 @@ import { getCalendarAnchors } from '../db/database';
 import { buildInitialAuctionSets, isMegaAuctionSeason, roundCr } from '../engine/auctionEngine';
 import { getOvrTierClasses } from '../engine/squadEngine';
 import { useGame } from '../store/GameContext';
-import type { AuctionTarget, Player } from '../types/game';
+import type { AuctionTarget, Player, ScoutedAuctionPlayer } from '../types/game';
 import { TeamLogo } from './TeamLogo';
 
 type HubMainTab = 'pool' | 'strategy';
@@ -33,9 +33,18 @@ export const AuctionHubScreen: React.FC = () => {
     openLiveAuctionRoom,
     liveAuctionSessionActive,
     auctionTargets,
+    scoutedAuctionPlayers,
     setAuctionTarget,
     removeAuctionTarget,
   } = useGame();
+
+  const discoveredAuctionById = useMemo(() => {
+    const m = new Map<string, ScoutedAuctionPlayer>();
+    for (const sp of scoutedAuctionPlayers) {
+      if (sp.status === 'DISCOVERED') m.set(sp.player_id, sp);
+    }
+    return m;
+  }, [scoutedAuctionPlayers]);
 
   const [mainTab, setMainTab] = useState<HubMainTab>('pool');
   const [activeSetKey, setActiveSetKey] = useState<string>('marquee');
@@ -545,6 +554,10 @@ export const AuctionHubScreen: React.FC = () => {
                   <div className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
                     {displayedPoolPlayers.map((p) => {
                       const target = targetByPlayerId.get(p.player_id);
+                      const discovered = discoveredAuctionById.get(p.player_id);
+                      const discoveredPot = discovered
+                        ? discovered.potential_snapshot ?? p.potential ?? p.overall
+                        : null;
                       const isEditing = editingPlayerId === p.player_id;
                       const setMeta = setLabelByPlayerId.get(p.player_id);
                       const base = Math.max(0.3, Number(p.base_price_cr || 0.3));
@@ -582,6 +595,11 @@ export const AuctionHubScreen: React.FC = () => {
                                       ACADEMY
                                     </span>
                                   )}
+                                  {discovered?.fit_reason && (
+                                    <span className="rounded bg-cyan-100 px-1.5 py-0.2 text-[9px] font-extrabold text-cyan-800">
+                                      {discovered.fit_reason}
+                                    </span>
+                                  )}
                                   {(normalizedQuery.length > 0 || resolvedSetKey === ALL_SET_KEY) &&
                                     setMeta && (
                                       <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[9px] font-bold text-slate-600">
@@ -600,6 +618,11 @@ export const AuctionHubScreen: React.FC = () => {
                                   <span>•</span>
                                   <span className="font-mono-num">
                                     BAT {p.bat} / BOWL {p.bowl}
+                                    {discoveredPot !== null ? (
+                                      <span className="ml-1 font-extrabold text-cyan-700">
+                                        / POT {discoveredPot}
+                                      </span>
+                                    ) : null}
                                   </span>
                                 </div>
                               </div>

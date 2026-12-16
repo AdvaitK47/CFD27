@@ -43,7 +43,7 @@ import { getBowlingType } from '../engine/squadBalance';
 import { getOvrTierClasses, getPlayerJerseyNumber, ROLE_STYLE } from '../engine/squadEngine';
 import { executeSql, loadAllStateFromDb } from '../db/database';
 import { useGame } from '../store/GameContext';
-import type { Player, Team } from '../types/game';
+import type { Player, ScoutedAuctionPlayer, Team } from '../types/game';
 import { RoleTags } from './RoleTags';
 import { CricketJerseySvg } from './CricketJerseySvg';
 import { TeamLogo } from './TeamLogo';
@@ -80,11 +80,20 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
     teams,
     season,
     scoutProspects,
+    scoutedAuctionPlayers,
     auctionTargets,
     refreshFromDb,
     minimizeLiveAuctionRoom,
     finishLiveAuctionSession,
   } = useGame();
+
+  const discoveredAuctionById = useMemo(() => {
+    const m = new Map<string, ScoutedAuctionPlayer>();
+    for (const sp of scoutedAuctionPlayers) {
+      if (sp.status === 'DISCOVERED') m.set(sp.player_id, sp);
+    }
+    return m;
+  }, [scoutedAuctionPlayers]);
 
   const targetByPlayerId = useMemo(
     () => new Map(auctionTargets.map((t) => [t.player_id, t])),
@@ -213,6 +222,9 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
 
   const activeOutcome = activePlayer ? outcomes.get(activePlayer.player_id) : undefined;
   const activeTarget = activePlayer ? targetByPlayerId.get(activePlayer.player_id) : undefined;
+  const activeDiscoveredScout = activePlayer
+    ? discoveredAuctionById.get(activePlayer.player_id)
+    : undefined;
   const basePriceCr = roundCr(Math.max(0.3, activePlayer?.base_price_cr ?? 0.3));
   const nextBidCr = activePlayer
     ? getNextBidIncrement(currentBidCr, Boolean(highestBidder), basePriceCr)
@@ -1460,6 +1472,21 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                       <span className="rounded border border-amber-500/40 bg-amber-950/50 px-2 py-0.5 font-semibold text-amber-200">
                         {activePlayer.special_attribute}
                       </span>
+                    )}
+                    {activeDiscoveredScout && (
+                      <>
+                        <span className="rounded border border-cyan-500/50 bg-cyan-950/60 px-2 py-0.5 font-mono-num font-extrabold text-cyan-300">
+                          POT{' '}
+                          {activeDiscoveredScout.potential_snapshot ??
+                            activePlayer.potential ??
+                            activePlayer.overall}
+                        </span>
+                        {activeDiscoveredScout.fit_reason && (
+                          <span className="rounded border border-cyan-500/40 bg-cyan-900/40 px-2 py-0.5 font-semibold text-cyan-200">
+                            {activeDiscoveredScout.fit_reason}
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
 

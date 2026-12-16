@@ -160,6 +160,7 @@ export const PlayerDossierView: React.FC<PlayerDossierViewProps> = ({
     season,
     activeCoaches,
     activePlayingXI,
+    scoutedAuctionPlayers,
     isInspectingOtherTeam,
     togglePlayingXI,
     releasePlayer,
@@ -191,7 +192,10 @@ export const PlayerDossierView: React.FC<PlayerDossierViewProps> = ({
   const perfMod = getEffectivePerformanceModifier(player);
   const effectiveOvr = getEffectiveOverall(player);
   const isOwnClub = Boolean(userTeam && player.club === userTeam.team_name);
-  const showPotential = isOwnClub && (player.age <= 26 || player.isScouted);
+  const isDiscoveredAuction =
+    player.club === 'Auction Pool' &&
+    scoutedAuctionPlayers.some((s) => s.player_id === player.player_id && s.status === 'DISCOVERED');
+  const showPotential = (isOwnClub && (player.age <= 26 || player.isScouted)) || isDiscoveredAuction;
   const anchors = getCalendarAnchors(season?.season_number ?? 1);
   const isRetentionDay =
     season?.current_day === anchors.RETENTION_DAY && !season?.retention_submitted;

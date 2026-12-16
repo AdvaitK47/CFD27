@@ -427,11 +427,23 @@ function createSchema(db) {
       club TEXT NOT NULL,
       region TEXT NOT NULL,
       target_role TEXT NOT NULL,
+      mission_type TEXT NOT NULL DEFAULT 'YOUTH',
       start_day INTEGER NOT NULL,
       start_date TEXT NOT NULL,
       return_day INTEGER NOT NULL,
       return_date TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'ACTIVE'
+    );
+
+    CREATE TABLE IF NOT EXISTS scouted_auction_players (
+      player_id TEXT PRIMARY KEY,
+      assignment_id TEXT NOT NULL,
+      club_id TEXT NOT NULL,
+      scout_name TEXT NOT NULL,
+      fit_reason TEXT DEFAULT '',
+      potential_snapshot INTEGER,
+      discovered_day INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'DISCOVERED'
     );
 
     CREATE TABLE IF NOT EXISTS scout_prospects (
@@ -818,11 +830,23 @@ function migrateAndAcceptCandidate(candidate) {
       club TEXT NOT NULL,
       region TEXT NOT NULL,
       target_role TEXT NOT NULL,
+      mission_type TEXT NOT NULL DEFAULT 'YOUTH',
       start_day INTEGER NOT NULL,
       start_date TEXT NOT NULL,
       return_day INTEGER NOT NULL,
       return_date TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'ACTIVE'
+    );
+
+    CREATE TABLE IF NOT EXISTS scouted_auction_players (
+      player_id TEXT PRIMARY KEY,
+      assignment_id TEXT NOT NULL,
+      club_id TEXT NOT NULL,
+      scout_name TEXT NOT NULL,
+      fit_reason TEXT DEFAULT '',
+      potential_snapshot INTEGER,
+      discovered_day INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'DISCOVERED'
     );
 
     CREATE TABLE IF NOT EXISTS scout_prospects (
@@ -901,6 +925,16 @@ function migrateAndAcceptCandidate(candidate) {
       created_season INTEGER DEFAULT 1
     );
   `);
+
+  const saColsStmt = candidate.prepare('PRAGMA table_info(scout_assignments)');
+  const saColNames = new Set();
+  while (saColsStmt.step()) {
+    saColNames.add(String(saColsStmt.getAsObject().name));
+  }
+  saColsStmt.free();
+  if (!saColNames.has('mission_type')) {
+    candidate.run("ALTER TABLE scout_assignments ADD COLUMN mission_type TEXT NOT NULL DEFAULT 'YOUTH'");
+  }
 
   pruneExcessPlayersOnDb(candidate, 350);
   dbInstance = candidate;
@@ -1384,11 +1418,13 @@ export function loadAllStateFromDb() {
 
   let scoutAssignments = [];
   let scoutProspects = [];
+  let scoutedAuctionPlayers = [];
   try {
     scoutAssignments = queryAll(
       'SELECT * FROM scout_assignments ORDER BY start_day DESC, assignment_id DESC'
     ).map((a) => ({
       ...a,
+      mission_type: a.mission_type === 'AUCTION' ? 'AUCTION' : 'YOUTH',
       start_day: Number(a.start_day),
       return_day: Number(a.return_day),
     }));
@@ -1406,9 +1442,25 @@ export function loadAllStateFromDb() {
       potential: Number(p.potential),
       ai_interest_count: Number(p.ai_interest_count || 0),
     }));
+    scoutedAuctionPlayers = queryAll(
+      'SELECT * FROM scouted_auction_players ORDER BY discovered_day DESC, player_id ASC'
+    ).map((sp) => ({
+      player_id: String(sp.player_id),
+      assignment_id: String(sp.assignment_id),
+      club_id: String(sp.club_id),
+      scout_name: String(sp.scout_name),
+      fit_reason: String(sp.fit_reason || ''),
+      potential_snapshot:
+        sp.potential_snapshot === null || sp.potential_snapshot === undefined
+          ? null
+          : Number(sp.potential_snapshot),
+      discovered_day: Number(sp.discovered_day || 1),
+      status: sp.status === 'DISMISSED' ? 'DISMISSED' : 'DISCOVERED',
+    }));
   } catch {
     scoutAssignments = [];
     scoutProspects = [];
+    scoutedAuctionPlayers = [];
   }
 
   let seasonPlayerStats = [];
@@ -1494,6 +1546,7 @@ export function loadAllStateFromDb() {
     seasonPlayerStats,
     seasonHistory,
     auctionTargets,
+    scoutedAuctionPlayers,
   };
 }
 
@@ -1513,6 +1566,12 @@ export function upsertAuctionTargetInDb({ playerId, clubId, maxBidCr, note = '',
 
 export function removeAuctionTargetInDb(playerId) {
   executeSql('DELETE FROM auction_targets WHERE player_id = ?', [playerId]);
+}
+
+export function dismissScoutedAuctionPlayerInDb(playerId) {
+  executeSql("UPDATE scouted_auction_players SET status = 'DISMISSED' WHERE player_id = ?", [
+    playerId,
+  ]);
 }
 
 function resolveTeamCaptains(team, clubPlayers) {

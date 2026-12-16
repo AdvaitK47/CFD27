@@ -1171,6 +1171,11 @@ export async function quickFillEmptySlotsAndEnterSeason(): Promise<{
     'UPDATE season_state SET current_day = ?, current_date = ?, phase = ?, auction_completed = 1 WHERE id = 1',
     [nextDay, nextDate, getPhaseForDay(nextDay, season.season_number)]
   );
+  executeSql('DELETE FROM auction_targets');
+  executeSql('DELETE FROM scouted_auction_players');
+  executeSql(
+    "UPDATE scout_assignments SET status = 'COMPLETED' WHERE mission_type = 'AUCTION' AND status = 'ACTIVE'"
+  );
 
   executeSql(
     'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, ?, ?, ?, ?, 0, NULL)',
@@ -1394,6 +1399,11 @@ export async function finalizeLiveAuctionInDb({
     executeSql(
       'UPDATE season_state SET current_day = ?, current_date = ?, phase = ?, auction_completed = 1 WHERE id = 1',
       [nextDay, nextDate, getPhaseForDay(nextDay, seasonNum)]
+    );
+    executeSql('DELETE FROM auction_targets');
+    executeSql('DELETE FROM scouted_auction_players');
+    executeSql(
+      "UPDATE scout_assignments SET status = 'COMPLETED' WHERE mission_type = 'AUCTION' AND status = 'ACTIVE'"
     );
 
     executeSql(
@@ -2898,9 +2908,10 @@ export async function startNextSeasonInDb(): Promise<{
 
     // Preserve just-completed season stats for Mega Auction game-time willingness checks while pruning older seasons
     executeSql('DELETE FROM season_player_stats WHERE season_number < ?', [currentSeasonNum]);
-    // Clear all previous-season inbox messages, auction strategy targets, and stale offers at every season rollover
+    // Clear all previous-season inbox messages, auction strategy targets, existing scout discoveries, and stale offers at every season rollover
     executeSql('DELETE FROM inbox_messages');
     executeSql('DELETE FROM auction_targets');
+    executeSql('DELETE FROM scouted_auction_players');
     executeSql(
       "UPDATE transfer_offers SET status = 'expired', snoozed = 0 WHERE status IN ('pending', 'countered')"
     );
@@ -2938,9 +2949,10 @@ export async function startNextSeasonInDb(): Promise<{
       } else {
         const retMs = Date.parse(`${sa.return_date}T00:00:00Z`);
         const remDays = Math.max(2, Math.round((retMs - nextSeasonStartMs) / 86400000) + 1);
+        const dur = sa.mission_type === 'AUCTION' ? 20 : 90;
         executeSql(
           'UPDATE scout_assignments SET start_day = ?, return_day = ? WHERE assignment_id = ?',
-          [remDays - 90, remDays, sa.assignment_id]
+          [remDays - dur, remDays, sa.assignment_id]
         );
       }
     }
