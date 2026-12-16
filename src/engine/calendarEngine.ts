@@ -41,6 +41,7 @@ import {
   pickAiMegaRetentions,
 } from './retentionEngine';
 import {
+  expireStaleScoutReportsForSeasonEndInDb,
   processCompletedScoutAssignmentsForDay,
   progressAcademyProspectsInDb,
 } from './scoutingEngine';
@@ -2904,6 +2905,9 @@ export async function startNextSeasonInDb(): Promise<{
       ]);
     }
 
+    // Expire prior-season UNREVIEWED scout reports before Nov 1 reports arrive
+    const expiredScoutSummary = expireStaleScoutReportsForSeasonEndInDb();
+
     // Carry over active 90-day Youth Scout assignments across the May 15 -> Nov 1 jump
     const activeScouts = loadAllStateFromDb().scoutAssignments.filter(
       (a) => a.status === 'ACTIVE'
@@ -2929,6 +2933,42 @@ export async function startNextSeasonInDb(): Promise<{
     });
 
     const academyProg = progressAcademyProspectsInDb({ teams, coaches });
+
+    if (
+      expiredScoutSummary.autoRegistered.length > 0 ||
+      expiredScoutSummary.vanishedCount > 0
+    ) {
+      executeSql(
+        'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, 1, ?, ?, ?, 0, NULL)',
+        [
+          `scout-expiry-s${nextSeason}-${Date.now()}`,
+          `Scout Report Cleared (${expiredScoutSummary.autoRegistered.length} Entered Auction, ${expiredScoutSummary.vanishedCount} Expired)`,
+          `Unreviewed scout reports from Season ${currentSeasonNum} have closed:\n• ${
+            expiredScoutSummary.autoRegistered.length > 0
+              ? `Scouted by rivals (80+ POT) & registered for Auction: ${expiredScoutSummary.autoRegistered
+                  .map((p) => `${p.name} (${p.overall} OVR / ${p.potential} POT)`)
+                  .join(', ')}.`
+              : 'No unreviewed prospects met rival-interest & 80+ potential thresholds for automatic Auction entry.'
+          }\n• ${expiredScoutSummary.vanishedCount} low-potential or untracked prospects vanished from your scout list.`,
+          'SCOUT_REPORT',
+        ]
+      );
+    }
+
+    for (let gi = 0; gi < academyProg.graduatedToAuction.length; gi++) {
+      const grad = academyProg.graduatedToAuction[gi];
+      executeSql(
+        'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, 1, ?, ?, ?, 0, NULL)',
+        [
+          `aca-grad-s${nextSeason}-${gi}-${Date.now()}`,
+          `Academy Notice: ${grad.name} (${grad.overall} OVR) Registers for Auction`,
+          `Boss,\n\nI've reached ${grad.overall} OVR in your Youth Academy, and I feel ready to test myself against the best. I no longer want to remain in the Youth Academy and have registered myself for the upcoming Player Auction (₹${grad.basePriceCr.toFixed(
+            2
+          )} Cr base price).\n\nHope to see ${userTeam.short_code} bid for me on Auction Day!\n\n— ${grad.name}`,
+          'SCOUT_REPORT',
+        ]
+      );
+    }
 
     if (retiredEntries.length > 0) {
       const retLines = [

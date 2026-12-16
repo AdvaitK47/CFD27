@@ -4,11 +4,9 @@ import {
   loadAllStateFromDb,
   pruneExcessAuctionPoolPlayersInDb,
   queryOne,
-  recomputeAndSaveTeamCountsInDb,
 } from '../db/database';
 import { getScoutAssignmentCost, isScoutRole } from './financeEngine';
 import { formatRoleTags, hasRoleTag, parseRoleTags } from './roleTags';
-import { findNearestAvailableJerseyNumber } from './squadEngine';
 import type {
   Coach,
   PlayerRole,
@@ -579,7 +577,7 @@ export function processCompletedScoutAssignmentsForDay({
         `scout-rep-${a.assignment_id}-${day}`,
         day,
         `Scout Report Ready: ${scout.name} Returns from ${a.region}`,
-        `${scout.name} completed the 90-day assignment in ${a.region} (${a.target_role}).\nFound ${prospects.length} U24 prospects (${gemsCount} notable prospects, ${prospects.length - gemsCount} below standard). Review them in the Scouting tab — enroll gems in your Youth Academy as Net Practisers or sign them straight to your Senior Squad.`,
+        `${scout.name} completed the 90-day assignment in ${a.region} (${a.target_role}).\nFound ${prospects.length} U24 prospects (${gemsCount} notable prospects, ${prospects.length - gemsCount} below standard). Review them in the Scouting tab — enroll gems in your Youth Academy as Net Practisers, register prospects for the Player Auction, or discard duds before the season ends.`,
         'SCOUT_REPORT',
         JSON.stringify({ assignment_id: a.assignment_id }),
       ]
@@ -621,9 +619,10 @@ export function nominateProspectToAuctionInDb(prospectId: string): {
   const ovr = Number(row.overall);
   const pot = Number(row.potential);
   const age = Number(row.age);
-  const basePrice = ovr >= 72 ? 0.5 : 0.3;
-  const hiddenNote = age <= 19 && pot >= 86 ? 'Wonderkid' : 'Normal';
+  const basePrice = ovr >= 80 ? 1.0 : ovr >= 72 ? 0.5 : 0.3;
+  const hiddenNote = age <= 20 && pot >= 86 ? 'Wonderkid' : 'Normal';
   const jerseyNum = 1 + Math.floor(Math.random() * 98);
+  const isCapped = Number(row.is_overseas) || ovr >= 80 ? 1 : 0;
 
   executeSql(
     `INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -668,7 +667,7 @@ export function nominateProspectToAuctionInDb(prospectId: string): {
       0,
       0,
       1,
-      Number(row.is_overseas) ? 1 : 0,
+      isCapped,
       0,
       0,
     ]
@@ -686,7 +685,7 @@ export function nominateProspectToAuctionInDb(prospectId: string): {
     : 'upcoming Auction Pool';
   return {
     ok: true,
-    message: `${row.name} (OVR ${ovr}, Age ${age}) added to ${poolTargetText} at ₹${basePrice.toFixed(
+    message: `${row.name} (OVR ${ovr}, Age ${age}) registered for the ${poolTargetText} at ₹${basePrice.toFixed(
       2
     )} Cr base price.${
       aiInterest >= 2 ? ` (${aiInterest} rival scouts also tracking)` : ''
@@ -718,7 +717,7 @@ export function keepProspectInAcademyInDb(prospectId: string): {
   if (currentAcademy.length >= cap) {
     return {
       ok: false,
-      message: `Youth Academy Net Practisers full (${currentAcademy.length}/${cap} at Academy Level ${userTeam.youth_academy_lvl}). Upgrade Youth Academy or promote/release a net player first.`,
+      message: `Youth Academy Net Practisers full (${currentAcademy.length}/${cap} at Academy Level ${userTeam.youth_academy_lvl}). Upgrade Youth Academy or register/release a net player first.`,
     };
   }
 
@@ -731,125 +730,43 @@ export function keepProspectInAcademyInDb(prospectId: string): {
   };
 }
 
-export function promoteAcademyProspectInDb(prospectId: string): {
-  ok: boolean;
-  message: string;
+/**
+ * Clears all lingering UNREVIEWED scout-report prospects at season end so players cannot sit
+ * in the Scout Report for more than one season:
+ * - If rival clubs scouted them (ai_interest_count >= 1) AND they have strong potential (80+),
+ *   they are automatically registered for the upcoming Player Auction.
+ * - Bad/low-potential or untracked prospects vanish cleanly.
+ */
+export function expireStaleScoutReportsForSeasonEndInDb(): {
+  autoRegistered: { name: string; overall: number; potential: number }[];
+  vanishedCount: number;
 } {
-  const state = loadAllStateFromDb();
-  const userTeam = state.teams.find((t) => t.team_id === state.manager.club_id);
-  if (!userTeam) return { ok: false, message: 'Club not found.' };
+  const { scoutProspects } = loadAllStateFromDb();
+  const unreviewed = scoutProspects.filter((p) => p.status === 'UNREVIEWED');
+  const autoRegistered: { name: string; overall: number; potential: number }[] = [];
+  let vanishedCount = 0;
 
-  const row = queryOne<Record<string, unknown>>(
-    'SELECT * FROM scout_prospects WHERE prospect_id = ?',
-    [prospectId]
-  );
-  if (!row || row.club !== userTeam.team_name) {
-    return { ok: false, message: 'Scouted prospect not found.' };
-  }
-  if (row.status !== 'UNREVIEWED' && row.status !== 'IN_ACADEMY') {
-    return {
-      ok: false,
-      message: `${row.name} is no longer available to sign (${row.status}).`,
-    };
-  }
-
-  const rookieSalary = 0.3;
-  if (userTeam.current_squad_size >= userTeam.max_squad_size) {
-    return {
-      ok: false,
-      message: `Senior squad is full (${userTeam.current_squad_size}/${userTeam.max_squad_size}). Release or trade a player first.`,
-    };
-  }
-  const isOS = Number(row.is_overseas) === 1;
-  if (isOS && userTeam.overseas_players >= userTeam.max_overseas) {
-    return {
-      ok: false,
-      message: `Overseas limit reached (${userTeam.overseas_players}/${userTeam.max_overseas}). Cannot promote overseas net player right now.`,
-    };
-  }
-  if (userTeam.remaining_purse_cr < rookieSalary) {
-    return {
-      ok: false,
-      message: `Need ₹${rookieSalary.toFixed(2)} Cr Purse to sign rookie contract (available ₹${userTeam.remaining_purse_cr.toFixed(2)} Cr).`,
-    };
+  for (const pr of unreviewed) {
+    const hasRivalInterest = Number(pr.ai_interest_count || 0) >= 1;
+    const hasStrongPotential = Number(pr.potential || 0) >= 80;
+    if (hasRivalInterest && hasStrongPotential) {
+      const res = nominateProspectToAuctionInDb(pr.prospect_id);
+      if (res.ok) {
+        autoRegistered.push({
+          name: pr.name,
+          overall: pr.overall,
+          potential: pr.potential,
+        });
+        continue;
+      }
+    }
+    executeSql("UPDATE scout_prospects SET status = 'DISCARDED' WHERE prospect_id = ?", [
+      pr.prospect_id,
+    ]);
+    vanishedCount++;
   }
 
-  const clubSquad = state.players.filter((p) => p.club === userTeam.team_name);
-  const takenNumbers = new Set(clubSquad.map((p) => Number(p.jersey_number ?? 0)));
-  const jerseyNum = findNearestAvailableJerseyNumber(
-    1 + Math.floor(Math.random() * 98),
-    takenNumbers
-  );
-  const ovr = Number(row.overall);
-  const pot = Number(row.potential);
-  const age = Number(row.age);
-  const hiddenNote = age <= 20 && pot >= 86 ? 'Wonderkid' : 'Normal';
-  const newPlayerId = `ACA-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
-  const seasonNum = Number(state.season?.season_number ?? 1);
-
-  executeSql(
-    `INSERT INTO players VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    [
-      newPlayerId,
-      row.name,
-      row.role,
-      row.sub_role,
-      row.archetype,
-      row.nationality,
-      Number(row.is_overseas),
-      age,
-      userTeam.team_name,
-      ovr,
-      Number(row.bat),
-      Number(row.bowl),
-      Number(row.field),
-      Number(row.aggression),
-      pot,
-      row.attribute,
-      row.special_attribute,
-      'High',
-      82,
-      7.4,
-      64,
-      rookieSalary,
-      rookieSalary,
-      3,
-      'Fit',
-      hiddenNote,
-      0.85,
-      0,
-      0,
-      0,
-      1,
-      0,
-      99,
-      jerseyNum,
-      0,
-      1,
-      seasonNum,
-      0,
-      0,
-      1,
-      Number(row.is_overseas) ? 1 : 0,
-      0,
-      0,
-    ]
-  );
-
-  const nextPurse = Number((userTeam.remaining_purse_cr - rookieSalary).toFixed(2));
-  executeSql('UPDATE teams SET remaining_purse_cr = ? WHERE team_id = ?', [
-    nextPurse,
-    userTeam.team_id,
-  ]);
-  recomputeAndSaveTeamCountsInDb(userTeam.team_name);
-  executeSql("UPDATE scout_prospects SET status = 'PROMOTED' WHERE prospect_id = ?", [
-    prospectId,
-  ]);
-
-  return {
-    ok: true,
-    message: `Promoted Academy graduate ${row.name} (${ovr} OVR, #${jerseyNum}) to ${userTeam.short_code} Senior Squad on a ₹${rookieSalary.toFixed(2)} Cr contract!`,
-  };
+  return { autoRegistered, vanishedCount };
 }
 
 export function progressAcademyProspectsInDb({
@@ -860,14 +777,21 @@ export function progressAcademyProspectsInDb({
   teams: Team[];
   coaches: Coach[];
   rng?: () => number;
-}): { grownCount: number; names: string[] } {
+}): {
+  grownCount: number;
+  names: string[];
+  graduatedToAuction: { name: string; overall: number; basePriceCr: number }[];
+} {
   const { scoutProspects } = loadAllStateFromDb();
   const academyList = scoutProspects.filter((p) => p.status === 'IN_ACADEMY');
-  if (academyList.length === 0) return { grownCount: 0, names: [] };
+  if (academyList.length === 0) {
+    return { grownCount: 0, names: [], graduatedToAuction: [] };
+  }
 
   const teamByName = new Map(teams.map((t) => [t.team_name, t]));
   let grownCount = 0;
   const names: string[] = [];
+  const graduatedToAuction: { name: string; overall: number; basePriceCr: number }[] = [];
 
   for (const pr of academyList) {
     const team = teamByName.get(pr.club);
@@ -924,9 +848,20 @@ export function progressAcademyProspectsInDb({
       'UPDATE scout_prospects SET age = ?, overall = ?, bat = ?, bowl = ?, field = ?, scout_verdict = ? WHERE prospect_id = ?',
       [nextAge, nextOvr, nextBat, nextBowl, nextField, nextVerdict, pr.prospect_id]
     );
+
+    if (nextOvr >= 80) {
+      const regRes = nominateProspectToAuctionInDb(pr.prospect_id);
+      if (regRes.ok) {
+        graduatedToAuction.push({
+          name: pr.name,
+          overall: nextOvr,
+          basePriceCr: nextOvr >= 80 ? 1.0 : 0.5,
+        });
+      }
+    }
   }
 
-  return { grownCount, names };
+  return { grownCount, names, graduatedToAuction };
 }
 
 export function discardScoutProspectInDb(prospectId: string): {

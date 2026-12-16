@@ -72,7 +72,6 @@ import {
   dispatchScoutAssignmentInDb,
   keepProspectInAcademyInDb,
   nominateProspectToAuctionInDb,
-  promoteAcademyProspectInDb,
 } from '../engine/scoutingEngine';
 import {
   evaluateTradeOffer,
@@ -258,7 +257,6 @@ interface GameContextValue {
   }) => Promise<ActionResult>;
   nominateProspectToAuction: (prospectId: string) => Promise<ActionResult>;
   keepProspectInAcademy: (prospectId: string) => Promise<ActionResult>;
-  promoteAcademyProspect: (prospectId: string) => Promise<ActionResult>;
   discardScoutProspect: (prospectId: string) => Promise<ActionResult>;
   hireStaff: (candidateStaffId: string, replacingStaffId?: string) => Promise<ActionResult>;
   fireStaff: (staffId: string) => Promise<ActionResult>;
@@ -1875,18 +1873,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [refreshFromDb]
   );
 
-  const promoteAcademyProspect = useCallback(
-    async (prospectId: string): Promise<ActionResult> => {
-      const res = promoteAcademyProspectInDb(prospectId);
-      if (res.ok) {
-        await persistDb();
-        refreshFromDb();
-      }
-      return res;
-    },
-    [refreshFromDb]
-  );
-
   const discardScoutProspect = useCallback(
     async (prospectId: string): Promise<ActionResult> => {
       const res = discardScoutProspectInDb(prospectId);
@@ -2090,7 +2076,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dispatchScoutAssignment,
       nominateProspectToAuction,
       keepProspectInAcademy,
-      promoteAcademyProspect,
       discardScoutProspect,
       hireStaff,
       fireStaff,
@@ -2172,7 +2157,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     dispatchScoutAssignment,
     nominateProspectToAuction,
     keepProspectInAcademy,
-    promoteAcademyProspect,
     discardScoutProspect,
     hireStaff,
     fireStaff,

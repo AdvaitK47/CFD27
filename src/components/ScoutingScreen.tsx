@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Compass,
   Eye,
+  Gavel,
   Globe2,
   GraduationCap,
   MapPin,
@@ -9,7 +10,6 @@ import {
   Send,
   Star,
   Trash2,
-  UserPlus,
 } from 'lucide-react';
 import {
   getMaxScoutsForTeam,
@@ -51,7 +51,7 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
     isInspectingOtherTeam,
     dispatchScoutAssignment,
     keepProspectInAcademy,
-    promoteAcademyProspect,
+    nominateProspectToAuction,
     discardScoutProspect,
   } = useGame();
 
@@ -462,7 +462,7 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                 ))}
               </div>
               <span className="text-[11px] text-slate-400">
-                Sign top prospects straight to your Senior Team (₹0.30 Cr), enroll them in your Youth Academy as Net Practisers to grow, or discard duds.
+                Enroll promising teens in your Youth Academy as Net Practisers, register prospects for the Player Auction, or discard duds. Unreviewed reports clear at season end.
               </span>
             </div>
 
@@ -556,13 +556,13 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                         <button
                           type="button"
                           onClick={async () => {
-                            const res = await promoteAcademyProspect(pr.prospect_id);
+                            const res = await nominateProspectToAuction(pr.prospect_id);
                             flash(res.ok, res.message ?? '');
                           }}
                           className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white uppercase transition hover:bg-emerald-500"
                         >
-                          <UserPlus className="h-3.5 w-3.5" />
-                          Add to Senior Team (₹0.30 Cr)
+                          <Gavel className="h-3.5 w-3.5" />
+                          Register for Auction
                         </button>
                         <button
                           type="button"
@@ -594,7 +594,7 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                   Youth Academy Net Practisers ({academyProspects.length}/{academyCapacity} Slots)
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-300">
-                  Retained net practisers grow (+2 to +5 OVR/yr) every offseason toward their potential and give your young senior players a net-sparring boost. Upgrade Youth Academy to expand capacity (3–8 slots).
+                  Retained net practisers grow (+2 to +5 OVR/yr) every offseason toward their potential and give your young senior players a net-sparring boost. Once a prospect reaches 80 OVR, they graduate and register for the Player Auction automatically.
                 </p>
               </div>
               {onOpenFacilities && (
@@ -675,13 +675,13 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                         <button
                           type="button"
                           onClick={async () => {
-                            const res = await promoteAcademyProspect(pr.prospect_id);
+                            const res = await nominateProspectToAuction(pr.prospect_id);
                             flash(res.ok, res.message ?? '');
                           }}
                           className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white uppercase transition hover:bg-emerald-500"
                         >
-                          <UserPlus className="h-3.5 w-3.5" />
-                          Promote to Senior Team (₹0.30 Cr)
+                          <Gavel className="h-3.5 w-3.5" />
+                          Register for Auction
                         </button>
                         <button
                           type="button"
