@@ -56,7 +56,7 @@ export function getScoutAssignmentCost(
   missionType: 'YOUTH' | 'AUCTION' = 'YOUTH'
 ): number {
   if (missionType === 'AUCTION') {
-    return region === 'India' ? 0.75 : 1.25;
+    return 1.0;
   }
   return region === 'India' ? 1.5 : 2.75;
 }

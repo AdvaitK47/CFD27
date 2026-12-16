@@ -23,8 +23,6 @@ import {
 import {
   analyzeAuctionTeamNeeds,
   AUCTION_SCOUT_DURATION_DAYS,
-  AUCTION_SCOUT_PROFILES,
-  AUCTION_SCOUT_REGIONS,
   getYouthAcademyCapacity,
   getYouthRunwayLabel,
   INDIA_REGIONS,
@@ -309,28 +307,21 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                     ? 'YOUTH'
                     : missionTypeByScout[scout.staff_id] ?? 'AUCTION';
                   const isAuctionMission = defaultMission === 'AUCTION';
-                  const regionOptions = isAuctionMission
-                    ? AUCTION_SCOUT_REGIONS
-                    : [...INDIA_REGIONS, ...OVERSEAS_COUNTRIES];
-                  const profileOptions = isAuctionMission
-                    ? AUCTION_SCOUT_PROFILES
-                    : TARGET_SCOUT_PROFILES;
+                  const regionOptions = [...INDIA_REGIONS, ...OVERSEAS_COUNTRIES];
 
                   const rawRegion = regionByScout[scout.staff_id];
-                  const selectedRegion =
-                    rawRegion && (regionOptions as readonly string[]).includes(rawRegion)
+                  const selectedRegion = isAuctionMission
+                    ? 'Full Auction Pool'
+                    : rawRegion && (regionOptions as readonly string[]).includes(rawRegion)
                       ? rawRegion
-                      : isAuctionMission
-                        ? 'Any Region'
-                        : 'India';
+                      : 'India';
 
                   const rawProfile = profileByScout[scout.staff_id];
-                  const selectedProfile =
-                    rawProfile && (profileOptions as readonly string[]).includes(rawProfile)
+                  const selectedProfile = isAuctionMission
+                    ? 'Team Needs & Gems'
+                    : rawProfile && (TARGET_SCOUT_PROFILES as readonly string[]).includes(rawProfile)
                       ? rawProfile
-                      : isAuctionMission
-                        ? 'Team Needs (Auto)'
-                        : TARGET_SCOUT_PROFILES[0];
+                      : TARGET_SCOUT_PROFILES[0];
 
                   const activeDuration =
                     activeAssign?.mission_type === 'AUCTION'
@@ -489,55 +480,62 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
                               )}
                             </div>
 
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                              <div>
-                                <label className="mb-1 block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
-                                  Destination
-                                </label>
-                                <select
-                                  value={selectedRegion}
-                                  onChange={(e) =>
-                                    setRegionByScout((prev) => ({
-                                      ...prev,
-                                      [scout.staff_id]: e.target.value,
-                                    }))
-                                  }
-                                  className="w-full rounded border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400"
-                                >
-                                  {regionOptions.map((r) => (
-                                    <option key={r} value={r}>
-                                      {OVERSEAS_COUNTRIES.includes(
-                                        r as (typeof OVERSEAS_COUNTRIES)[number]
-                                      )
-                                        ? `${r} (OS)`
-                                        : r}
-                                    </option>
-                                  ))}
-                                </select>
+                            {isAuctionMission ? (
+                              <div className="rounded border border-cyan-500/30 bg-cyan-950/30 px-3 py-2 text-[11px] text-cyan-100">
+                                Automatically scouts across the full <strong className="text-white">Auction Pool</strong> (OS &amp; Domestic, Capped &amp; Uncapped, Youngsters &amp; Team Fits) — up to 15 targets scaled by Judgement ({scout.quality_num}/5) &amp; Experience ({scout.experience_num}/5).
                               </div>
+                            ) : (
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                  <label className="mb-1 block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
+                                    Destination Country
+                                  </label>
+                                  <select
+                                    value={selectedRegion}
+                                    onChange={(e) =>
+                                      setRegionByScout((prev) => ({
+                                        ...prev,
+                                        [scout.staff_id]: e.target.value,
+                                      }))
+                                    }
+                                    className="w-full rounded border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400"
+                                  >
+                                    {INDIA_REGIONS.map((r) => (
+                                      <option key={r} value={r}>
+                                        {r}
+                                      </option>
+                                    ))}
+                                    {OVERSEAS_COUNTRIES.map((c) => (
+                                      <option key={c} value={c}>
+                                        {c} (OS)
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
 
-                              <div>
-                                <label className="mb-1 block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
-                                  Player Role Requested
-                                </label>
-                                <select
-                                  value={selectedProfile}
-                                  onChange={(e) =>
-                                    setProfileByScout((prev) => ({
-                                      ...prev,
-                                      [scout.staff_id]: e.target.value,
-                                    }))
-                                  }
-                                  className="w-full rounded border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400"
-                                >
-                                  {profileOptions.map((p) => (
-                                    <option key={p} value={p}>
-                                      {p}
-                                    </option>
-                                  ))}
-                                </select>
+                                <div>
+                                  <label className="mb-1 block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
+                                    Player Role Requested
+                                  </label>
+                                  <select
+                                    value={selectedProfile}
+                                    onChange={(e) =>
+                                      setProfileByScout((prev) => ({
+                                        ...prev,
+                                        [scout.staff_id]: e.target.value,
+                                      }))
+                                    }
+                                    className="w-full rounded border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-emerald-400"
+                                  >
+                                    {TARGET_SCOUT_PROFILES.map((p) => (
+                                      <option key={p} value={p}>
+                                        {p}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
                               </div>
-                            </div>
+                            )}
 
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                               {(() => {

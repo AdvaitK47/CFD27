@@ -41,26 +41,6 @@ export const OVERSEAS_COUNTRIES = [
 
 export const ALL_SCOUT_REGIONS = [...INDIA_REGIONS, ...OVERSEAS_COUNTRIES] as const;
 
-export const AUCTION_SCOUT_REGIONS = [
-  'Any Region',
-  'India',
-  'Overseas',
-  ...OVERSEAS_COUNTRIES,
-] as const;
-
-export const AUCTION_SCOUT_PROFILES = [
-  'Team Needs (Auto)',
-  'Powerplay Attacker',
-  'Anchor',
-  'Finisher',
-  'Wicketkeeper',
-  'Medium Pacer',
-  'Fast Bowler',
-  'Off Spinner',
-  'Leg Spinner',
-  'All Rounder',
-] as const;
-
 export const TARGET_SCOUT_PROFILES = [
   'Powerplay Attacker',
   'Anchor',
@@ -511,7 +491,6 @@ export function analyzeAuctionTeamNeeds(
 }
 
 export function findExistingAuctionScoutTargets({
-  assignment,
   scout,
   userTeam,
   userSquad,
@@ -520,7 +499,7 @@ export function findExistingAuctionScoutTargets({
   analyticsLvl,
   rng = Math.random,
 }: {
-  assignment: Pick<ScoutAssignment, 'region' | 'target_role'>;
+  assignment?: Pick<ScoutAssignment, 'region' | 'target_role'>;
   scout: Pick<Coach, 'quality_num' | 'experience_num'>;
   userTeam: Team;
   userSquad: Player[];
@@ -536,116 +515,165 @@ export function findExistingAuctionScoutTargets({
       !p.is_retired &&
       !alreadyDiscoveredIds.has(p.player_id)
   );
+  if (candidates.length === 0) return [];
 
-  const regionFiltered = candidates.filter((p) => {
-    if (assignment.region === 'Any Region') return true;
-    if (assignment.region === 'India') return !p.is_overseas;
-    if (assignment.region === 'Overseas') return p.is_overseas;
-    return p.nationality === assignment.region;
-  });
+  const qual = clamp(Number(scout.quality_num || 3), 1, 5);
+  const exp = clamp(Number(scout.experience_num || 3), 1, 5);
+  const combinedSkill = qual + exp; // 2..10
 
-  const roleFiltered = regionFiltered.filter((p) => {
-    if (!assignment.target_role || assignment.target_role === 'Team Needs (Auto)') return true;
-    return hasRoleTag(p, assignment.target_role);
-  });
-
-  const workingPool =
-    roleFiltered.length >= 3
-      ? roleFiltered
-      : regionFiltered.length >= 3
-        ? regionFiltered
-        : candidates;
-
-  const qualityFactor = Math.max(1, Math.min(5, Number(scout.quality_num || 3)));
-  const targetCount = clamp(
-    4 + Math.floor(qualityFactor * 0.6) + (analyticsLvl >= 4 ? 1 : 0),
-    4,
-    8
+  // Max 15 players per report; scaled directly by Scout's Judgement + Experience (+1 at high Analytics)
+  const desiredCount = clamp(
+    6 + Math.round((combinedSkill - 2) * 0.9) + (analyticsLvl >= 4 ? 1 : 0),
+    6,
+    15
   );
+  const targetCount = Math.min(15, candidates.length, desiredCount);
 
-  const scored = workingPool.map((p) => {
+  // At least 60% must be strong OVR / high-potential players; better scouts hit even higher
+  const strongShare = clamp(0.62 + (qual - 1) * 0.045 + (exp - 1) * 0.025, 0.6, 0.88);
+  const minStrongNeeded = Math.min(targetCount, Math.ceil(targetCount * strongShare));
+
+  const isStrongOvrOrPot = (p: Player): boolean => {
     const ovr = Number(p.overall || 70);
     const pot = Number(p.potential ?? ovr);
-    let score = ovr * 2.2;
-    if (ovr >= 80) score += 16;
-    else if (ovr >= 76) score += 9;
-    else if (ovr < 70) score -= 18;
+    return ovr >= 76 || (p.age <= 24 && pot >= 80) || (ovr >= 73 && pot >= 79);
+  };
 
-    if (p.age <= 24 && pot >= 82) {
-      score += (pot - 78) * 1.6;
+  const evalEntry = (p: Player) => {
+    const ovr = Number(p.overall || 70);
+    const pot = Number(p.potential ?? ovr);
+    const isYoung = p.age <= 23;
+    const isCapped = Boolean(p.is_capped);
+
+    // Judgement drives OVR/potential recognition; Experience drives team-need spotting & sleeper detection
+    let score = ovr * (1.8 + qual * 0.14);
+    if (ovr >= 82) score += 16 + qual * 2;
+    else if (ovr >= 76) score += 9 + qual;
+    else if (ovr < 68) score -= 22;
+
+    if (isYoung && pot >= 80) {
+      score += (pot - 76) * (1.2 + qual * 0.25);
     }
 
     const needMatches: string[] = [];
+    const needBonus = 11 + exp * 2.2;
     if (needs.needWK && (p.role === 'Wicketkeeper' || hasRoleTag(p, 'Wicketkeeper'))) {
-      score += 18;
+      score += needBonus + 3;
       needMatches.push('Wicketkeeper Cover');
     }
     if (needs.needOpener && hasRoleTag(p, 'Powerplay Attacker')) {
-      score += 15;
+      score += needBonus;
       needMatches.push('Powerplay Attacker');
     }
     if (needs.needFinisher && hasRoleTag(p, 'Finisher')) {
-      score += 15;
+      score += needBonus;
       needMatches.push('Finisher Depth');
     }
     if (
       needs.needPace &&
       (hasRoleTag(p, 'Fast Bowler') || hasRoleTag(p, 'Medium Pacer'))
     ) {
-      score += 15;
+      score += needBonus;
       needMatches.push('Pace Attack');
     }
     if (
       needs.needSpin &&
       (hasRoleTag(p, 'Off Spinner') || hasRoleTag(p, 'Leg Spinner'))
     ) {
-      score += 14;
+      score += needBonus;
       needMatches.push('Spin Option');
     }
     if (needs.needAllRounder && p.role === 'All-Rounder') {
-      score += 13;
+      score += needBonus - 1;
       needMatches.push('All-Rounder Balance');
     }
     if (needs.needAnchor && hasRoleTag(p, 'Anchor')) {
-      score += 11;
+      score += needBonus - 2;
       needMatches.push('Middle-Order Anchor');
     }
 
-    if (
-      assignment.target_role &&
-      assignment.target_role !== 'Team Needs (Auto)' &&
-      hasRoleTag(p, assignment.target_role)
-    ) {
-      score += 20;
+    if (p.is_overseas && needs.openOsSlots <= 0) {
+      score -= 14;
     }
 
-    // Penalize overseas players if user has 0 OS slots unless user explicitly asked for Overseas
-    if (
-      p.is_overseas &&
-      needs.openOsSlots <= 0 &&
-      assignment.region !== 'Overseas'
-    ) {
-      score -= 22;
-    }
-
-    score += (rng() - 0.5) * (7 - qualityFactor);
+    const noiseSpan = Math.max(2, 13 - combinedSkill);
+    score += (rng() - 0.5) * noiseSpan;
 
     let fitReason = '';
     if (needMatches.length > 0) {
-      fitReason = `Team Need: ${needMatches[0]}`;
+      fitReason = `Team Fit: ${needMatches[0]}`;
     } else if (ovr >= 82) {
-      fitReason = `Marquee OVR Fit (${ovr})`;
-    } else if (p.age <= 24 && pot >= 83) {
-      fitReason = `High-Ceiling Youth (${p.age}y)`;
+      fitReason = `High-Rated Star (${ovr})`;
+    } else if (isYoung && pot >= 82) {
+      fitReason = `Young Prospect (${p.age}y)`;
+    } else if (!isCapped && ovr >= 72) {
+      fitReason = `Uncapped Gem`;
     } else {
-      fitReason = `Squad Depth Fit (${p.role})`;
+      fitReason = `${p.is_overseas ? 'OS' : 'Domestic'} ${p.role} Depth`;
     }
 
-    return { player: p, fitReason, score };
-  });
+    return {
+      player: p,
+      fitReason,
+      score,
+      strong: isStrongOvrOrPot(p),
+      isYoung,
+      isCapped,
+    };
+  };
 
-  scored.sort((a, b) => b.score - a.score || b.player.overall - a.player.overall);
-  return scored.slice(0, targetCount);
+  const evaluated = candidates
+    .map(evalEntry)
+    .sort((a, b) => b.score - a.score || b.player.overall - a.player.overall);
+
+  const selected: typeof evaluated = [];
+  const pickedIds = new Set<string>();
+
+  const takeFrom = (predicate: (e: (typeof evaluated)[number]) => boolean, maxToTake = 1) => {
+    let taken = 0;
+    for (const item of evaluated) {
+      if (selected.length >= targetCount || taken >= maxToTake) break;
+      if (pickedIds.has(item.player.player_id)) continue;
+      if (predicate(item)) {
+        selected.push(item);
+        pickedIds.add(item.player.player_id);
+        taken++;
+      }
+    }
+  };
+
+  // Seed diverse representation across Team Needs, Youngsters, OS & Domestic, Capped & Uncapped
+  takeFrom((e) => e.strong && e.fitReason.startsWith('Team Fit:'), Math.max(2, Math.floor(targetCount * 0.35)));
+  takeFrom((e) => e.strong && e.isYoung && !e.isCapped, Math.max(1, Math.floor(targetCount * 0.2)));
+  if (needs.openOsSlots > 0) {
+    takeFrom((e) => e.strong && e.player.is_overseas, Math.max(1, Math.floor(targetCount * 0.2)));
+  }
+  takeFrom((e) => e.strong && !e.player.is_overseas, Math.max(1, Math.floor(targetCount * 0.2)));
+
+  // Guarantee at least 60%+ strong OVR/potential players
+  for (const item of evaluated) {
+    const curStrong = selected.filter((s) => s.strong).length;
+    if (curStrong >= minStrongNeeded || selected.length >= targetCount) break;
+    if (!pickedIds.has(item.player.player_id) && item.strong) {
+      selected.push(item);
+      pickedIds.add(item.player.player_id);
+    }
+  }
+
+  // Ensure uncapped + youngster presence in remaining slots, then fill to targetCount (max 15)
+  takeFrom((e) => !e.isCapped && e.player.overall >= 68, 2);
+  takeFrom((e) => e.isYoung && e.player.overall >= 66, 2);
+
+  for (const item of evaluated) {
+    if (selected.length >= targetCount) break;
+    if (!pickedIds.has(item.player.player_id)) {
+      selected.push(item);
+      pickedIds.add(item.player.player_id);
+    }
+  }
+
+  selected.sort((a, b) => b.player.overall - a.player.overall || b.score - a.score);
+  return selected.map(({ player, fitReason, score }) => ({ player, fitReason, score }));
 }
 
 export function dispatchScoutAssignmentInDb({
