@@ -542,16 +542,19 @@ export function findExistingAuctionScoutTargets({
   const evalEntry = (p: Player) => {
     const ovr = Number(p.overall || 70);
     const pot = Number(p.potential ?? ovr);
-    const isYoung = p.age <= 23;
+    const isYoung = p.age <= 24;
+    const isHighPotYoungster = isYoung && pot > 82;
     const isCapped = Boolean(p.is_capped);
 
     // Judgement drives OVR/potential recognition; Experience drives team-need spotting & sleeper detection
     let score = ovr * (1.8 + qual * 0.14);
     if (ovr >= 82) score += 16 + qual * 2;
     else if (ovr >= 76) score += 9 + qual;
-    else if (ovr < 68) score -= 22;
+    else if (ovr < 65 && !isHighPotYoungster) score -= 22;
 
-    if (isYoung && pot >= 80) {
+    if (isHighPotYoungster) {
+      score += 20 + (pot - 82) * (2.5 + qual * 0.4);
+    } else if (isYoung && pot >= 80) {
       score += (pot - 76) * (1.2 + qual * 0.25);
     }
 
@@ -600,12 +603,14 @@ export function findExistingAuctionScoutTargets({
     score += (rng() - 0.5) * noiseSpan;
 
     let fitReason = '';
-    if (needMatches.length > 0) {
+    if (isHighPotYoungster && needMatches.length > 0) {
+      fitReason = `Team Fit + High-Pot U24 (${p.age}y)`;
+    } else if (isHighPotYoungster) {
+      fitReason = `High-Pot Youngster (${p.age}y)`;
+    } else if (needMatches.length > 0) {
       fitReason = `Team Fit: ${needMatches[0]}`;
     } else if (ovr >= 82) {
       fitReason = `High-Rated Star (${ovr})`;
-    } else if (isYoung && pot >= 82) {
-      fitReason = `Young Prospect (${p.age}y)`;
     } else if (!isCapped && ovr >= 72) {
       fitReason = `Uncapped Gem`;
     } else {
@@ -618,6 +623,7 @@ export function findExistingAuctionScoutTargets({
       score,
       strong: isStrongOvrOrPot(p),
       isYoung,
+      isHighPotYoungster,
       isCapped,
     };
   };
@@ -642,9 +648,9 @@ export function findExistingAuctionScoutTargets({
     }
   };
 
-  // Seed diverse representation across Team Needs, Youngsters, OS & Domestic, Capped & Uncapped
+  // Seed diverse representation across High-Potential Youngsters (POT > 82), Team Needs, OS & Domestic, Capped & Uncapped
+  takeFrom((e) => e.isHighPotYoungster, Math.max(2, Math.floor(targetCount * 0.25)));
   takeFrom((e) => e.strong && e.fitReason.startsWith('Team Fit:'), Math.max(2, Math.floor(targetCount * 0.35)));
-  takeFrom((e) => e.strong && e.isYoung && !e.isCapped, Math.max(1, Math.floor(targetCount * 0.2)));
   if (needs.openOsSlots > 0) {
     takeFrom((e) => e.strong && e.player.is_overseas, Math.max(1, Math.floor(targetCount * 0.2)));
   }
