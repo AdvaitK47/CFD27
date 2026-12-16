@@ -5,6 +5,7 @@ import {
   isTradeWindowOpenDay,
   loadAllStateFromDb,
 } from '../db/database.js';
+import { evaluateRetentionWillingness } from './retentionEngine';
 import { hasRoleTag } from './roleTags';
 import { computeInternalFairnessScore, computePlayerRosterProfile } from './tradeEngine';
 
@@ -74,7 +75,14 @@ export function analyzeTeamGaps(team, squad) {
  * variable release targets (2–10 cuts) across contending vs rebuilding clubs.
  * In Mega Auction seasons (Season 3, 6, ...), AI clubs retain max 6 core stars (<= 4 OS).
  */
-export function pickAiRetentionCuts(team, squad, isMegaAuction = false, allTeams = []) {
+export function pickAiRetentionCuts(
+  team,
+  squad,
+  isMegaAuction = false,
+  allTeams = [],
+  matchesPlayedById = null,
+  hasPrevSeasonStats = false
+) {
   if (isMegaAuction) {
     if (squad.length <= 6) return [];
 
@@ -133,8 +141,18 @@ export function pickAiRetentionCuts(team, squad, isMegaAuction = false, allTeams
       .map((p) => p.player_id)
   );
 
+  const unwillingSet = new Set();
+  for (const p of squad) {
+    const lastM = hasPrevSeasonStats
+      ? matchesPlayedById?.get(p.player_id) ?? 0
+      : matchesPlayedById?.get(p.player_id);
+    if (!evaluateRetentionWillingness(p, lastM).willing && !p.recently_acquired) {
+      unwillingSet.add(p.player_id);
+    }
+  }
+
   const isUntouchable = (p) => {
-    if (p.wantsToLeave) return false;
+    if (p.wantsToLeave || unwillingSet.has(p.player_id)) return false;
     const ovr = Number(p.overall || 70);
     const age = Number(p.age || 25);
     const form = Number(p.form || 7);
@@ -205,9 +223,20 @@ export function pickAiRetentionCuts(team, squad, isMegaAuction = false, allTeams
   let wkLeft = wkTotal;
   let osLeft = squad.filter((p) => p.is_overseas).length;
 
+  // Phase 0 — Release players who refuse Mini-Auction retention (morale/game-time/fan-likeness/transfer req)
+  for (const p of squad) {
+    if (!unwillingSet.has(p.player_id)) continue;
+    if (squad.length - picks.length <= 12) break;
+    if (p.role === 'Wicketkeeper' && wkLeft <= 1) continue;
+    pickedIds.add(p.player_id);
+    picks.push(p);
+    if (p.is_overseas) osLeft--;
+    if (p.role === 'Wicketkeeper') wkLeft--;
+  }
+
   // Phase A — Explicit Overseas Slot Clear-Out (free 2–4 OS slots by dropping weakest OS first)
   const osCandidates = squad
-    .filter((p) => p.is_overseas && !isUntouchable(p))
+    .filter((p) => p.is_overseas && !pickedIds.has(p.player_id) && !isUntouchable(p))
     .map((p) => {
       const ovr = Number(p.overall || 70);
       const age = Number(p.age || 25);

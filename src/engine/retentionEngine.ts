@@ -32,35 +32,38 @@ export interface RetentionWillingnessResult {
 }
 
 /**
- * Evaluates whether a player is willing to stay at the club for Mega Auction retention
+ * Evaluates whether a player is willing to stay at the club for Mini Auction retention
  * based on morale, transfer unhappiness, recent game time, and club affinity.
+ * (Not applied in Mega Auctions where clubs already reset down to max 6 stars.)
  */
 export function evaluateRetentionWillingness(
   player: Player,
   lastSeasonMatches?: number
 ): RetentionWillingnessResult {
+  if (player.recently_acquired) {
+    return { willing: true, reason: null };
+  }
   if (player.wantsToLeave) {
     return {
       willing: false,
-      reason: 'Demanded a transfer/release — insists on entering the Mega Auction.',
+      reason: 'Demanded a transfer/release — insists on entering the Mini Auction.',
     };
   }
   if (Number(player.morale) < 45) {
     return {
       willing: false,
-      reason: `Low morale (${player.morale}%) — wants a fresh start in the Mega Auction.`,
+      reason: `Low morale (${player.morale}%) — wants a fresh start in the Mini Auction.`,
     };
   }
   if (
     lastSeasonMatches !== undefined &&
     lastSeasonMatches <= 3 &&
     Number(player.overall) >= 76 &&
-    !player.recently_acquired &&
     Number(player.injuredMatchesLeft || 0) === 0
   ) {
     return {
       willing: false,
-      reason: `Unhappy with limited game time (${lastSeasonMatches} matches last season) — opts for Mega Auction.`,
+      reason: `Unhappy with limited game time (${lastSeasonMatches} matches last season) — opts for Mini Auction.`,
     };
   }
   if (
@@ -69,10 +72,52 @@ export function evaluateRetentionWillingness(
   ) {
     return {
       willing: false,
-      reason: `Low club affinity (${player.fan_likeness}% Fan Likeness) — wants to test the Mega Auction.`,
+      reason: `Low club affinity (${player.fan_likeness}% Fan Likeness) — wants to test the Mini Auction.`,
     };
   }
   return { willing: true, reason: null };
+}
+
+export interface MiniRetentionPlanEvaluation {
+  ok: boolean;
+  error: string | null;
+  unwillingIds: Set<string>;
+}
+
+/**
+ * Validates Mini Auction retention list: minimum 12 retained and cannot force-retain players
+ * who refuse to stay (due to morale, lack of game time, transfer request, or low fan likeness).
+ */
+export function evaluateMiniRetentionPlan(
+  retainedPlayers: Player[],
+  matchesPlayedById?: Map<string, number>,
+  hasPrevSeasonStats = false
+): MiniRetentionPlanEvaluation {
+  const unwillingIds = new Set<string>();
+  let firstError: string | null = null;
+
+  for (const player of retainedPlayers) {
+    const lastMatches = hasPrevSeasonStats
+      ? matchesPlayedById?.get(player.player_id) ?? 0
+      : matchesPlayedById?.get(player.player_id);
+    const w = evaluateRetentionWillingness(player, lastMatches);
+    if (!w.willing) {
+      unwillingIds.add(player.player_id);
+      if (!firstError) {
+        firstError = `${player.name}: ${w.reason}`;
+      }
+    }
+  }
+
+  if (retainedPlayers.length < 12) {
+    firstError = `Minimum 12 players must be retained on Mini Retention Deadline Day (currently ${retainedPlayers.length}).`;
+  }
+
+  return {
+    ok: firstError === null,
+    error: firstError,
+    unwillingIds,
+  };
 }
 
 export interface RetentionSlabAssignment {
@@ -98,11 +143,12 @@ export interface MegaRetentionPlanEvaluation {
 
 /**
  * Allocates official IPL Mega Auction slabs ([18, 14, 11, 18, 14] for max 5 Capped + 4 Cr for max 2 Uncapped)
- * across the user's or AI's retained players, checking limits, OVR demands, and morale refusals.
+ * across retained players, enforcing limits and OVR-based slab demands.
+ * (Willingness/game-time/morale refusals apply to Mini Auctions, not Mega Auctions where clubs keep max 6.)
  */
 export function evaluateMegaRetentionPlan(
   retainedPlayers: Player[],
-  matchesPlayedById?: Map<string, number>
+  _matchesPlayedById?: Map<string, number>
 ): MegaRetentionPlanEvaluation {
   const capped = retainedPlayers.filter((p) => isPlayerCapped(p));
   const uncapped = retainedPlayers.filter((p) => !isPlayerCapped(p));
@@ -112,14 +158,11 @@ export function evaluateMegaRetentionPlan(
   const cappedCount = capped.length;
   const uncappedCount = uncapped.length;
 
-  // Build sorted available Capped slab indices [0..cappedCount-1] from highest slab to lowest
-  // Order of official slabs: Slot 1 = 18, Slot 2 = 14, Slot 3 = 11, Slot 4 = 18, Slot 5 = 14
   const activeCappedIndices = Array.from(
     { length: Math.min(capped.length, CAPPED_RETENTION_SLABS_CR.length) },
     (_, i) => i
   ).sort((a, b) => CAPPED_RETENTION_SLABS_CR[b] - CAPPED_RETENTION_SLABS_CR[a] || a - b);
 
-  // Pair highest-OVR / highest-demand capped players with the highest available slab slots first
   const cappedSorted = [...capped].sort(
     (a, b) =>
       Number(b.overall) - Number(a.overall) ||
@@ -142,15 +185,9 @@ export function evaluateMegaRetentionPlan(
     const slabCr =
       slotIdx < CAPPED_RETENTION_SLABS_CR.length ? CAPPED_RETENTION_SLABS_CR[slotIdx] : 14;
     const demandedCr = getRequiredRetentionSlabCr(player);
-    const willingness = evaluateRetentionWillingness(
-      player,
-      matchesPlayedById?.get(player.player_id)
-    );
 
     let rejectionReason: string | null = null;
-    if (!willingness.willing) {
-      rejectionReason = willingness.reason;
-    } else if (slabCr < demandedCr) {
+    if (slabCr < demandedCr) {
       rejectionReason = `${player.overall} OVR star demands at least ₹${demandedCr} Cr — rejects ₹${slabCr} Cr Slot ${
         slotIdx + 1
       }.`;
@@ -177,14 +214,6 @@ export function evaluateMegaRetentionPlan(
     .sort((a, b) => Number(b.overall) - Number(a.overall))
     .forEach((player, idx) => {
       const slabCr = UNCAPPED_RETENTION_SLAB_CR;
-      const willingness = evaluateRetentionWillingness(
-        player,
-        matchesPlayedById?.get(player.player_id)
-      );
-      const rejectionReason = willingness.willing ? null : willingness.reason;
-      if (!firstError && rejectionReason) {
-        firstError = `${player.name}: ${rejectionReason}`;
-      }
       totalRetainedSalaryCr += slabCr;
       assignments.set(player.player_id, {
         playerId: player.player_id,
@@ -193,8 +222,8 @@ export function evaluateMegaRetentionPlan(
         slotLabel: `Uncapped #${idx + 1} (₹${slabCr} Cr)`,
         slabCr,
         demandedCr: UNCAPPED_RETENTION_SLAB_CR,
-        accepted: rejectionReason === null,
-        rejectionReason,
+        accepted: true,
+        rejectionReason: null,
       });
     });
 
@@ -344,10 +373,6 @@ export function pickAiMegaRetentions(
   const minAuctionPurseTarget = Math.max(46, cap * 0.34);
 
   const ranked = squad
-    .filter((p) => {
-      const w = evaluateRetentionWillingness(p, matchesPlayedById?.get(p.player_id));
-      return w.willing || p.recently_acquired;
-    })
     .map((p) => ({ player: p, ...scoreMegaCandidate(p) }))
     .filter(
       (item) =>

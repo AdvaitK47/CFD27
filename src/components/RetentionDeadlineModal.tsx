@@ -11,6 +11,7 @@ import { isMegaAuctionSeason } from '../engine/auctionEngine';
 import {
   CAPPED_RETENTION_SLABS_CR,
   evaluateMegaRetentionPlan,
+  evaluateMiniRetentionPlan,
   evaluateRetentionWillingness,
   getRequiredRetentionSlabCr,
   isPlayerCapped,
@@ -51,8 +52,14 @@ export const RetentionDeadlineModal: React.FC = () => {
     [players, userTeam]
   );
 
+  const seasonNum = season?.season_number ?? 1;
+  const prevSeason = Math.max(1, seasonNum - 1);
+  const prevSeasonHasStats = useMemo(
+    () => seasonNum > 1 && seasonPlayerStats.some((s) => s.season_number === prevSeason),
+    [seasonNum, prevSeason, seasonPlayerStats]
+  );
+
   const matchesPlayedById = useMemo(() => {
-    const prevSeason = Math.max(1, (season?.season_number ?? 1) - 1);
     const map = new Map<string, number>();
     for (const s of seasonPlayerStats) {
       if (s.season_number === prevSeason) {
@@ -60,19 +67,35 @@ export const RetentionDeadlineModal: React.FC = () => {
       }
     }
     return map;
-  }, [season, seasonPlayerStats]);
+  }, [prevSeason, seasonPlayerStats]);
 
-  // On Mega Auction Retention Day, default-retain a valid core (<=6 total, <=5 Capped, <=2 Uncapped, willing & slab-compliant)
+  // Initialize default retentions/releases once per season:
+  // - Mega Auction: retain valid <=6 core stars (no morale/game-time refusal checks)
+  // - Mini Auction: pre-release players refusing retention (low morale/game-time/fan-likeness/transfer req)
   React.useEffect(() => {
-    if (!retentionModalOpen || !season || !userTeam || !isMegaAuction || userSquad.length === 0) return;
+    if (!retentionModalOpen || !season || !userTeam || userSquad.length === 0) return;
     if (megaInitializedForSeason === season.season_number) return;
-    const { retainedIds } = pickAiMegaRetentions(userTeam, userSquad, matchesPlayedById);
-    for (const p of userSquad) {
-      if (p.recently_acquired) retainedIds.add(p.player_id);
+    if (isMegaAuction) {
+      const { retainedIds } = pickAiMegaRetentions(userTeam, userSquad, matchesPlayedById);
+      for (const p of userSquad) {
+        if (p.recently_acquired) retainedIds.add(p.player_id);
+      }
+      setReleaseIds(
+        new Set(userSquad.filter((p) => !retainedIds.has(p.player_id)).map((p) => p.player_id))
+      );
+    } else {
+      const autoRelease = new Set<string>();
+      for (const p of userSquad) {
+        if (p.recently_acquired) continue;
+        const lastM = prevSeasonHasStats
+          ? matchesPlayedById.get(p.player_id) ?? 0
+          : matchesPlayedById.get(p.player_id);
+        if (!evaluateRetentionWillingness(p, lastM).willing) {
+          autoRelease.add(p.player_id);
+        }
+      }
+      setReleaseIds(autoRelease);
     }
-    setReleaseIds(
-      new Set(userSquad.filter((p) => !retainedIds.has(p.player_id)).map((p) => p.player_id))
-    );
     setMegaInitializedForSeason(season.season_number);
   }, [
     retentionModalOpen,
@@ -81,6 +104,7 @@ export const RetentionDeadlineModal: React.FC = () => {
     isMegaAuction,
     userSquad,
     matchesPlayedById,
+    prevSeasonHasStats,
     megaInitializedForSeason,
   ]);
 
@@ -92,6 +116,9 @@ export const RetentionDeadlineModal: React.FC = () => {
 
   const megaPlan = isMegaAuction
     ? evaluateMegaRetentionPlan(retainedPlayers, matchesPlayedById)
+    : null;
+  const miniPlan = !isMegaAuction
+    ? evaluateMiniRetentionPlan(retainedPlayers, matchesPlayedById, prevSeasonHasStats)
     : null;
 
   const retainedSalarySum = isMegaAuction && megaPlan
@@ -113,7 +140,7 @@ export const RetentionDeadlineModal: React.FC = () => {
   const retainedOS = retainedPlayers.filter((p) => p.is_overseas).length;
   const limitViolated = isMegaAuction
     ? !(megaPlan?.ok ?? false)
-    : retainedCount < 12;
+    : !(miniPlan?.ok ?? false);
 
   const togglePlayer = (playerId: string) => {
     setErrorMsg(null);
@@ -130,7 +157,7 @@ export const RetentionDeadlineModal: React.FC = () => {
       setErrorMsg(
         isMegaAuction
           ? megaPlan?.error || 'Mega Auction retention rules or player demands violated.'
-          : 'Minimum 12 players must be retained on Retention Deadline Day.'
+          : miniPlan?.error || 'Minimum 12 players must be retained on Retention Deadline Day.'
       );
       return;
     }
@@ -262,17 +289,19 @@ export const RetentionDeadlineModal: React.FC = () => {
             {userSquad.map((p) => {
               const isReleased = releaseIds.has(p.player_id);
               const capped = isPlayerCapped(p);
-              const lastMatches = matchesPlayedById.get(p.player_id);
-              const willingness = isMegaAuction
+              const lastMatches = prevSeasonHasStats
+                ? matchesPlayedById.get(p.player_id) ?? 0
+                : matchesPlayedById.get(p.player_id);
+              const willingness = !isMegaAuction
                 ? evaluateRetentionWillingness(p, lastMatches)
                 : { willing: true, reason: null };
               const slabAssignment = isMegaAuction && !isReleased
                 ? megaPlan?.assignments.get(p.player_id)
                 : undefined;
               const requiredSlab = isMegaAuction ? getRequiredRetentionSlabCr(p) : p.current_salary_cr;
-              const hasIssue =
-                isMegaAuction &&
-                (!willingness.willing || (slabAssignment && !slabAssignment.accepted));
+              const hasIssue = isMegaAuction
+                ? Boolean(slabAssignment && !slabAssignment.accepted)
+                : !willingness.willing;
 
               return (
                 <div
@@ -344,11 +373,13 @@ export const RetentionDeadlineModal: React.FC = () => {
                         {p.fan_likeness}%
                         {isMegaAuction && capped && ` • Min Demand: ₹${requiredSlab} Cr`}
                       </div>
-                      {isMegaAuction && (!willingness.willing || (slabAssignment && !slabAssignment.accepted)) && (
+                      {(isMegaAuction
+                        ? Boolean(slabAssignment && !slabAssignment.accepted)
+                        : !willingness.willing) && (
                         <div className="mt-1 flex items-center gap-1 text-[10px] font-bold text-red-300">
                           <AlertTriangle className="h-3 w-3 shrink-0 text-red-400" />
                           <span>
-                            {slabAssignment?.rejectionReason || willingness.reason}
+                            {isMegaAuction ? slabAssignment?.rejectionReason : willingness.reason}
                           </span>
                         </div>
                       )}
@@ -434,7 +465,7 @@ export const RetentionDeadlineModal: React.FC = () => {
                 <span className="font-semibold text-red-300">
                   {isMegaAuction
                     ? megaPlan?.error || 'Mega Auction retention rules violated.'
-                    : 'Retain at least 12 players to submit.'}
+                    : miniPlan?.error || 'Retain at least 12 players to submit.'}
                 </span>
               </>
             ) : (

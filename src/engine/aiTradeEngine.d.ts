@@ -17,7 +17,14 @@ export function analyzeTeamGaps(
   scoreNeedForPlayer: (player: Player) => number;
 };
 
-export function pickAiRetentionCuts(team: Team, squad: Player[], isMegaAuction?: boolean, allTeams?: Team[]): Player[];
+export function pickAiRetentionCuts(
+  team: Team,
+  squad: Player[],
+  isMegaAuction?: boolean,
+  allTeams?: Team[],
+  matchesPlayedById?: Map<string, number> | null,
+  hasPrevSeasonStats?: boolean
+): Player[];
 
 export function pickSmartAiTradeProposalForUser(args: {
   day: number;

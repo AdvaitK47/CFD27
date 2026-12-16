@@ -38,6 +38,7 @@ import {
 } from './progressionEngine';
 import {
   evaluateMegaRetentionPlan,
+  evaluateMiniRetentionPlan,
   pickAiMegaRetentions,
 } from './retentionEngine';
 import {
@@ -419,6 +420,8 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
   const seasonNum = Number(season.season_number);
   const isMegaAuction = isMegaAuctionSeason(seasonNum);
   const prevSeason = Math.max(1, seasonNum - 1);
+  const prevSeasonHasStats =
+    seasonNum > 1 && seasonPlayerStats.some((s) => s.season_number === prevSeason);
   const matchesPlayedById = new Map<string, number>();
   for (const s of seasonPlayerStats) {
     if (s.season_number === prevSeason) {
@@ -437,10 +440,16 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
   );
   const retainedCount = retainedPlayers.length;
 
-  if (!isMegaAuction && retainedCount < 12) {
+  const userMiniPlan = !isMegaAuction
+    ? evaluateMiniRetentionPlan(retainedPlayers, matchesPlayedById, prevSeasonHasStats)
+    : null;
+
+  if (!isMegaAuction && userMiniPlan && !userMiniPlan.ok) {
     return {
       ok: false,
-      message: `Minimum 12 players must be retained (currently retaining ${retainedCount}).`,
+      message:
+        userMiniPlan.error ||
+        `Minimum 12 players must be retained (currently retaining ${retainedCount}).`,
       userReleased: [],
       headlinePlayer: null,
       headlineTeam: null,
@@ -534,7 +543,14 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
 
     if (squad.length <= 15) continue;
 
-    const candidates = pickAiRetentionCuts(team, squad, false, teams);
+    const candidates = pickAiRetentionCuts(
+      team,
+      squad,
+      false,
+      teams,
+      matchesPlayedById,
+      prevSeasonHasStats
+    );
     let cutCount = 0;
     let clubFreed = 0;
     const cutNames: string[] = [];
