@@ -600,7 +600,6 @@ export const AuctionHubScreen: React.FC = () => {
                                   <span>•</span>
                                   <span className="font-mono-num">
                                     BAT {p.bat} / BOWL {p.bowl}
-                                    {p.age <= 24 && p.potential ? ` / POT ${p.potential}` : ''}
                                   </span>
                                 </div>
                               </div>

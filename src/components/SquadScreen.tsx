@@ -266,7 +266,8 @@ export const SquadScreen: React.FC = () => {
       (canReleaseWindow || player.wantsToLeave);
     const isConfirmRel = confirmReleaseId === player.player_id;
     const isInXI = xiIdSet.has(player.player_id);
-    const showPotential = player.age <= 26 || player.isScouted;
+    const isOwnClub = !isInspectingOtherTeam;
+    const showPotential = isOwnClub && (player.age <= 26 || player.isScouted);
     const chiefScout = activeCoaches.find((c) => c.role === 'Chief Scout');
     const scoutObs = getScoutObservation(
       player,
@@ -412,7 +413,7 @@ export const SquadScreen: React.FC = () => {
               <div className="rounded bg-slate-900/75 px-1.5 py-1.5">
                 <div className="font-bold text-slate-400 uppercase">Pot</div>
                 <div className="font-mono-num text-xs font-black text-sky-300">
-                  {showPotential ? player.potential ?? 'Peak' : 'Peak'}
+                  {showPotential ? player.potential ?? 'Peak' : isOwnClub ? 'Peak' : 'Hidden'}
                 </div>
               </div>
               <div className="rounded bg-slate-900/75 px-1.5 py-1.5">

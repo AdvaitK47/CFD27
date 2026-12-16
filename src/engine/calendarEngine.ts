@@ -3021,7 +3021,7 @@ export async function startNextSeasonInDb(): Promise<{
         )} Cr${isMegaAuctionSeason(nextSeason) ? ' (MEGA AUCTION SEASON!)' : ''
         }.\nAnnual Operations Grant Credited: +₹${userOpsGrant.toFixed(
           2
-        )} Cr added for facility upgrades, scouting & staff contracts.\n\nAnnual Player Development, Aging & Retirements complete:\n• ${growthCount} players improved toward their potential.\n• ${declineCount} veterans declined.\n• ${retiredEntries.length} players retired (${userRetirements.length} from your club) — ${regensCreated.length} next-gen youth regens entered the Auction Pool.${cappedPromotions.length > 0
+        )} Cr added for facility upgrades, scouting & staff contracts.\n\nAnnual Player Development, Aging & Retirements complete:\n• ${growthCount} players improved toward their potential.\n• ${declineCount} veterans declined.\n• ${retiredEntries.length} players retired (${userRetirements.length} from your club).${cappedPromotions.length > 0
           ? `\n• International Call-Ups (${cappedPromotions.length} Uncapped → Capped): ${cappedPromotions
             .slice(0, 5)
             .map((cp) => `${cp.name} (${cp.club})`)

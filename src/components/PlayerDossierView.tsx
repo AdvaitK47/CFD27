@@ -154,6 +154,7 @@ export const PlayerDossierView: React.FC<PlayerDossierViewProps> = ({
   onBack,
 }) => {
   const {
+    userTeam,
     players,
     inbox,
     season,
@@ -189,7 +190,8 @@ export const PlayerDossierView: React.FC<PlayerDossierViewProps> = ({
   const jerseyNum = getPlayerJerseyNumber(player);
   const perfMod = getEffectivePerformanceModifier(player);
   const effectiveOvr = getEffectiveOverall(player);
-  const showPotential = player.age <= 26 || player.isScouted;
+  const isOwnClub = Boolean(userTeam && player.club === userTeam.team_name);
+  const showPotential = isOwnClub && (player.age <= 26 || player.isScouted);
   const anchors = getCalendarAnchors(season?.season_number ?? 1);
   const isRetentionDay =
     season?.current_day === anchors.RETENTION_DAY && !season?.retention_submitted;
@@ -401,7 +403,7 @@ export const PlayerDossierView: React.FC<PlayerDossierViewProps> = ({
                     player.potential ?? 'Peak'
                   ) : (
                     <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-400">
-                      <Lock className="h-2.5 w-2.5" /> Peak
+                      <Lock className="h-2.5 w-2.5" /> {isOwnClub ? 'Peak' : 'Hidden'}
                     </span>
                   )}
                 </div>

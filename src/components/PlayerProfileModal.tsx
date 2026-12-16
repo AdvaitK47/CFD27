@@ -50,6 +50,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   onClose,
 }) => {
   const {
+    userTeam,
     players,
     activeCoaches,
     activePlayingXI,
@@ -70,7 +71,8 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   const roleStyle = ROLE_STYLE[player.role];
   const perfMod = getEffectivePerformanceModifier(player);
   const effectiveOvr = getEffectiveOverall(player);
-  const showPotential = player.age <= 26 || player.isScouted;
+  const isOwnClub = Boolean(userTeam && player.club === userTeam.team_name);
+  const showPotential = isOwnClub && (player.age <= 26 || player.isScouted);
 
   const chiefScout = activeCoaches.find((c) => c.role === 'Chief Scout');
   const observation = getScoutObservation(
@@ -230,7 +232,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
                   )
                 ) : (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
-                    <Lock className="h-3 w-3" /> U26 / Scout
+                    <Lock className="h-3 w-3" /> {isOwnClub ? 'U26 / Scout' : 'Hidden'}
                   </span>
                 )}
               </div>

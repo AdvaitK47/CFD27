@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, CalendarCheck, Shield, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { Award, CalendarCheck, Shield, TrendingDown, TrendingUp } from 'lucide-react';
 import { isMegaAuctionSeason } from '../engine/auctionEngine';
 import { useGame } from '../store/GameContext';
 
@@ -18,7 +18,6 @@ export const SeasonRolloverModal: React.FC = () => {
     userRetirements,
     notableLeagueRetirements,
     totalRetirements,
-    regensCreated = [],
     cappedPromotions = [],
   } = seasonRolloverSummary;
   const isMegaNext = isMegaAuctionSeason(newSeason);
@@ -207,33 +206,6 @@ export const SeasonRolloverModal: React.FC = () => {
                   >
                     {cp.name} <span className="text-indigo-300">({cp.overall} OVR • {cp.club})</span>
                   </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {regensCreated.length > 0 && (
-            <div className="overflow-hidden rounded-md border border-emerald-500/30 bg-[#1E293B]">
-              <div className="flex items-center gap-1.5 border-b border-slate-700 bg-slate-900/75 px-3.5 py-2 text-xs font-extrabold text-emerald-300 uppercase">
-                <Sparkles className="h-3.5 w-3.5" />
-                Next-Gen Regens Added to Auction Pool ({regensCreated.length})
-              </div>
-              <div className="grid grid-cols-1 gap-1.5 p-3 text-[11px] sm:grid-cols-2">
-                {regensCreated.slice(0, 8).map((rg) => (
-                  <div
-                    key={rg.player_id}
-                    className="flex items-center justify-between rounded bg-slate-900/80 px-2.5 py-1.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-bold text-white">{rg.name}</div>
-                      <div className="truncate text-[10px] text-slate-400">
-                        {rg.age}y • {rg.archetype} • Pot {rg.potential}
-                      </div>
-                    </div>
-                    <span className="ml-2 shrink-0 rounded bg-emerald-900/70 px-1.5 py-0.5 font-mono-num text-[10px] font-black text-emerald-300">
-                      {rg.overall}
-                    </span>
-                  </div>
                 ))}
               </div>
             </div>

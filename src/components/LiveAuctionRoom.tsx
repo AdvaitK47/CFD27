@@ -1461,12 +1461,6 @@ export const LiveAuctionRoom: React.FC<{ isMinimized?: boolean }> = ({
                         {activePlayer.special_attribute}
                       </span>
                     )}
-                    {(activePlayer.age <= 24 || activePlayer.scouted_prospect) &&
-                      activePlayer.potential && (
-                        <span className="rounded border border-emerald-500/50 bg-emerald-950/60 px-2 py-0.5 font-mono-num font-extrabold text-emerald-300">
-                          POT {activePlayer.potential}
-                        </span>
-                      )}
                   </div>
 
                   {/* Auction Strategy Target Banner */}
