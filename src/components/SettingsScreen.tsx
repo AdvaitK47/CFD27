@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Database, LogOut, PlusCircle, Save, Shield, Trophy, Volume2 } from 'lucide-react';
-import { DB_VERSION } from '../db/database';
+import { Check, LogOut, PlusCircle, Save, Shield, Trophy, Volume2 } from 'lucide-react';
 import { useGame } from '../store/GameContext';
 import { AudioControls } from './AudioControls';
 import { DirectorAvatar } from './DirectorAvatar';
@@ -14,12 +13,9 @@ export const SettingsScreen: React.FC<{ onOpenFixtures: () => void }> = ({
     season,
     currentUser,
     authSession,
-    lastSavedAt,
     openDirectorSetup,
     manualSaveCareer,
     saveAndExitToMenu,
-    teams,
-    players,
   } = useGame();
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -136,44 +132,6 @@ export const SettingsScreen: React.FC<{ onOpenFixtures: () => void }> = ({
           </div>
           <div className="mt-3">
             <AudioControls variant="panel" />
-          </div>
-        </div>
-
-        <div className="rounded-md border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-            <Database className="h-4 w-4 text-sky-600" />
-            <h3 className="text-xs font-extrabold text-slate-800 uppercase">
-              SQLite Engine &amp; Persistence Diagnostics
-            </h3>
-          </div>
-          <div className="mt-3 space-y-1.5 text-xs text-slate-600">
-            <div>
-              Storage Engine:{' '}
-              <strong className="text-slate-900">
-                {authSession?.mode === 'account'
-                  ? 'Supabase Cloud Vault (career_saves with RLS) + Local Cache'
-                  : 'Browser localStorage (Guest Mode — Zero Cloud Calls)'}
-              </strong>
-            </div>
-            {lastSavedAt && (
-              <div>
-                Last Saved:{' '}
-                <strong className="font-mono-num text-slate-900">
-                  {new Date(lastSavedAt).toLocaleString()}
-                </strong>
-              </div>
-            )}
-            <div>
-              Schema Version:{' '}
-              <strong className="font-mono-num text-slate-900">DB_VERSION = {DB_VERSION}</strong>{' '}
-              (Account Saves &amp; Adult Director Avatars)
-            </div>
-            <div>
-              Loaded Records:{' '}
-              <strong className="font-mono-num text-slate-900">
-                {teams.length} Clubs • {players.length} Players
-              </strong>
-            </div>
           </div>
         </div>
       </div>

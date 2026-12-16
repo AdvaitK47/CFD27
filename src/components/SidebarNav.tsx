@@ -24,11 +24,11 @@ const NAV_ITEMS: {
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: 'home', label: 'Home', mobileLabel: 'Home', icon: Home },
-  { id: 'transfers', label: 'Transfers', mobileLabel: 'Trades', icon: ArrowLeftRight },
   { id: 'inbox', label: 'Inbox', mobileLabel: 'Inbox', icon: Mail },
   { id: 'squad', label: 'Squad', mobileLabel: 'Squad', icon: Users },
   { id: 'facilities', label: 'Facilities', mobileLabel: 'Staff', icon: Building2 },
   { id: 'scouting', label: 'Scouting', mobileLabel: 'Scout', icon: Binoculars },
+  { id: 'transfers', label: 'Transfers', mobileLabel: 'Trades', icon: ArrowLeftRight },
   { id: 'auction', label: 'Auction', mobileLabel: 'Auct', icon: Gavel },
   { id: 'settings', label: 'Settings', mobileLabel: 'Set', icon: Settings },
 ];
