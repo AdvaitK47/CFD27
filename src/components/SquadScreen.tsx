@@ -150,7 +150,9 @@ const PreviewFormSparkline: React.FC<{ form: number; seedId: string }> = ({
   );
 };
 
-export const SquadScreen: React.FC = () => {
+export const SquadScreen: React.FC<{
+  requestedFilter?: SquadFilterTab | null;
+}> = ({ requestedFilter }) => {
   const {
     activeTeam,
     activeSquad,
@@ -171,6 +173,9 @@ export const SquadScreen: React.FC = () => {
   } = useGame();
 
   const [activeFilter, setActiveFilter] = useState<SquadFilterTab>('All');
+  React.useEffect(() => {
+    if (requestedFilter) setActiveFilter(requestedFilter);
+  }, [requestedFilter]);
   const [sortBy, setSortBy] = useState<SquadSortKey>('Overall');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');

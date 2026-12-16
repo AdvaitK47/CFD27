@@ -7,6 +7,7 @@ import {
   executeSql,
   getCalendarAnchors,
   getRivalryIntensity,
+  getTutorialStateInDb,
   initDatabaseFromBlob,
   isTradeWindowOpenDay,
   loadAllStateFromDb,
@@ -15,6 +16,7 @@ import {
   reconcileTeamCaptainInDb,
   removeAuctionTargetInDb,
   setPersistCallback,
+  setTutorialStateInDb,
   upsertAuctionTargetInDb,
 } from '../db/database';
 import {
@@ -110,6 +112,7 @@ import type {
   TacticalMentality,
   Team,
   TransferOffer,
+  TutorialStep,
   UserAccount,
 } from '../types/game';
 
@@ -191,6 +194,9 @@ interface GameContextValue {
   seasonPlayerStats: SeasonPlayerStat[];
   seasonHistory: SeasonHistoryEntry[];
   auctionTargets: AuctionTarget[];
+  tutorialStep: TutorialStep;
+  tutorialAnchorDay: number;
+  setTutorialStep: (step: TutorialStep, anchorDay?: number) => Promise<void>;
   activeChampionCelebration: ChampionCelebrationData | null;
   dismissChampionCelebration: () => void;
   continueChampionToRollover: () => Promise<void>;
@@ -334,6 +340,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     seasonPlayerStats: SeasonPlayerStat[];
     seasonHistory: SeasonHistoryEntry[];
     auctionTargets: AuctionTarget[];
+    tutorialStep: TutorialStep;
+    tutorialAnchorDay: number;
   } | null>(null);
 
   const refreshFromDb = useCallback(() => {
@@ -788,6 +796,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
         const milestones = [
           !curState.season.retention_submitted ? anchors.RETENTION_DAY : 9999,
+          curState.tutorialStep === 'wait_for_scouting'
+            ? (curState.tutorialAnchorDay || anchors.RETENTION_DAY) + 3
+            : 9999,
+          curState.tutorialStep === 'wait_for_transfers'
+            ? (curState.tutorialAnchorDay || curDay) + 2
+            : 9999,
           !curState.season.auction_completed ? anchors.AUCTION_DAY : 9999,
           nextMatch ? nextMatch.day : 9999,
           anchors.FINAL_DAY,
@@ -850,6 +864,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             retention: 'Retention Deadline!',
             auction: 'Auction Day!',
             inbox: 'Inbox Update!',
+            tutorial: 'Scouting Unlocked!',
             season_complete: 'Season Complete!',
           };
           if (step.stopReason === 'season_complete') {
@@ -1857,6 +1872,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }): Promise<ActionResult> => {
       const res = dispatchScoutAssignmentInDb({ staffId, region, targetRole, missionType });
       if (res.ok) {
+        const tut = getTutorialStateInDb();
+        if (tut.step === 'scouting_intro' && missionType === 'AUCTION') {
+          setTutorialStateInDb('wait_for_transfers', Number(dbState?.season.current_day ?? 20));
+        }
         await persistDb();
         refreshFromDb();
       }
@@ -1950,6 +1969,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const removeAuctionTarget = useCallback(
     async (playerId: string) => {
       removeAuctionTargetInDb(playerId);
+      await persistDb();
+      refreshFromDb();
+    },
+    [refreshFromDb]
+  );
+
+  const setTutorialStep = useCallback(
+    async (step: TutorialStep, anchorDay?: number) => {
+      setTutorialStateInDb(step, anchorDay);
       await persistDb();
       refreshFromDb();
     },
@@ -2100,6 +2128,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       seasonPlayerStats: dbState?.seasonPlayerStats ?? [],
       seasonHistory: dbState?.seasonHistory ?? [],
       auctionTargets: dbState?.auctionTargets ?? [],
+      tutorialStep: dbState?.tutorialStep ?? 'completed',
+      tutorialAnchorDay: dbState?.tutorialAnchorDay ?? 0,
+      setTutorialStep,
       activeChampionCelebration,
       dismissChampionCelebration,
       continueChampionToRollover,
@@ -2236,6 +2267,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     markAllInboxRead,
     setAuctionTarget,
     removeAuctionTarget,
+    setTutorialStep,
   ]);
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

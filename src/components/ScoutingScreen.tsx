@@ -39,6 +39,7 @@ type ScoutingTab = 'dispatch' | 'auction_reports' | 'reports' | 'academy';
 
 interface ScoutingScreenProps {
   onOpenFacilities?: () => void;
+  requestedTab?: ScoutingTab | null;
 }
 
 const VERDICT_STYLE: Record<string, string> = {
@@ -49,7 +50,10 @@ const VERDICT_STYLE: Record<string, string> = {
   'Below Standard': 'bg-slate-800 text-slate-400 border border-slate-700 font-semibold',
 };
 
-export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities }) => {
+export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({
+  onOpenFacilities,
+  requestedTab,
+}) => {
   const {
     userTeam,
     players,
@@ -70,6 +74,9 @@ export const ScoutingScreen: React.FC<ScoutingScreenProps> = ({ onOpenFacilities
   } = useGame();
 
   const [tab, setTab] = useState<ScoutingTab>('dispatch');
+  React.useEffect(() => {
+    if (requestedTab) setTab(requestedTab);
+  }, [requestedTab]);
   const [missionTypeByScout, setMissionTypeByScout] = useState<Record<string, ScoutMissionType>>(
     {}
   );

@@ -5,6 +5,7 @@ import {
   getCalendarAnchors,
   getPhaseForDay,
   getRivalryIntensity,
+  getTutorialStateInDb,
   isTradeWindowOpenDay,
   loadAllStateFromDb,
   persistDb,
@@ -13,6 +14,7 @@ import {
   queryOne,
   reconcileTeamCaptainInDb,
   recomputeAndSaveTeamCountsInDb,
+  setTutorialStateInDb,
 } from '../db/database';
 import { isMegaAuctionSeason, MIN_SQUAD_TARGET, roundCr } from './auctionEngine';
 import { pickBestPlayingXI, sortPlayingXIByBattingOrder } from './battingOrder';
@@ -124,6 +126,7 @@ export interface SmartAdvanceResult {
   | 'auction'
   | 'match'
   | 'inbox'
+  | 'tutorial'
   | 'season_complete'
   | 'idle';
   pendingUserMatch: Fixture | null;
@@ -591,6 +594,11 @@ export function submitRetentionListInDb(userReleasePlayerIds: string[]): {
 
   executeSql('UPDATE season_state SET retention_submitted = 1 WHERE id = 1');
 
+  const tutAfterRetention = getTutorialStateInDb();
+  if (tutAfterRetention.step === 'retention_day') {
+    setTutorialStateInDb('wait_for_scouting', Number(season.current_day));
+  }
+
   const headlineUserStar =
     [...userReleased].sort((a, b) => b.overall - a.overall)[0] ?? null;
   const headlinePlayer = headlineUserStar ?? topReleasedOverall?.player ?? null;
@@ -647,12 +655,14 @@ function formatDateTitle(day: number, seasonNumber: number): string {
 function maybeCreateAiTradeOfferForUser(
   day: number,
   seasonNumber: number,
-  userClubName: string
+  userClubName: string,
+  forceTutorial = false
 ): boolean {
   const proposal = pickSmartAiTradeProposalForUser({
     day,
     userClubName,
     evaluateTradeOffer,
+    forceTutorial,
   });
   if (!proposal) return false;
 
@@ -2340,6 +2350,7 @@ export interface SingleDayStepResult {
   | 'auction'
   | 'match'
   | 'inbox'
+  | 'tutorial'
   | 'season_complete';
   pendingUserMatch: Fixture | null;
   aiResults: AroundLeagueResult[];
@@ -2433,7 +2444,8 @@ export async function stepSingleCalendarDayInDb(
     [nextDay, nextDate, nextPhase]
   );
 
-  // 1. Transfer & counter-offer events + Scout 90-day report completions
+  // 1. Transfer & counter-offer events + Scout report completions
+  const tut = getTutorialStateInDb();
   const transferTick = processDailyTransferEvents(nextDay, seasonNum, userTeam.team_name);
   const scoutArrived = processCompletedScoutAssignmentsForDay({
     day: nextDay,
@@ -2442,9 +2454,32 @@ export async function stepSingleCalendarDayInDb(
   let stopForInbox = transferTick.urgentTriggered || scoutArrived;
   const acceptedCounterTrade = transferTick.acceptedCounterTrade;
 
+  // Tutorial Beat 4: After scout report completes, open Auction tab & guide user through scout report -> auction
+  if (tut.step === 'wait_for_scout_report' && scoutArrived) {
+    const hasAuctionDiscovery = loadAllStateFromDb().scoutedAuctionPlayers.some(
+      (sp) => sp.status === 'DISCOVERED' && sp.discovered_day === nextDay
+    );
+    if (hasAuctionDiscovery) {
+      setTutorialStateInDb('scout_report_review', nextDay);
+      stopForInbox = true;
+    }
+  }
+
   // 2. Trade Windows (periodic AI offer + 48h closing warnings)
+  const suppressRandomOffersForTutorial =
+    tut.step === 'home_advance_retention' ||
+    tut.step === 'wait_for_scouting' ||
+    tut.step === 'wait_for_transfers';
+
   if (isTradeWindowOpenDay(nextDay, seasonNum)) {
-    if (nextDay === a.PRE_TRADE_WARN_DAY && !season.pre_trade_warned) {
+    if (
+      tut.step === 'wait_for_transfers' &&
+      nextDay >= Math.max(currDay + 1, (tut.anchorDay || currDay) + 2)
+    ) {
+      maybeCreateAiTradeOfferForUser(nextDay, seasonNum, userTeam.team_name, true);
+      setTutorialStateInDb('inbox_trade_offer', nextDay);
+      stopForInbox = true;
+    } else if (nextDay === a.PRE_TRADE_WARN_DAY && !season.pre_trade_warned) {
       executeSql('UPDATE season_state SET pre_trade_warned = 1 WHERE id = 1');
       executeSql(
         'INSERT INTO inbox_messages (id, day, title, body, category, is_read, action_payload) VALUES (?, ?, ?, ?, ?, 0, NULL)',
@@ -2470,7 +2505,10 @@ export async function stepSingleCalendarDayInDb(
         ]
       );
       stopForInbox = true;
-    } else if (nextDay % 21 === 0 || (nextDay <= a.PRE_TRADE_END_DAY && nextDay % 12 === 0)) {
+    } else if (
+      !suppressRandomOffersForTutorial &&
+      (nextDay % 21 === 0 || (nextDay <= a.PRE_TRADE_END_DAY && nextDay % 12 === 0))
+    ) {
       const created = maybeCreateAiTradeOfferForUser(
         nextDay,
         seasonNum,
@@ -2489,8 +2527,26 @@ export async function stepSingleCalendarDayInDb(
     });
   }
 
+  // Tutorial Beat 2: 3 days after Retention Day -> unlock Scouting & pause calendar
+  if (tut.step === 'wait_for_scouting' && nextDay >= (tut.anchorDay || a.RETENTION_DAY) + 3) {
+    setTutorialStateInDb('scouting_intro', nextDay);
+    await persistDb();
+    return {
+      day: nextDay,
+      date: nextDate,
+      phase: nextPhase,
+      stopReason: 'tutorial',
+      pendingUserMatch: null,
+      aiResults: [],
+      acceptedCounterTrade,
+    };
+  }
+
   // 3. Retention Deadline Day (Nov 17)
   if (nextDay === a.RETENTION_DAY && !season.retention_submitted) {
+    if (tut.step === 'home_advance_retention') {
+      setTutorialStateInDb('retention_day', nextDay);
+    }
     await persistDb();
     return {
       day: nextDay,
@@ -2505,6 +2561,9 @@ export async function stepSingleCalendarDayInDb(
 
   // 4. Player Auction Day (Dec 16)
   if (nextDay === a.AUCTION_DAY && !season.auction_completed) {
+    if (tut.step !== 'completed' && tut.step !== 'ask') {
+      setTutorialStateInDb('auction_tour', nextDay);
+    }
     await persistDb();
     return {
       day: nextDay,

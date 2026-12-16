@@ -316,83 +316,100 @@ export function pickAiRetentionCuts(
  * Generates a realistic incoming AI trade proposal for the User club,
  * offering AI's expendable / neutral fringe players instead of Legends or Wonderkids.
  */
-export function pickSmartAiTradeProposalForUser({ day, userClubName, evaluateTradeOffer }) {
+export function pickSmartAiTradeProposalForUser({
+  day,
+  userClubName,
+  evaluateTradeOffer,
+  forceTutorial = false,
+}) {
   const { teams, players, transferOffers } = loadAllStateFromDb();
   const pendingCount = transferOffers.filter(
     (o) => o.to_club === userClubName && o.status === 'pending'
   ).length;
-  if (pendingCount >= 2) return null;
+  if (!forceTutorial && pendingCount >= 2) return null;
 
   const userTeam = teams.find((t) => t.team_name === userClubName);
   if (!userTeam) return null;
 
   const userSquad = players.filter((p) => p.club === userClubName);
-  if (userSquad.length <= 16) return null;
+  if (!forceTutorial && userSquad.length <= 16) return null;
+  if (forceTutorial && userSquad.length < 12) return null;
 
   const aiTeams = teams.filter(
     (t) =>
       t.team_name !== userClubName &&
-      getRivalryIntensity(t.team_name, userClubName) < 85 &&
-      t.remaining_purse_cr >= 2.0
+      (forceTutorial || getRivalryIntensity(t.team_name, userClubName) < 85) &&
+      t.remaining_purse_cr >= 1.0
   );
   if (aiTeams.length === 0) return null;
 
-  const sender = aiTeams[(day + aiTeams.length) % aiTeams.length];
-  const senderSquad = players.filter((p) => p.club === sender.team_name);
-  const gaps = analyzeTeamGaps(sender, senderSquad);
+  const startIdx = (day + aiTeams.length) % aiTeams.length;
+  const candidateTeams = forceTutorial
+    ? aiTeams.map((_, i) => aiTeams[(startIdx + i) % aiTeams.length])
+    : [aiTeams[startIdx]];
 
-  const userTargets = [...userSquad]
-    .filter(
-      (p) =>
-        p.overall >= 74 &&
-        p.overall <= 86 &&
-        !p.recently_acquired &&
-        p.hidden_note !== 'Legend'
-    )
-    .sort((a, b) => gaps.scoreNeedForPlayer(b) - gaps.scoreNeedForPlayer(a));
+  for (const sender of candidateTeams) {
+    const senderSquad = players.filter((p) => p.club === sender.team_name);
+    const gaps = analyzeTeamGaps(sender, senderSquad);
 
-  const target = userTargets[Math.min(day % 3, Math.max(0, userTargets.length - 1))];
-  if (!target) return null;
+    const userTargets = [...userSquad]
+      .filter(
+        (p) =>
+          p.overall >= (forceTutorial ? 70 : 74) &&
+          p.overall <= 86 &&
+          !p.recently_acquired &&
+          p.hidden_note !== 'Legend'
+      )
+      .sort((a, b) => gaps.scoreNeedForPlayer(b) - gaps.scoreNeedForPlayer(a));
 
-  // Prefer AI's own expendable / fringe / low-morale / low-form players (never Legends/Wonderkids/Fan Favorites)
-  const offerPool = [...senderSquad]
-    .filter(
-      (p) =>
-        !p.recently_acquired &&
-        p.player_id !== target.player_id &&
-        p.is_overseas === target.is_overseas &&
-        p.overall >= 70 &&
-        p.overall <= 84
-    )
-    .map((p) => {
-      const prof = computePlayerRosterProfile(p);
-      return { p, prof };
-    })
-    .filter(({ prof }) => !prof.isProtectedCore)
-    .sort((a, b) => {
-      const ovrGapA = Math.abs(a.p.overall - target.overall);
-      const ovrGapB = Math.abs(b.p.overall - target.overall);
-      return b.prof.clearOutScore - ovrGapB - (a.prof.clearOutScore - ovrGapA);
-    });
+    const targetPool = forceTutorial
+      ? userTargets.slice(0, 6)
+      : [userTargets[Math.min(day % 3, Math.max(0, userTargets.length - 1))]].filter(Boolean);
 
-  const offered = offerPool[0]?.p;
-  if (!offered) return null;
+    for (const target of targetPool) {
+      // Prefer AI's own expendable / fringe / low-morale / low-form players
+      const offerPool = [...senderSquad]
+        .filter(
+          (p) =>
+            !p.recently_acquired &&
+            p.player_id !== target.player_id &&
+            p.is_overseas === target.is_overseas &&
+            p.overall >= 70 &&
+            p.overall <= 85
+        )
+        .map((p) => {
+          const prof = computePlayerRosterProfile(p);
+          return { p, prof };
+        })
+        .filter(({ prof }) => forceTutorial || !prof.isProtectedCore)
+        .sort((a, b) => {
+          const ovrGapA = Math.abs(a.p.overall - target.overall);
+          const ovrGapB = Math.abs(b.p.overall - target.overall);
+          return b.prof.clearOutScore - ovrGapB - (a.prof.clearOutScore - ovrGapA);
+        });
 
-  // IPL Salary Cap Rule: no external cash transfer fees — contracts swap at salary difference only
-  const cashOffer = 0;
-  const evalCheck = evaluateTradeOffer({
-    buyingTeam: sender,
-    sellingTeam: userTeam,
-    targetPlayer: target,
-    offeredPlayers: [offered],
-    cashCr: 0,
-    rivalryIntensity: getRivalryIntensity(sender.team_name, userTeam.team_name),
-    buyingSquad: senderSquad,
-    sellingSquad: userSquad,
-  });
-  if (!evalCheck.legalityOk || evalCheck.clubScore < 34) return null;
+      const offered = offerPool[0]?.p;
+      if (!offered) continue;
 
-  return { sender, userTeam, target, offered, cashOffer };
+      const cashOffer = 0;
+      const evalCheck = evaluateTradeOffer({
+        buyingTeam: sender,
+        sellingTeam: userTeam,
+        targetPlayer: target,
+        offeredPlayers: [offered],
+        cashCr: 0,
+        rivalryIntensity: getRivalryIntensity(sender.team_name, userTeam.team_name),
+        buyingSquad: senderSquad,
+        sellingSquad: userSquad,
+      });
+      if (!evalCheck.legalityOk) continue;
+      if (!forceTutorial && evalCheck.clubScore < 34) continue;
+
+      return { sender, userTeam, target, offered, cashOffer };
+    }
+  }
+
+  return null;
 }
 
 /**

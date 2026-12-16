@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useGame } from '../store/GameContext';
 import type { NavTab } from '../types/game';
+import { getTutorialVisibility } from '../utils/tutorialState';
 
 interface SidebarNavProps {
   activeTab: NavTab;
@@ -34,16 +35,19 @@ const NAV_ITEMS: {
 ];
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({ activeTab, onSelectTab }) => {
-  const { unreadInboxCount } = useGame();
+  const { unreadInboxCount, tutorialStep } = useGame();
+  const tutVis = getTutorialVisibility(tutorialStep);
+  const visibleItems = NAV_ITEMS.filter((item) => tutVis.visibleTabs.includes(item.id));
 
   return (
     <>
       {/* Desktop Far-Left Compact Icon Tile Sidebar (CSD Style) */}
       <aside className="hidden w-20 shrink-0 flex-col items-center justify-between border-r border-slate-800 bg-[#0F172A] py-2 text-slate-300 md:flex">
         <nav className="flex w-full flex-col gap-1 px-1.5" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
+            const isGuided = !isActive && tutVis.highlightedTab === item.id;
             return (
               <button
                 key={item.id}
@@ -52,7 +56,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ activeTab, onSelectTab }
                 className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-md py-2 text-[10px] font-bold transition ${
                   isActive
                     ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-slate-900/40 text-slate-300 hover:bg-slate-800 hover:text-white'
+                    : isGuided
+                      ? 'bg-amber-500/20 text-amber-200 ring-2 ring-amber-400 animate-pulse'
+                      : 'bg-slate-900/40 text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 <div className="relative">
@@ -76,19 +82,25 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ activeTab, onSelectTab }
 
       {/* Mobile Fixed Bottom Navigation Dock */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-8 border-t border-slate-800 bg-[#0F172A] text-slate-300 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid h-14 border-t border-slate-800 bg-[#0F172A] text-slate-300 md:hidden"
+        style={{ gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))` }}
         aria-label="Mobile navigation"
       >
-        {NAV_ITEMS.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
+          const isGuided = !isActive && tutVis.highlightedTab === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
               className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-[8.5px] font-bold transition ${
-                isActive ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+                isActive
+                  ? 'text-emerald-400'
+                  : isGuided
+                    ? 'text-amber-300 animate-pulse'
+                    : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               {isActive && (

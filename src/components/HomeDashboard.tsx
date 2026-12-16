@@ -25,6 +25,7 @@ import { getLiveCapHolders } from '../engine/capsEngine';
 import { getRemainingStaffBudget } from '../engine/financeEngine';
 import { useGame } from '../store/GameContext';
 import type { NavTab } from '../types/game';
+import { getTutorialVisibility } from '../utils/tutorialState';
 import { TeamLogo } from './TeamLogo';
 
 interface HomeDashboardProps {
@@ -66,7 +67,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
     fixtures,
     season,
     seasonPlayerStats,
+    tutorialStep,
   } = useGame();
+  const tutVis = getTutorialVisibility(tutorialStep);
 
   const liveCaps = useMemo(
     () => getLiveCapHolders(seasonPlayerStats, season?.season_number ?? 1),
@@ -184,6 +187,35 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
       ? `Post-Auction Trade Window (${anchors.POST_TRADE_END_DAY - season.current_day + 1}d left until Feb 10)`
       : `Pre-Season Training Camp (${anchors.SEASON_START_DAY - season.current_day}d to Season Opener)`;
 
+  if (!tutVis.showHomeCards) {
+    return (
+      <div className="flex flex-1 items-center justify-center overflow-y-auto bg-[#0B1324] p-4">
+        <div className="w-full max-w-lg rounded-xl border border-slate-700/80 bg-[#111827]/90 p-6 text-center text-white shadow-xl">
+          <div className="mx-auto flex w-fit items-center justify-center">
+            <TeamLogo
+              shortCode={activeTeam.short_code}
+              teamName={activeTeam.team_name}
+              primaryColor={activeTeam.primary_color}
+              secondaryColor={activeTeam.secondary_color}
+              size="xl"
+              tone="dark"
+            />
+          </div>
+          <div className="mt-3 text-[11px] font-black tracking-widest text-emerald-400 uppercase">
+            Welcome to CFD27
+          </div>
+          <h2 className="mt-1 text-xl font-black tracking-tight text-white">
+            {activeTeam.team_name} Boardroom
+          </h2>
+          <p className="mt-2 text-xs leading-relaxed text-slate-300">
+            Follow the guided tour banner above to inspect your Inbox, Squad, Staff &amp; Facilities
+            before your full Club Dashboard unlocks.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 overflow-y-auto bg-[#0B1324] p-2.5 sm:p-3.5">
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-3 lg:grid-cols-12">
@@ -192,7 +224,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
           {/* 1. NEXT MATCH / OFF-SEASON WINDOW CARD */}
           <button
             type="button"
-            onClick={() => onNavigate(isOffSeason ? 'transfers' : 'fixtures')}
+            onClick={() => {
+              if (isOffSeason) {
+                if (tutVis.visibleTabs.includes('transfers')) onNavigate('transfers');
+              } else {
+                onNavigate('fixtures');
+              }
+            }}
             className="w-full overflow-hidden rounded-md border border-slate-300 bg-white text-left shadow-sm transition hover:border-emerald-500"
           >
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3.5 py-2">
@@ -519,8 +557,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* 4. BOTTOM 3 QUICK-JUMP TILES (STAFF, SQUAD, ACADEMY) */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* 4. BOTTOM QUICK-JUMP TILES (STAFF, SQUAD, ACADEMY when unlocked) */}
+          <div
+            className={`grid grid-cols-1 gap-3 ${
+              tutVis.visibleTabs.includes('scouting') ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+            }`}
+          >
             {/* STAFF */}
             <button
               type="button"
@@ -577,31 +619,33 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
               </div>
             </button>
 
-            {/* ACADEMY */}
-            <button
-              type="button"
-              onClick={() => onNavigate('scouting')}
-              className="flex flex-col justify-between overflow-hidden rounded-md border border-slate-300 bg-white text-left shadow-sm transition hover:border-emerald-500"
-            >
-              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-1.5">
-                <span className="text-[11px] font-extrabold tracking-wider text-slate-800 uppercase">
-                  ACADEMY
-                </span>
-                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-              </div>
-              <div className="px-3 py-3 text-center">
-                <div className="text-sm font-extrabold text-slate-900">
-                  {academyLabel}
+            {/* ACADEMY (Hidden until Scouting unlocks) */}
+            {tutVis.visibleTabs.includes('scouting') && (
+              <button
+                type="button"
+                onClick={() => onNavigate('scouting')}
+                className="flex flex-col justify-between overflow-hidden rounded-md border border-slate-300 bg-white text-left shadow-sm transition hover:border-emerald-500"
+              >
+                <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-1.5">
+                  <span className="text-[11px] font-extrabold tracking-wider text-slate-800 uppercase">
+                    ACADEMY
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                 </div>
-                <div className="text-[11px] text-slate-500">Youth Prospects</div>
-              </div>
-              <div className="flex items-center justify-between px-3 pb-2.5">
-                <span className="rounded-xs bg-emerald-600 px-2 py-0.5 font-mono-num text-sm font-extrabold text-white">
-                  {academyScore}
-                </span>
-                <GraduationCap className="h-5 w-5 text-slate-600" />
-              </div>
-            </button>
+                <div className="px-3 py-3 text-center">
+                  <div className="text-sm font-extrabold text-slate-900">
+                    {academyLabel}
+                  </div>
+                  <div className="text-[11px] text-slate-500">Youth Prospects</div>
+                </div>
+                <div className="flex items-center justify-between px-3 pb-2.5">
+                  <span className="rounded-xs bg-emerald-600 px-2 py-0.5 font-mono-num text-sm font-extrabold text-white">
+                    {academyScore}
+                  </span>
+                  <GraduationCap className="h-5 w-5 text-slate-600" />
+                </div>
+              </button>
+            )}
           </div>
         </div>
 

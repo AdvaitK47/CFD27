@@ -565,6 +565,27 @@ export interface ChampionCelebrationData {
   } | null;
 }
 
+export type TutorialStep =
+  | 'ask'
+  | 'welcome_inbox'
+  | 'inbox_inspect'
+  | 'squad_all'
+  | 'squad_xi'
+  | 'squad_captain'
+  | 'squad_reports'
+  | 'facilities_tour'
+  | 'home_advance_retention'
+  | 'retention_day'
+  | 'wait_for_scouting'
+  | 'scouting_intro'
+  | 'wait_for_transfers'
+  | 'inbox_trade_offer'
+  | 'transfers_tour'
+  | 'wait_for_scout_report'
+  | 'scout_report_review'
+  | 'auction_tour'
+  | 'completed';
+
 export interface AuctionTarget {
   player_id: string;
   club_id: string;

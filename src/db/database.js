@@ -1249,6 +1249,9 @@ export async function createNewCareerDatabase({
       ]
     );
 
+    dbInstance.run("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('tutorial_step', 'ask')");
+    dbInstance.run("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('tutorial_anchor_day', '0')");
+
     pruneExcessPlayersOnDb(dbInstance, 350);
     dbInstance.run('COMMIT');
   } catch (err) {
@@ -1530,6 +1533,11 @@ export function loadAllStateFromDb() {
     auctionTargets = [];
   }
 
+  const tutorialStepRow = queryOne("SELECT value FROM db_meta WHERE key = 'tutorial_step'");
+  const tutorialAnchorRow = queryOne("SELECT value FROM db_meta WHERE key = 'tutorial_anchor_day'");
+  const tutorialStep = tutorialStepRow?.value ? String(tutorialStepRow.value) : 'completed';
+  const tutorialAnchorDay = Number(tutorialAnchorRow?.value ?? 0);
+
   return {
     teams,
     players,
@@ -1547,7 +1555,29 @@ export function loadAllStateFromDb() {
     seasonHistory,
     auctionTargets,
     scoutedAuctionPlayers,
+    tutorialStep,
+    tutorialAnchorDay,
   };
+}
+
+export function getTutorialStateInDb() {
+  const stepRow = queryOne("SELECT value FROM db_meta WHERE key = 'tutorial_step'");
+  const anchorRow = queryOne("SELECT value FROM db_meta WHERE key = 'tutorial_anchor_day'");
+  return {
+    step: stepRow?.value ? String(stepRow.value) : 'completed',
+    anchorDay: Number(anchorRow?.value ?? 0),
+  };
+}
+
+export function setTutorialStateInDb(step, anchorDay) {
+  executeSql("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('tutorial_step', ?)", [
+    String(step),
+  ]);
+  if (anchorDay !== undefined && anchorDay !== null) {
+    executeSql("INSERT OR REPLACE INTO db_meta (key, value) VALUES ('tutorial_anchor_day', ?)", [
+      String(Number(anchorDay)),
+    ]);
+  }
 }
 
 export function upsertAuctionTargetInDb({ playerId, clubId, maxBidCr, note = '', seasonNumber = 1 }) {

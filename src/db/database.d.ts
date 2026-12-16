@@ -18,6 +18,7 @@ import type {
   SeasonState,
   Team,
   TransferOffer,
+  TutorialStep,
 } from '../types/game';
 
 export const DB_VERSION: number;
@@ -85,7 +86,11 @@ export function loadAllStateFromDb(): {
   seasonHistory: SeasonHistoryEntry[];
   auctionTargets: AuctionTarget[];
   scoutedAuctionPlayers: ScoutedAuctionPlayer[];
+  tutorialStep: TutorialStep;
+  tutorialAnchorDay: number;
 };
+export function getTutorialStateInDb(): { step: TutorialStep; anchorDay: number };
+export function setTutorialStateInDb(step: TutorialStep, anchorDay?: number): void;
 export function upsertAuctionTargetInDb(args: {
   playerId: string;
   clubId: string;

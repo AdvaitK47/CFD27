@@ -13,6 +13,7 @@ import {
 import { useGame } from '../store/GameContext';
 import type { NavTab } from '../types/game';
 import { soundManager } from '../utils/soundManager';
+import { getTutorialVisibility } from '../utils/tutorialState';
 
 interface BottomActionDockProps {
   onNavigate: (tab: NavTab) => void;
@@ -34,10 +35,26 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
     startNextSeason,
     openLiveAuctionRoom,
     setRetentionModalOpen,
+    tutorialStep,
   } = useGame();
   const [busy, setBusy] = useState(false);
 
   if (!season) return null;
+
+  const tutVis = getTutorialVisibility(tutorialStep);
+  const canShowPrimary =
+    tutVis.showAdvanceButton ||
+    (tutorialStep === 'retention_day' && advanceDockState.mode === 'retention') ||
+    (tutorialStep === 'inbox_trade_offer' && advanceDockState.mode === 'inbox');
+
+  if (
+    !tutVis.showBottomTacticsAndOverviewBtns &&
+    !tutVis.showBottomFacilitiesBtn &&
+    !tutVis.showBottomTransfersBtn &&
+    !canShowPrimary
+  ) {
+    return null;
+  }
 
   const handlePrimaryAction = async () => {
     if (advanceDockState.mode === 'retention') {
@@ -112,63 +129,73 @@ export const BottomActionDock: React.FC<BottomActionDockProps> = ({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {/* Left Game Action Buttons */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={onOpenTactics}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
-          >
-            <Shield className="h-3.5 w-3.5 text-sky-400" />
-            <span>Team Tactics</span>
-          </button>
+          {tutVis.showBottomTacticsAndOverviewBtns && (
+            <button
+              type="button"
+              onClick={onOpenTactics}
+              className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
+            >
+              <Shield className="h-3.5 w-3.5 text-sky-400" />
+              <span>Team Tactics</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => onNavigate('facilities')}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
-          >
-            <Building2 className="h-3.5 w-3.5 text-amber-400" />
-            <span className="hidden sm:inline">Facilities</span>
-          </button>
+          {tutVis.showBottomFacilitiesBtn && (
+            <button
+              type="button"
+              onClick={() => onNavigate('facilities')}
+              className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
+            >
+              <Building2 className="h-3.5 w-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Facilities</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={onOpenOverview}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
-          >
-            <BarChart3 className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="hidden sm:inline">Club Overview</span>
-          </button>
+          {tutVis.showBottomTacticsAndOverviewBtns && (
+            <button
+              type="button"
+              onClick={onOpenOverview}
+              className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
+            >
+              <BarChart3 className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">Club Overview</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => onNavigate('transfers')}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5 text-violet-400" />
-            <span className="hidden md:inline">Transfers</span>
-          </button>
+          {tutVis.showBottomTransfersBtn && (
+            <button
+              type="button"
+              onClick={() => onNavigate('transfers')}
+              className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-100 transition hover:border-slate-500 hover:bg-slate-700"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5 text-violet-400" />
+              <span className="hidden md:inline">Transfers</span>
+            </button>
+          )}
         </div>
 
         {/* Right: Bigger & Bolder Event-Driven Contextual Advance Button + Next Milestone */}
-        <div className="flex w-full items-center justify-end gap-3 sm:ml-auto sm:w-auto">
-          {advanceDockState.milestoneText && (
-            <span className="hidden text-xs font-semibold text-slate-400 lg:inline">
-              {advanceDockState.milestoneText}
-            </span>
-          )}
-          <button
-            type="button"
-            disabled={busy || calendarAdvancing}
-            data-sfx={advanceDockState.mode === 'advance' ? 'advance' : undefined}
-            onClick={handlePrimaryAction}
-            className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-md px-7 text-base font-extrabold tracking-wide uppercase transition-all duration-150 hover:scale-[1.02] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:h-14 sm:w-auto sm:min-w-[220px] ${getButtonStyle()}`}
-          >
-            {renderModeIcon()}
-            <span>
-              {calendarAdvancing || busy ? 'Advancing...' : advanceDockState.label}
-            </span>
-          </button>
-        </div>
+        {canShowPrimary && (
+          <div className="flex w-full items-center justify-end gap-3 sm:ml-auto sm:w-auto">
+            {advanceDockState.milestoneText && (
+              <span className="hidden text-xs font-semibold text-slate-400 lg:inline">
+                {advanceDockState.milestoneText}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={busy || calendarAdvancing}
+              data-sfx={advanceDockState.mode === 'advance' ? 'advance' : undefined}
+              onClick={handlePrimaryAction}
+              className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-md px-7 text-base font-extrabold tracking-wide uppercase transition-all duration-150 hover:scale-[1.02] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:h-14 sm:w-auto sm:min-w-[220px] ${getButtonStyle()}`}
+            >
+              {renderModeIcon()}
+              <span>
+                {calendarAdvancing || busy ? 'Advancing...' : advanceDockState.label}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

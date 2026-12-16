@@ -22,6 +22,7 @@ import { SquadReportModal, TeamTacticsModal } from './components/SquadSummaryMod
 import { StaffFacilitiesScreen } from './components/StaffFacilitiesScreen';
 import { TopHeaderBar } from './components/TopHeaderBar';
 import { TransfersScreen } from './components/TransfersScreen';
+import { TutorialOverlay } from './components/TutorialOverlay';
 import { GameProvider, useGame } from './store/GameContext';
 import type { NavTab } from './types/game';
 import { soundManager } from './utils/soundManager';
@@ -60,14 +61,39 @@ const GameShell: React.FC = () => {
     continueGuestCareer,
     startNewCareer,
     closeDirectorSetup,
+    tutorialStep,
+    setTutorialStep,
   } = useGame();
 
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('home');
+  const [requestedSquadTab, setRequestedSquadTab] = useState<'All' | 'Playing XI' | null>(null);
+  const [requestedScoutingTab, setRequestedScoutingTab] = useState<
+    'dispatch' | 'auction_reports' | null
+  >(null);
+  const lastTutorialHandledRef = React.useRef<string>('');
   const [fixturesInitialTab, setFixturesInitialTab] = useState<'table' | 'fixtures' | 'stats'>(
     'table'
   );
   const [showTactics, setShowTactics] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
+
+  // Automatic screen/step hooks during the guided tutorial
+  useEffect(() => {
+    if (tutorialStep === 'welcome_inbox' && activeScreen === 'inbox') {
+      void setTutorialStep('inbox_inspect');
+    } else if (tutorialStep === 'inbox_inspect' && activeScreen === 'squad') {
+      void setTutorialStep('squad_all');
+    } else if (
+      tutorialStep === 'scout_report_review' &&
+      lastTutorialHandledRef.current !== 'scout_report_review'
+    ) {
+      lastTutorialHandledRef.current = 'scout_report_review';
+      setRequestedScoutingTab('auction_reports');
+      setActiveScreen('scouting');
+    } else if (tutorialStep !== 'scout_report_review') {
+      lastTutorialHandledRef.current = tutorialStep;
+    }
+  }, [tutorialStep, activeScreen, setTutorialStep]);
 
   // Creator BGM plays ONLY on Auth/Entry + Director Creation + Franchise Selection (stops cleanly on Career Dashboard)
   useEffect(() => {
@@ -173,6 +199,14 @@ const GameShell: React.FC = () => {
       <div className="flex min-w-0 flex-1 flex-col pb-14 md:pb-0">
         <TopHeaderBar />
 
+        <TutorialOverlay
+          activeScreen={activeScreen}
+          suppressOverlay={showTactics || showOverview}
+          onNavigate={(tab) => setActiveScreen(tab)}
+          onRequestSquadTab={(tab) => setRequestedSquadTab(tab)}
+          onRequestScoutingTab={(tab) => setRequestedScoutingTab(tab)}
+        />
+
         {/* Compact "Around the League" Results Strip on AI-only match days */}
         {aroundLeagueBanner.length > 0 && (
           <div className="flex items-center justify-between gap-2 border-b border-emerald-500/30 bg-[#0F172A] px-3 py-1.5 text-[11px] text-slate-200 sm:px-4">
@@ -231,10 +265,13 @@ const GameShell: React.FC = () => {
           {activeScreen === 'inbox' && (
             <InboxScreen onOpenScouting={() => setActiveScreen('scouting')} />
           )}
-          {activeScreen === 'squad' && <SquadScreen />}
+          {activeScreen === 'squad' && <SquadScreen requestedFilter={requestedSquadTab} />}
           {activeScreen === 'facilities' && <StaffFacilitiesScreen />}
           {activeScreen === 'scouting' && (
-            <ScoutingScreen onOpenFacilities={() => setActiveScreen('facilities')} />
+            <ScoutingScreen
+              onOpenFacilities={() => setActiveScreen('facilities')}
+              requestedTab={requestedScoutingTab}
+            />
           )}
           {activeScreen === 'fixtures' && <FixturesScreen initialTab={fixturesInitialTab} />}
           {activeScreen === 'settings' && (

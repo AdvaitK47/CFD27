@@ -29,6 +29,7 @@ export function pickAiRetentionCuts(
 export function pickSmartAiTradeProposalForUser(args: {
   day: number;
   userClubName: string;
+  forceTutorial?: boolean;
   evaluateTradeOffer: (args: {
     buyingTeam: Team;
     sellingTeam: Team;
